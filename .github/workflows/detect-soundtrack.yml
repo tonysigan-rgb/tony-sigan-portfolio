@@ -1,0 +1,39 @@
+name: Detect episode soundtrack (review only)
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: "Episode number (1–40)"
+        required: true
+        default: "7"
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: soundtrack-review
+  cancel-in-progress: false
+jobs:
+  recognize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install audio tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python -m pip install requests
+      - name: Scan episode audio
+        env:
+          AUDD_API_TOKEN: ${{ secrets.AUDD_API_TOKEN }}
+          EPISODE: ${{ inputs.episode }}
+        run: python scripts/recognize_soundtrack.py --episode "$EPISODE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soundtrack-review
+          path: soundtrack-review/*.json
+          retention-days: 7
+          if-no-files-found: error
