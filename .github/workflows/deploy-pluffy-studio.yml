@@ -2,6 +2,11 @@ name: Deploy private Pluffy Studio
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/studio-worker.js'
+      - 'cloudflare/wrangler.studio.json'
 
 permissions:
   contents: read

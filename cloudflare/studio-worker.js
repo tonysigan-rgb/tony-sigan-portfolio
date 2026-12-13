@@ -5,19 +5,33 @@ const PREFIX = "P.S. I Think, I Like You/";
 const TOTAL = 40;
 const enc = new TextEncoder();
 const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const headers = {"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; img-src https://tonysigan-rgb.github.io; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
+const headers = {"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; img-src https://tonysigan-rgb.github.io; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
 const reply = (body,status=200,extra={}) => new Response(body,{status,headers:{...headers,...extra}});
 async function digest(s) { return new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s))); }
 async function same(a,b) { const [x,y]=await Promise.all([digest(a),digest(b)]); let d=0; for(let i=0;i<x.length;i++)d|=x[i]^y[i]; return d===0; }
+const COOKIE="__Host-pluffy_session";
+const TTL=8*60*60;
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
+async function signature(payload,env){
+  const key=await crypto.subtle.importKey("raw",enc.encode(env.ADMIN_PASSWORD),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  return hex(await crypto.subtle.sign("HMAC",key,enc.encode("pluffy-studio:v2:"+env.ADMIN_USER+":"+payload)));
+}
 async function auth(req,env){
-  const raw=req.headers.get("Authorization")||"";
-  if(!raw.startsWith("Basic ")||raw.length>4096)return false;
-  try{
-    const text=new TextDecoder().decode(Uint8Array.from(atob(raw.slice(6)),c=>c.charCodeAt(0)));
-    const i=text.indexOf(":"); if(i<0)return false;
-    const [user,pass]=await Promise.all([same(text.slice(0,i),env.ADMIN_USER),same(text.slice(i+1),env.ADMIN_PASSWORD)]);
-    return user&&pass;
-  }catch{return false;}
+  const value=(req.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="))?.slice(COOKIE.length+1)||"";
+  if(!/^\d{10,12}\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(value))return false;
+  const [exp,nonce,sig]=value.split(".");
+  const now=Math.floor(Date.now()/1000);
+  if(Number(exp)<=now||Number(exp)>now+TTL)return false;
+  return same(sig,await signature(exp+"."+nonce,env));
+}
+async function session(env){
+  const payload=(Math.floor(Date.now()/1000)+TTL)+"."+hex(crypto.getRandomValues(new Uint8Array(16)));
+  return payload+"."+await signature(payload,env);
+}
+const cookie=(value,maxAge)=>COOKIE+"="+value+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age="+maxAge;
+const html=(body,status=200,extra={})=>reply(body,status,{"Content-Type":"text/html; charset=utf-8",...extra});
+function login(message="",status=200,extra={}){
+  return html('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Pluffy Studio — Sign in</title><style>*{box-sizing:border-box}body{margin:0;background:#0c0b10;color:#f4eff8;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}main{width:min(100%,420px);background:#17141f;border:1px solid #30263e;border-radius:22px;padding:28px}small{color:#d8b4fe;letter-spacing:.12em}h1{font-size:34px;margin:14px 0 4px}p{color:#b3a9c1;line-height:1.5}label{display:block;margin:20px 0 8px}input,button{width:100%;border-radius:10px;padding:14px;font:inherit}input{color:#fff;background:#0c0b10;border:1px solid #554565}button{background:#b896ef;color:#170d22;border:0;margin-top:24px;font-weight:700}input:focus,button:focus-visible{outline:2px solid #d8b4fe;outline-offset:2px}.error{color:#ffb4b4;background:#39232c;padding:12px;border-radius:10px}</style></head><body><main><small>PLUFFY MINIS / CREATOR ONLY</small><h1>Pluffy Studio</h1><p>Sign in to manage your series.</p>'+(message?'<p role="alert" class="error">'+esc(message)+'</p>':'')+'<form method="post" action="/login"><label for="user">Username</label><input id="user" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="254"><label for="pass">Password</label><input id="pass" name="password" type="password" autocomplete="current-password" required maxlength="1024"><button type="submit">Sign in</button></form></main></body></html>',status,extra);
 }
 async function videos(env){
   const found=new Set(); let cursor;
@@ -49,20 +63,33 @@ function page(v,a){
   }).join("");
   const card=(label,value)=>'<div class="card"><small>'+label+'</small><strong>'+value+'</strong></div>';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Pluffy Studio | Private dashboard</title><style>'+
-  '*{box-sizing:border-box}body{margin:0;background:#0c0b10;color:#f4eff8;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px 18px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}h1{font-size:clamp(30px,5vw,48px);margin:8px 0}h2{font-size:20px;margin-top:30px}small,.muted{color:#b3a9c1}.tag{color:#d8b4fe;font-size:12px;letter-spacing:.15em}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:24px 0}.card,.panel{background:#17141f;border:1px solid #30263e;border-radius:16px;padding:16px}.card strong{display:block;font-size:30px;margin-top:8px}.actions{display:flex;flex-wrap:wrap;gap:10px}a{color:#dbbcff;text-decoration:none}a:hover{text-decoration:underline}.actions a,header a{background:#292039;border:1px solid #4c3567;border-radius:10px;padding:11px 14px}.table{overflow-x:auto;border:1px solid #30263e;border-radius:14px}table{border-collapse:collapse;width:100%;min-width:560px;background:#15121c}th,td{padding:12px;text-align:left;border-bottom:1px solid #30263e}th{color:#c5b7d7;font-size:12px;text-transform:uppercase}.ep{display:flex;align-items:center;gap:10px}.ep img,.placeholder{width:33px;height:58px;border-radius:5px;object-fit:cover;background:#342747;display:grid;place-items:center;font-size:10px}.status{white-space:nowrap;border-radius:20px;padding:4px 8px;font-size:12px}.ok{background:#16392d;color:#a4edca}.missing{background:#3a2b19;color:#f7d59b}.unknown{background:#30303b;color:#d4d4e3}.notice{color:#ffd69d}.footer{margin-top:24px;font-size:12px}</style></head><body><main><header><div><div class="tag">PLUFFY MINIS / CREATOR ONLY</div><h1>Pluffy Studio</h1><div class="muted">P.S. I Think, I Like You · Season 1</div></div><a href="/">Refresh status</a></header>'+
+  '*{box-sizing:border-box}body{margin:0;background:#0c0b10;color:#f4eff8;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px 18px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}h1{font-size:clamp(30px,5vw,48px);margin:8px 0}h2{font-size:20px;margin-top:30px}small,.muted{color:#b3a9c1}.tag{color:#d8b4fe;font-size:12px;letter-spacing:.15em}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:24px 0}.card,.panel{background:#17141f;border:1px solid #30263e;border-radius:16px;padding:16px}.card strong{display:block;font-size:30px;margin-top:8px}.actions{display:flex;flex-wrap:wrap;gap:10px}a{color:#dbbcff;text-decoration:none}a:hover{text-decoration:underline}.actions a,header a,header button{background:#292039;border:1px solid #4c3567;border-radius:10px;padding:11px 14px;color:#dbbcff;font:inherit;cursor:pointer}.table{overflow-x:auto;border:1px solid #30263e;border-radius:14px}table{border-collapse:collapse;width:100%;min-width:560px;background:#15121c}th,td{padding:12px;text-align:left;border-bottom:1px solid #30263e}th{color:#c5b7d7;font-size:12px;text-transform:uppercase}.ep{display:flex;align-items:center;gap:10px}.ep img,.placeholder{width:33px;height:58px;border-radius:5px;object-fit:cover;background:#342747;display:grid;place-items:center;font-size:10px}.status{white-space:nowrap;border-radius:20px;padding:4px 8px;font-size:12px}.ok{background:#16392d;color:#a4edca}.missing{background:#3a2b19;color:#f7d59b}.unknown{background:#30303b;color:#d4d4e3}.notice{color:#ffd69d}.footer{margin-top:24px;font-size:12px}</style></head><body><main><header><div><div class="tag">PLUFFY MINIS / CREATOR ONLY</div><h1>Pluffy Studio</h1><div class="muted">P.S. I Think, I Like You · Season 1</div></div><div class="actions"><a href="/">Refresh status</a><form action="/logout" method="post"><button type="submit">Sign out</button></form></div></header>'+
   '<div class="cards">'+card("Episodes uploaded",v?uploaded+" / "+TOTAL:"Unknown")+card("Thumbnails",a?thumbs+" / "+TOTAL:"Unknown")+card("English subtitles",a?captions+" / "+TOTAL:"Unknown")+card("Production progress",v?Math.round(uploaded/TOTAL*100)+"%":"Unknown")+'</div>'+
   ((!v||!a)?'<p class="notice">One or more data sources are unavailable. Unknown does not mean missing. Refresh later.</p>':'')+
-  '<h2>Management shortcuts</h2><div class="actions"><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Upload episodes (R2)</a><a href="'+REPO+'/actions/workflows/auto-subtitles.yml" target="_blank" rel="noopener">Thumbnail &amp; subtitle automation</a><a href="'+REPO+'/blob/main/pluffy-data.js" target="_blank" rel="noopener">Episode metadata &amp; releases</a><a href="'+SITE+'drama.html?admin=1" target="_blank" rel="noopener">Comment moderation</a><a href="'+SITE+'pluffyminis.html" target="_blank" rel="noopener">Public site</a></div><h2>Episode inventory</h2><div class="table"><table><thead><tr><th>Episode</th><th>R2 video</th><th>Thumbnail</th><th>Subtitles</th><th>Player</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="muted footer">Last checked: '+esc(new Date().toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur"}))+' MYT. Read-only inventory; management shortcuts open existing services. Close your private browsing window to clear the browser login.</p></main></body></html>';
+  '<h2>Management shortcuts</h2><div class="actions"><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Upload episodes (R2)</a><a href="'+REPO+'/actions/workflows/auto-subtitles.yml" target="_blank" rel="noopener">Thumbnail &amp; subtitle automation</a><a href="'+REPO+'/blob/main/pluffy-data.js" target="_blank" rel="noopener">Episode metadata &amp; releases</a><a href="'+SITE+'drama.html?admin=1" target="_blank" rel="noopener">Comment moderation</a><a href="'+SITE+'pluffyminis.html" target="_blank" rel="noopener">Public site</a></div><h2>Episode inventory</h2><div class="table"><table><thead><tr><th>Episode</th><th>R2 video</th><th>Thumbnail</th><th>Subtitles</th><th>Player</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="muted footer">Last checked: '+esc(new Date().toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur"}))+' MYT. Read-only inventory; management shortcuts open existing services. Sign out when finished. Sessions expire after eight hours.</p></main></body></html>';
 }
 export default {async fetch(req,env){
-  if(!env.ADMIN_USER||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16||!env.LOGIN_LIMITER||!env.VIDEOS)return reply("Studio not configured.",503);
-  if(!await auth(req,env)){
+  if(!env.ADMIN_USER||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16||!env.LOGIN_LIMITER||!env.VIDEOS)return reply("Studio not configured. Check the deployment secrets and bindings.",503);
+  const u=new URL(req.url);
+  if(req.method==="POST"&&["/login","/logout"].includes(u.pathname)){
+    if(req.headers.get("Origin")!==u.origin)return reply("Invalid request origin. Open Pluffy Studio directly in your browser.",403);
+    if(u.pathname==="/logout")return reply(null,303,{"Location":"/","Set-Cookie":cookie("",0)});
     const result=await env.LOGIN_LIMITER.limit({key:req.headers.get("CF-Connecting-IP")||"unknown"});
-    if(!result.success)return reply("Too many login attempts. Try again later.",429,{"Retry-After":"60"});
-    return reply("Private creator dashboard. Sign in to continue.",401,{"WWW-Authenticate":'Basic realm="Pluffy Studio", charset="UTF-8"'});
+    if(!result.success)return login("Too many login attempts. Try again in one minute.",429,{"Retry-After":"60"});
+    if(!(req.headers.get("Content-Type")||"").startsWith("application/x-www-form-urlencoded"))return login("Invalid sign-in request.",400);
+    const length=Number(req.headers.get("Content-Length")||0);
+    if(length>8192)return login("Sign-in request too large.",400);
+    const body=await req.text();
+    if(body.length>8192)return login("Sign-in request too large.",400);
+    const form=new URLSearchParams(body);
+    const username=form.get("username")||"",password=form.get("password")||"";
+    const [user,pass]=await Promise.all([same(username.trim(),env.ADMIN_USER.trim()),same(password,env.ADMIN_PASSWORD)]);
+    if(!user||!pass)return login("Username or password does not match. Check the credentials saved in GitHub Secrets.",401);
+    return reply(null,303,{"Location":"/","Set-Cookie":cookie(await session(env),TTL)});
   }
-  const u=new URL(req.url);if(u.pathname!=="/")return reply("Not found",404);
+  if(u.pathname!=="/")return reply("Not found",404);
   if(req.method!=="GET")return reply("Method not allowed",405,{"Allow":"GET"});
+  if(!await auth(req,env))return login();
   const [v,a]=await Promise.allSettled([videos(env),assets(env)]);
-  return reply(page(v.status==="fulfilled"?v.value:null,a.status==="fulfilled"?a.value:null),200,{"Content-Type":"text/html; charset=utf-8"});
+  return html(page(v.status==="fulfilled"?v.value:null,a.status==="fulfilled"?a.value:null));
 }};
