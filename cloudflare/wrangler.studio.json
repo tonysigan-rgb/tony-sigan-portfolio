@@ -1,0 +1,23 @@
+{
+  "name": "pluffy-studio",
+  "main": "studio-worker.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [
+    {
+      "binding": "VIDEOS",
+      "bucket_name": "pluffy-minis"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "LOGIN_LIMITER",
+      "namespace_id": "732601",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ]
+}
