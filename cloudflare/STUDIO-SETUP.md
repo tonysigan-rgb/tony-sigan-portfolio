@@ -2,7 +2,21 @@
 
 This separate Cloudflare Worker serves a read-only episode inventory and management shortcuts only after server-side authentication. Do not deploy it as a GitHub Pages HTML file. No credentials belong in GitHub.
 
-## One-time setup (owner only)
+## Browser-only deployment (recommended)
+
+1. Create an account-scoped API token using the **Edit Cloudflare Workers** template in Cloudflare. Restrict it to the account that owns the pluffy-minis R2 bucket.
+2. In GitHub repository Settings > Secrets and variables > Actions, add four repository secrets:
+   - CLOUDFLARE_API_TOKEN — the scoped token.
+   - CLOUDFLARE_ACCOUNT_ID — your Cloudflare account ID.
+   - STUDIO_ADMIN_USER — your preferred login username.
+   - STUDIO_ADMIN_PASSWORD — a new randomly generated password, at least 16 characters.
+3. Under GitHub Actions, select **Deploy private Pluffy Studio**, click Run workflow on main, and confirm. The workflow passes credentials to Wrangler using a temporary secrets file that is never committed. The deployment log gives you the Worker URL.
+4. Test the Worker URL in a private window: unauthenticated access must return HTTP 401, the correct credentials must open the dashboard, and the inventory should show the uploaded episodes.
+5. Revoke or rotate the deployment token if you no longer need it. Keep credentials out of chat, issue comments, and source files.
+
+The workflow does not run automatically on pushes. Existing public website and comments Worker are unchanged.
+
+## One-time setup using a local terminal (alternative)
 
 From a local clone of this repository, open a terminal in the repository root. You need Node.js and access to the Cloudflare account that owns the existing pluffy-minis R2 bucket.
 
