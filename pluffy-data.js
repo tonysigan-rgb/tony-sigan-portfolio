@@ -106,6 +106,10 @@ window.PLUFFY.soundtrack = {
     { title: "Not Gonna Wake Up", link: "https://www.epidemicsound.com/music/tracks/1b4dcdcb-62e9-4d59-9103-f762b718fce6/", by: [["Mindme", "https://www.epidemicsound.com/artists/mindme/"]], feat: [["Mia Pfirrman", "https://www.epidemicsound.com/artists/mia-pfirrman/"]] },
     { title: "Safe and Sound", link: "https://www.epidemicsound.com/music/tracks/ec0a9f93-8587-3314-98fe-f9b9844f323d/", by: [["CLNGR", "https://www.epidemicsound.com/artists/clngr/"]] },
   ],
+  7: [
+    { title: "Pandemonium (Tribute Version)", link: "https://www.epidemicsound.com/music/tracks/fc3c3991-66b1-3144-8790-a5fca2e75481/", by: [["Mondays", "https://www.epidemicsound.com/artists/mondays/"]], feat: [["Hanna Stone", "https://www.epidemicsound.com/artists/hanna-stone/"]] },
+    { title: "I’ll Do It All over Again", link: "https://www.epidemicsound.com/music/tracks/a7fe5f30-0723-4181-a74a-db3d344c3ee3/", by: [["Mindme", "https://www.epidemicsound.com/artists/mindme/"]] },
+  ],
 };
 
 /* ================================================================
