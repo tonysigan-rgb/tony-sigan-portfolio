@@ -1,0 +1,43 @@
+{
+ "episode": 7,
+ "status": "needs-translation",
+ "language": "en",
+ "source": "whisper large-v3 (automatic)",
+ "cues": [
+  {
+   "s": 10.42,
+   "e": 11.42,
+   "en": "Theo, wait!"
+  },
+  {
+   "s": 14.6,
+   "e": 15.93,
+   "en": "He didn't mean it, okay?"
+  },
+  {
+   "s": 16.77,
+   "e": 18.3,
+   "en": "You can hate me too, you know?"
+  },
+  {
+   "s": 18.74,
+   "e": 19.93,
+   "en": "I like you both."
+  },
+  {
+   "s": 20.39,
+   "e": 22.02,
+   "en": "But I still don't know what I want."
+  },
+  {
+   "s": 54.32,
+   "e": 55.32,
+   "en": "Wait."
+  },
+  {
+   "s": 55.52,
+   "e": 56.59,
+   "en": "This isn't right."
+  }
+ ]
+}
