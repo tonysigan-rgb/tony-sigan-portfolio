@@ -78,6 +78,16 @@
       .cont .bar { display:block; height:3px; border-radius:2px; background:rgba(255,255,255,.15); overflow:hidden; }
       .cont .bar i { display:block; height:100%; background:var(--red); }
       .cont .go { margin-left:auto; width:2.3rem; height:2.3rem; border-radius:50%; display:grid; place-items:center; background:var(--red); flex:0 0 auto; }
+      .save-series { display:inline-flex; align-items:center; justify-content:center; color:#fff; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.22); border-radius:2rem; padding:.65rem .8rem; font-weight:700; cursor:pointer; }
+      .save-series[aria-pressed="true"] { border-color:var(--red); background:rgba(193,10,10,.22); }
+      .save-series:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+      .watch-item { min-width:0; }
+      .watch-item .save-series { margin-top:.6rem; width:100%; font-size:.75rem; }
+      .watch-title { display:flex; align-items:baseline; justify-content:space-between; margin:1.6rem 0 .7rem; }
+      .watch-title h2 { margin:0; font-size:1.35rem; }
+      .watch-empty { border:1px dashed var(--line); border-radius:.8rem; padding:.85rem; color:var(--muted); font-size:.85rem; }
+      .watch-note { color:var(--muted); font-size:.75rem; }
+      .hero .save-series { margin-top:.7rem; }
       .soon { margin-top:1.7rem; }
       .soon h3 { margin:0 0 .4rem; font-size:1.35rem; letter-spacing:-.04em; }
       .soon p { color:rgba(255,255,255,.8); margin:0; }
@@ -86,6 +96,7 @@
   <body>
     <div id="app"></div>
 
+    <script src="pluffy-watchlist.js?v=1"></script>
     <script src="pluffy-data.js?v=20261125g"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -139,6 +150,13 @@
         return `${img}<b>${e.n}</b>${e.out ? "" : `<small>${e.early ? "EARLY" : "SOON"}</small>`}${w}`;
       };
 
+      const WL=window.PLUFFY_WATCHLIST;
+      const saveButton=s=>`<button type="button" class="save-series" data-watch="${s.key}" aria-pressed="${WL.has(s.key)}" aria-label="${WL.has(s.key)?"Remove":"Save"} ${esc(s.title)} ${WL.has(s.key)?"from":"to"} watchlist">${WL.has(s.key)?"✓ Saved":"+ My Watchlist"}</button>`;
+      const seriesCard=s=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${s.teaser?" dark":""}">${label(s)}</span><h3>${esc(s.title)}</h3><div class="small">${esc(s.tags.slice(0,2).join(" · "))}</div></a>${saveButton(s)}</div>`;
+      function watchlist(){
+        const saved=WL.list().map(key=>SERIES.find(s=>s.key===key)).filter(Boolean);
+        return `<section aria-label="My Watchlist"><div class="watch-title"><h2>My Watchlist</h2><span class="small">${saved.length} SAVED</span></div>${saved.length?`<div class="grid2">${saved.map(seriesCard).join("")}</div>`:'<p class="watch-empty">No saved series yet. Tap + My Watchlist to save a series.</p>'}<p class="watch-note">Saved on this device. No sign-in required.</p></section>`;
+      }
       const FOOTER = `<p class="footer">© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK</p>`;
 
       function library() {
@@ -147,15 +165,9 @@
           <p class="kicker">PLUFFY MINIS ORIGINALS</p>
           <h1>All Series</h1>
           ${contCard(SERIES.find((x) => x.player) || {})}
-          <div class="grid2" style="margin-top:1.1rem">
-            ${SERIES.map((s) => `
-              <a class="card" href="#/series/${s.key}">
-                <img src="${s.poster}" alt="${esc(s.title)} poster" />
-                <span class="tag${s.teaser ? " dark" : ""}">${label(s)}</span>
-                <h3>${esc(s.title)}</h3>
-                <div class="small">${esc(s.tags.slice(0, 2).join(" · "))}</div>
-              </a>`).join("")}
-          </div>
+          ${watchlist()}
+          <div class="watch-title"><h2>Browse series</h2></div>
+          <div class="grid2">${SERIES.map(seriesCard).join("")}</div>
           ${FOOTER}
         </div>`;
       }
@@ -175,6 +187,7 @@
               : rp ? `<a class="btn" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`
               : `<a class="btn" href="${s.player}?ep=1&app=1">▶ Start watching · EP01</a>`}
             ${s.trailer ? `<a class="btn ghost" href="${s.trailer}&app=1">Watch teaser</a>` : ""}
+            <div>${saveButton(s)}</div>
           </div>`;
         if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon. Watch the teaser while you wait.</p></div>${FOOTER}</div>`;
         return top + `
@@ -194,13 +207,22 @@
         if (/^(drama|teaser)\.html/.test(h)) { e.preventDefault(); location.href = h + (h.includes("?") ? "&" : "?") + "t=" + Date.now(); }
       });
 
-      function route() {
+      function route(resetScroll=true) {
         const m = location.hash.match(/^#\/series\/([\w-]+)/);
         const s = m && SERIES.find((x) => x.key === m[1]);
         document.getElementById("app").innerHTML = s ? seriesPage(s) : library();
-        window.scrollTo(0, 0);
+        if(resetScroll)window.scrollTo(0, 0);
       }
-      addEventListener("hashchange", route);
+      addEventListener("hashchange",()=>route());
+      window.addEventListener("pluffy-watchlist-change",()=>route(false));
+      document.addEventListener("click",e=>{
+        const b=e.target.closest("button[data-watch]");if(!b)return;
+        const key=b.dataset.watch;
+        const ok=WL.toggle(key);
+        const target=[...document.querySelectorAll("button[data-watch]")].find(x=>x.dataset.watch===key);
+        if(target)target.focus({preventScroll:true});
+        if(!ok)window.alert("Browser storage is unavailable. Changes may not survive closing this page.");
+      });
       // countdown to the next Monday unlock ticks over every 30 s
       setInterval(() => document.querySelectorAll(".cd[data-at]").forEach((el) => (el.textContent = window.PLUFFY.countdown(+el.dataset.at))), 30000);
       route();

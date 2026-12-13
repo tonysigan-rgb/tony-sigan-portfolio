@@ -159,13 +159,24 @@
         .thumb .hover-tag { opacity:1; }
       }
       @media (hover:none) { .thumb .hover-tag { opacity:1; } }
+      /* Watchlist */
+      .save-series { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; color:#fff; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.22); border-radius:2rem; padding:.65rem .9rem; font-weight:700; cursor:pointer; }
+      .save-series[aria-pressed="true"] { border-color:var(--red2); background:rgba(193,10,10,.22); }
+      .save-series:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+      .card .save-series { margin-top:.6rem; width:100%; font-size:.75rem; }
+      .watch-empty { color:var(--muted); border:1px dashed var(--line); border-radius:.8rem; padding:1rem; margin:0; font-size:.9rem; }
+      .watch-meta { color:var(--muted); font:.66rem var(--mono); }
+      #watchlist { scroll-margin-top:5rem; }
+      .watch-note { color:var(--muted); font-size:.75rem; margin:.6rem 0 0; }
+      .watch-alert { color:#fff; font-size:.8rem; margin:.5rem 0; }
+      #watchlist [hidden] { display:none; }
     </style>
   </head>
   <body>
     <header class="nav" id="nav">
       <div class="wrap">
         <a class="logo" href="pluffyminis.html"><i></i>pluffy<span>minis</span></a>
-        <nav class="links"><a class="on" href="#top">Home</a><a href="#gallery">All Series</a><a href="#getapp">Get the app</a></nav>
+        <nav class="links"><a class="on" href="#top">Home</a><a href="#gallery">All Series</a><a href="#watchlist">My Watchlist</a><a href="#getapp">Get the app</a></nav>
         <a class="sub" href="https://www.youtube.com/@itsmetslFilms?sub_confirmation=1" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"/></svg>Subscribe for free</a>
         <a class="back" href="videos.html">← TONY SIGAN</a>
       </div>
@@ -176,6 +187,13 @@
       <section class="hero" id="hero" aria-label="Featured series"></section>
 
       <div class="wrap">
+        <section class="row" id="watchlist" aria-labelledby="watchTitle">
+          <div class="row-head"><h2 id="watchTitle"><i></i>My Watchlist</h2><span class="watch-meta" id="watchCount"></span></div>
+          <div class="scroller" id="watchGrid"></div>
+          <p class="watch-empty" id="watchEmpty">No saved series yet. Tap + My Watchlist on any series to save it for later.</p>
+          <p class="watch-note">Saved on this browser. No sign-in required.</p>
+          <p class="watch-alert" id="watchAlert" role="status" hidden></p>
+        </section>
         <div class="getapp" id="getapp">
           <div class="getapp-txt">
             <p class="getapp-k">THE PLUFFY MINIS APP</p>
@@ -224,6 +242,7 @@
       </div>
     </div>
 
+    <script src="pluffy-watchlist.js?v=1"></script>
     <script src="pluffy-data.js?v=20261125g"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -234,6 +253,7 @@
          ================================================================ */
       const SERIES = [
         {
+          key: "ps",
           title: "P.S. I Think, I Like You",
           poster: "assets/projects/ps-i-like-you-poster.jpg",
           status: "out", label: "EP01–04 OUT NOW", link: "drama.html",
@@ -241,6 +261,7 @@
           blurb: "Some feelings don't arrive all at once — they sneak in, one small moment at a time.",
         },
         {
+          key: "deadline",
           title: "The Deadline",
           poster: "assets/projects/the-deadline-poster.jpg",
           status: "soon", label: "UPCOMING", teaser: "NqRSRWf0IjQ",
@@ -262,6 +283,8 @@
       const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>';
       const attrs = (s) => s.status === "soon" ? `href="https://youtube.com/shorts/${s.teaser}" data-teaser="${s.teaser}" data-title="${esc(s.title)}" target="_blank" rel="noreferrer"` : `href="${s.link}"`;
 
+      const WL = window.PLUFFY_WATCHLIST;
+      const saveButton = s => `<button type="button" class="save-series" data-watch="${s.key}" aria-pressed="${WL.has(s.key)}">${WL.has(s.key) ? "✓ Saved" : "+ My Watchlist"}</button>`;
       const RP = window.PLUFFY.resumePoint();   // Continue watching (saved on this device)
       /* Hero */
       $("hero").innerHTML = SERIES.map((s, i) => `
@@ -277,7 +300,8 @@
                 ${s.status !== "soon" && RP
                   ? `<a class="btn primary" href="${s.link}?ep=${RP.ep}${RP.t ? `&at=${RP.t}` : ""}&play=1">${PLAY}${RP.next ? "Up next" : "Continue"} · EP${p2(RP.ep)}${RP.t ? ` · ${window.PLUFFY.clock(RP.t)}` : ""}</a>`
                   : `<a class="btn primary" ${attrs(s)}>${PLAY}${s.status === "soon" ? "Watch Teaser" : "Watch Now"}</a>`}
-                <a class="btn ghost" href="#gallery">All Series</a>
+                ${saveButton(s)}
+                <a class="btn ghost" href="#watchlist">View Watchlist</a>
               </div>
             </div>
             <a class="s-poster" ${attrs(s)} aria-label="${esc(s.title)}"><img src="${s.poster}" alt="${esc(s.title)} poster" /></a>
@@ -303,8 +327,29 @@
             <span class="hover-tag${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? "UPCOMING · ▶ TEASER" : esc(s.label)}</span>
           </a>
           <h3>${esc(s.title)}</h3><p>${esc(s.tags.slice(0, 2).join(" · "))}</p>
+          ${saveButton(s)}
         </article>`;
-      $("galleryGrid").innerHTML = SERIES.map((s, i) => `<div class="card"><a class="thumb" ${attrs(s)} aria-label="${esc(s.title)} — ${esc(s.label)}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="hover-tag${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? "UPCOMING · ▶ TEASER" : esc(s.label)}</span></a></div>`).join("");
+      $("galleryGrid").innerHTML = SERIES.map((s,i) => card(s,i,false)).join("");
+      function renderWatchlist(){
+        const saved=WL.list().map(key=>SERIES.find(s=>s.key===key)).filter(Boolean);
+        $("watchGrid").innerHTML=saved.map((s,i)=>card(s,i,false)).join("");
+        $("watchEmpty").hidden=saved.length>0;
+        $("watchGrid").hidden=saved.length===0;
+        $("watchCount").textContent=saved.length+" SAVED";
+        document.querySelectorAll("[data-watch]").forEach(b=>{
+          const on=WL.has(b.dataset.watch);b.setAttribute("aria-pressed",String(on));b.textContent=on?"✓ Saved":"+ My Watchlist";
+          const s=SERIES.find(s=>s.key===b.dataset.watch);if(s)b.setAttribute("aria-label",(on?"Remove ":"Save ")+s.title+(on?" from":" to")+" watchlist");
+        });
+      }
+      document.addEventListener("click",e=>{
+        const b=e.target.closest("button[data-watch]");if(!b)return;
+        const key=b.dataset.watch,keepFocus=$("watchGrid").contains(b);
+        const ok=WL.toggle(key);
+        $("watchAlert").hidden=false;$("watchAlert").textContent=ok?(WL.has(key)?"Added to My Watchlist.":"Removed from My Watchlist."):"Browser storage unavailable. Changes may not survive closing this page.";
+        if(keepFocus){const next=$("watchGrid").querySelector("button[data-watch]")||$("galleryGrid").querySelector("button[data-watch]");if(next)next.focus({preventScroll:true});}
+      });
+      window.addEventListener("pluffy-watchlist-change",renderWatchlist);
+      renderWatchlist();
 
 
 
