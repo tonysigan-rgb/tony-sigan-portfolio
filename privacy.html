@@ -35,11 +35,11 @@
     <header><div class="w"><a class="logo" href="pluffyminis.html"><i></i>pluffy<span>minis</span></a><nav><a href="pluffyminis.html">HOME</a><a href="terms.html">TERMS</a></nav></div></header>
     <main>
       <h1>Privacy Policy</h1>
-      <p class="meta">EFFECTIVE 5 NOVEMBER 2026</p>
+      <p class="meta">UPDATED 14 DECEMBER 2026</p>
 
       <p>pluffy minis is a website for watching original short dramas, run by Tony Sigan Anak Lapok in Kuching, Sarawak, Malaysia ("we", "us"). It is available at <a href="https://tonysigan-rgb.github.io/tony-sigan-portfolio/pluffyminis.html">tonysigan-rgb.github.io/tony-sigan-portfolio/pluffyminis.html</a>. This policy explains what information the site uses and why.</p>
 
-      <div class="box"><p style="margin:0">Short version: we do not have accounts, a database or a server of our own. We don't collect, sell or share your personal information. If you choose to sign in with Google, we only check whether you are subscribed to our YouTube channel, then forget it.</p></div>
+      <div class="box"><p style="margin:0">Short version: no viewing account is required. We use limited first-party audience analytics to understand visits and viewing, without advertising trackers or collecting Google account identifiers for analytics. If you choose to sign in with Google, we only check whether you are subscribed to our YouTube channel, then forget it.</p></div>
 
       <h2>1. Signing in with Google (optional)</h2>
       <p>New episodes are available early to subscribers of our YouTube channel, <a href="https://www.youtube.com/@itsmetslFilms">@itsmetslFilms</a>. If you tap "Subscribe &amp; watch now" and continue with Google, Google asks you to allow this site to view and manage your YouTube account (the <code>youtube.force-ssl</code> permission). We use it for exactly two things:</p>
@@ -59,8 +59,8 @@
       <h2>3. Things saved in your browser</h2>
       <p>The site saves a few small settings in your browser's local storage, such as whether auto-play of the next episode is on, and the 7-day unlock note above. These stay on your device and are never sent to us.</p>
 
-      <h2>4. Hosting</h2>
-      <p>The site is hosted on GitHub Pages. GitHub may keep technical logs such as IP addresses for security, under the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. We don't use analytics or advertising trackers.</p>
+      <h2>4. Hosting and audience analytics</h2>
+      <p>The site is hosted on GitHub Pages. GitHub may keep technical logs such as IP addresses for security, under the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. The platform also uses Cloudflare to host videos and collect limited first-party audience statistics. When you open the platform or play an episode for at least five seconds, we record the Malaysia date, a broad referral category (such as TikTok, QR or direct), the viewing event and episode number. To reduce repeat counts across browsers, the server calculates a keyed daily digest of the public network address (IPv4 or IPv6 /64). We do not retain raw IP addresses in the analytics database, browser fingerprints, full referring URLs, or Google account details. This is a network-based estimate, not a unique-person count. The private dashboard retains the most recent 30 days of analytics; Cloudflare provides infrastructure and may keep its own technical logs. We respect Global Privacy Control and Do Not Track where supported. You can also <button type="button" id="analyticsOptout">turn off audience analytics in this browser</button> (or clear site data to reset that choice).</p>
 
       <h2>5. Children</h2>
       <p>pluffy minis is not directed at children under 13, and we don't knowingly collect information from them.</p>
@@ -70,6 +70,12 @@
 
       <h2>7. Contact</h2>
       <p>Questions or requests: <a href="mailto:tonysigan@tonysiganlapok.com">tonysigan@tonysiganlapok.com</a></p>
+      <script>
+        const opt=document.getElementById("analyticsOptout");
+        function updateOpt(){try{opt.textContent=localStorage.getItem("pluffy-analytics-optout")==="1"?"Turn audience analytics back on":"Turn off audience analytics in this browser";}catch(_){opt.disabled=true;}}
+        opt.addEventListener("click",()=>{try{if(localStorage.getItem("pluffy-analytics-optout")==="1")localStorage.removeItem("pluffy-analytics-optout");else localStorage.setItem("pluffy-analytics-optout","1");updateOpt();}catch(_){}});
+        updateOpt();
+      </script>
     </main>
     <footer>© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK</footer>
   </body>

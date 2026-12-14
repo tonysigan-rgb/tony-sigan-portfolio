@@ -1,3 +1,5 @@
+import { ingest, audience, PluffyAudience } from "./audience-analytics.js";
+export { PluffyAudience };
 const SITE = "https://tonysigan-rgb.github.io/tony-sigan-portfolio/";
 const REPO = "https://github.com/tonysigan-rgb/tony-sigan-portfolio";
 const TREE = "https://api.github.com/repos/tonysigan-rgb/tony-sigan-portfolio/git/trees/main?recursive=1";
@@ -59,7 +61,24 @@ async function assets(env){
 }
 const pad=n=>String(n).padStart(2,"0");
 function status(value,yes,no){return '<span class="status '+(value==null?'unknown':value?'ok':'missing')+'">'+(value==null?'Unknown':value?yes:no)+'</span>';}
-function page(v,a,token){
+function analyticsPanel(data,days){
+  const nav=[1,7,30].map(n=>'<a href="/?days='+n+'" '+(n===days?'aria-current="page"':'')+'>'+ (n===1?'Today':n+' days')+'</a>').join("");
+  const title='<h2>Audience analytics</h2><div class="actions analytics-nav">'+nav+'</div>';
+  if(!data)return title+'<p class="notice">Analytics unavailable. Check the Worker deployment and refresh.</p>';
+  const num=n=>Number(n||0).toLocaleString("en-MY");
+  const rate=(n,d)=>d?((n/d)*100).toFixed(1)+"%":"—";
+  const card=(label,value)=>'<div class="card"><small>'+label+'</small><strong>'+value+'</strong></div>';
+  const table=(heads,rows)=>'<div class="table"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>';
+  const row=(...v)=>'<tr>'+v.map(x=>'<td>'+x+'</td>').join("")+'</tr>';
+  const unit=days===1?"networks":"network-days";
+  return title+'<p class="muted">'+esc(data.from)+' – '+esc(data.to)+' · Malaysia time · '+unit+'</p><div class="cards">'+card("Platform arrivals",num(data.visits))+card("Opened player",num(data.players))+card("Watched ≥5 sec",num(data.viewers))+card("Episode views",num(data.views))+card("Arrival → watch",rate(data.viewers,data.visits))+'</div>'+
+  '<p class="muted">Daily network-based estimates, not exact people or browser accounts. Same public IPv4 / IPv6 network is counted once per day; one view per episode per network per day. Shared networks may undercount; changing networks may overcount. No historical backfill. Direct visits and tracked/referring arrivals are included.</p>'+
+  '<h2>Traffic sources</h2>'+table(["Source","Arrivals","Watched","Conversion"],data.sources.length?data.sources.map(s=>row(esc(s.source),num(s.visits),num(s.viewers),rate(s.viewers,s.visits))):[row("No recorded traffic","0","0","—")])+
+  '<h2>Episode performance</h2>'+table(["Episode","Qualified views"],data.episodes.length?data.episodes.map(e=>row("EP"+pad(e.ep),num(e.views))):[row("No recorded views","0")])+
+  '<h2>Daily audience</h2>'+table(["Date (MYT)","Arrivals","Watched"],data.daily.length?data.daily.map(d=>row(esc(d.day),num(d.visits),num(d.viewers))):[row("No recorded traffic","0","0")])+
+  '<p class="muted">For campaign links, use <code>?utm_source=tiktok</code>, <code>instagram</code>, <code>facebook</code>, <code>youtube</code> or <code>qr</code>. Counts record successful platform arrivals, not clicks reported by external apps. Data covers the most recent 30 days.</p>';
+}
+function page(v,a,token,analytics,days){
   let uploaded=0, thumbs=0, captions=0;
   const rows=Array.from({length:TOTAL},(_,i)=>{
     const n=i+1,k="ps-ep"+pad(n),video=v?v.has(PREFIX+k+".mp4"):null,thumb=a?a.has("assets/thumbs/"+k+".jpg"):null;
@@ -69,14 +88,16 @@ function page(v,a,token){
   }).join("");
   const card=(label,value)=>'<div class="card"><small>'+label+'</small><strong>'+value+'</strong></div>';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Pluffy Studio | Private dashboard</title><style>'+
-  '*{box-sizing:border-box}body{margin:0;background:#0c0b10;color:#f4eff8;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px 18px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}h1{font-size:clamp(30px,5vw,48px);margin:8px 0}h2{font-size:20px;margin-top:30px}small,.muted{color:#b3a9c1}.tag{color:#d8b4fe;font-size:12px;letter-spacing:.15em}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:24px 0}.card,.panel{background:#17141f;border:1px solid #30263e;border-radius:16px;padding:16px}.card strong{display:block;font-size:30px;margin-top:8px}.actions{display:flex;flex-wrap:wrap;gap:10px}a{color:#dbbcff;text-decoration:none}a:hover{text-decoration:underline}.actions a,header a,header button{background:#292039;border:1px solid #4c3567;border-radius:10px;padding:11px 14px;color:#dbbcff;font:inherit;cursor:pointer}.table{overflow-x:auto;border:1px solid #30263e;border-radius:14px}table{border-collapse:collapse;width:100%;min-width:560px;background:#15121c}th,td{padding:12px;text-align:left;border-bottom:1px solid #30263e}th{color:#c5b7d7;font-size:12px;text-transform:uppercase}.ep{display:flex;align-items:center;gap:10px}.ep img,.placeholder{width:33px;height:58px;border-radius:5px;object-fit:cover;background:#342747;display:grid;place-items:center;font-size:10px}.status{white-space:nowrap;border-radius:20px;padding:4px 8px;font-size:12px}.ok{background:#16392d;color:#a4edca}.missing{background:#3a2b19;color:#f7d59b}.unknown{background:#30303b;color:#d4d4e3}.notice{color:#ffd69d}.footer{margin-top:24px;font-size:12px}</style></head><body><main><header><div><div class="tag">PLUFFY MINIS / CREATOR ONLY</div><h1>Pluffy Studio</h1><div class="muted">P.S. I Think, I Like You · Season 1</div></div><div class="actions"><a href="/">Refresh status</a><form action="/logout" method="post">'+csrfField(token)+'<button type="submit">Sign out</button></form></div></header>'+
+  '*{box-sizing:border-box}body{margin:0;background:#0c0b10;color:#f4eff8;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px 18px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}h1{font-size:clamp(30px,5vw,48px);margin:8px 0}h2{font-size:20px;margin-top:30px}small,.muted{color:#b3a9c1}.tag{color:#d8b4fe;font-size:12px;letter-spacing:.15em}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:24px 0}.card,.panel{background:#17141f;border:1px solid #30263e;border-radius:16px;padding:16px}.card strong{display:block;font-size:30px;margin-top:8px}.actions{display:flex;flex-wrap:wrap;gap:10px}a{color:#dbbcff;text-decoration:none}a:hover{text-decoration:underline}.actions a,header a,header button{background:#292039;border:1px solid #4c3567;border-radius:10px;padding:11px 14px;color:#dbbcff;font:inherit;cursor:pointer}.table{overflow-x:auto;border:1px solid #30263e;border-radius:14px}table{border-collapse:collapse;width:100%;min-width:560px;background:#15121c}th,td{padding:12px;text-align:left;border-bottom:1px solid #30263e}th{color:#c5b7d7;font-size:12px;text-transform:uppercase}.ep{display:flex;align-items:center;gap:10px}.ep img,.placeholder{width:33px;height:58px;border-radius:5px;object-fit:cover;background:#342747;display:grid;place-items:center;font-size:10px}.status{white-space:nowrap;border-radius:20px;padding:4px 8px;font-size:12px}.ok{background:#16392d;color:#a4edca}.missing{background:#3a2b19;color:#f7d59b}.unknown{background:#30303b;color:#d4d4e3}.analytics-nav a[aria-current=page]{border-color:#d8b4fe;background:#4b3569}.notice{color:#ffd69d}.footer{margin-top:24px;font-size:12px}</style></head><body><main><header><div><div class="tag">PLUFFY MINIS / CREATOR ONLY</div><h1>Pluffy Studio</h1><div class="muted">P.S. I Think, I Like You · Season 1</div></div><div class="actions"><a href="/">Refresh status</a><form action="/logout" method="post">'+csrfField(token)+'<button type="submit">Sign out</button></form></div></header>'+
   '<div class="cards">'+card("Episodes uploaded",v?uploaded+" / "+TOTAL:"Unknown")+card("Thumbnails",a?thumbs+" / "+TOTAL:"Unknown")+card("English subtitles",a?captions+" / "+TOTAL:"Unknown")+card("Production progress",v?Math.round(uploaded/TOTAL*100)+"%":"Unknown")+'</div>'+
   ((!v||!a)?'<p class="notice">One or more data sources are unavailable. Unknown does not mean missing. Refresh later.</p>':'')+
+  analyticsPanel(analytics,days)+
   '<h2>Management shortcuts</h2><div class="actions"><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Upload episodes (R2)</a><a href="'+REPO+'/actions/workflows/auto-subtitles.yml" target="_blank" rel="noopener">Thumbnail &amp; subtitle automation</a><a href="'+REPO+'/blob/main/pluffy-data.js" target="_blank" rel="noopener">Episode metadata &amp; releases</a><a href="'+SITE+'drama.html?admin=1" target="_blank" rel="noopener">Comment moderation</a><a href="'+SITE+'pluffyminis.html" target="_blank" rel="noopener">Public site</a></div><h2>Episode inventory</h2><div class="table"><table><thead><tr><th>Episode</th><th>R2 video</th><th>Thumbnail</th><th>Subtitles</th><th>Player</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="muted footer">Last checked: '+esc(new Date().toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur"}))+' MYT. Read-only inventory; management shortcuts open existing services. Sign out when finished. Sessions expire after eight hours.</p></main></body></html>';
 }
 export default {async fetch(req,env){
-  if(!env.ADMIN_USER||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16||!env.LOGIN_LIMITER||!env.VIDEOS)return reply("Studio not configured. Check the deployment secrets and bindings.",503);
   const u=new URL(req.url);
+  if(u.pathname==="/analytics/event")return ingest(req,env);
+  if(!env.ADMIN_USER||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16||!env.LOGIN_LIMITER||!env.VIDEOS)return reply("Studio not configured. Check the deployment secrets and bindings.",503);
   if(req.method==="POST"&&["/login","/logout"].includes(u.pathname)){
     const origin=req.headers.get("Origin");
     if((origin&&origin!=="null"&&origin!==u.origin)||req.headers.get("Sec-Fetch-Site")==="cross-site")
@@ -100,7 +121,8 @@ export default {async fetch(req,env){
   if(u.pathname!=="/")return reply("Not found",404);
   if(req.method!=="GET")return reply("Method not allowed",405,{"Allow":"GET"});
   if(!await auth(req,env))return login();
-  const [v,a]=await Promise.allSettled([videos(env),assets(env)]);
+  const days=[1,7,30].includes(Number(u.searchParams.get("days")))?Number(u.searchParams.get("days")):7;
+  const [v,a,m]=await Promise.allSettled([videos(env),assets(env),audience(env,days)]);
   const token=csrfToken();
-  return html(page(v.status==="fulfilled"?v.value:null,a.status==="fulfilled"?a.value:null,token),200,{"Set-Cookie":csrfCookie(token)});
+  return html(page(v.status==="fulfilled"?v.value:null,a.status==="fulfilled"?a.value:null,token,m.status==="fulfilled"?m.value:null,days),200,{"Set-Cookie":csrfCookie(token)});
 }};

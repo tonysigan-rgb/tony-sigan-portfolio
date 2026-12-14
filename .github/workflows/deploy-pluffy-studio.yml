@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/studio-worker.js'
+      - 'cloudflare/audience-analytics.js'
       - 'cloudflare/wrangler.studio.json'
 
 permissions:
