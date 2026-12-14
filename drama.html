@@ -515,11 +515,11 @@
       </section>
     </main>
 
-    <footer><span>© 2026 TONY SIGAN ANAK LAPOK</span><a href="index.html">RETURN TO FRONT SELECT ↑</a></footer>
+    <footer><span>© 2026 TONY SIGAN ANAK LAPOK</span><a href="privacy.html">PRIVACY &amp; ANALYTICS</a><a href="index.html">RETURN TO FRONT SELECT ↑</a></footer>
     <div class="toast" id="toast">LINK COPIED</div>
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
-    <script src="pluffy-analytics.js?v=1"></script>
+    <script src="pluffy-analytics.js?v=2"></script>
     <script src="pluffy-data.js?v=bb21cccc4a89"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -865,7 +865,8 @@
       // Qualified view: five seconds of actual forward playback, not preload or seeking.
       let audiencePlayback={ep:-1,v:null,t:0,seconds:0};
       VIDS.forEach(v=>v.addEventListener("timeupdate",()=>{
-        if(v!==CFV||mode!=="cf"||!EPISODES[current]?.id||v.paused||v.seeking||document.hidden||v.dataset.src!==EPISODES[current].cf){audiencePlayback={ep:-1,v:null,t:0,seconds:0};return;}
+        if(v!==CFV)return;
+        if(mode!=="cf"||!EPISODES[current]?.id||v.paused||v.seeking||document.hidden||v.dataset.src!==EPISODES[current].cf){audiencePlayback={ep:-1,v:null,t:0,seconds:0};return;}
         const t=v.currentTime;
         if(audiencePlayback.ep!==current||audiencePlayback.v!==v){audiencePlayback={ep:current,v,t,seconds:0};return;}
         const delta=t-audiencePlayback.t;audiencePlayback.t=t;

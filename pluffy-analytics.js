@@ -25,13 +25,13 @@
     return "direct";
   };
   const entry=source();try{sessionStorage.setItem("pluffy-entry-source",entry);}catch(_){}
-  const sent=new Set();
+  const sent=new Set(), retryAfter=new Map();
   function emit(kind,episode=0){
     if(disabled()||document.prerendering)return;
     const day=new Date(Date.now()+8*3600000).toISOString().slice(0,10),key=day+":"+kind+":"+episode;
-    if(sent.has(key))return;
+    if(sent.has(key)||(retryAfter.get(key)||0)>Date.now())return;
     sent.add(key);
-    fetch(endpoint,{method:"POST",mode:"cors",credentials:"omit",keepalive:true,referrerPolicy:"no-referrer",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({kind,episode,source:entry})}).then(r=>{if(!r.ok)sent.delete(key);},()=>sent.delete(key));
+    fetch(endpoint,{method:"POST",mode:"cors",credentials:"omit",keepalive:true,referrerPolicy:"no-referrer",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({kind,episode,source:entry})}).then(r=>{if(!r.ok){sent.delete(key);retryAfter.set(key,Date.now()+30000);}},()=>{sent.delete(key);retryAfter.set(key,Date.now()+30000);});
   }
   function start(){
     if(document.visibilityState==="hidden")return;

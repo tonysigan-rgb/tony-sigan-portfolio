@@ -97,7 +97,7 @@
     <div id="app"></div>
 
     <script src="pluffy-watchlist.js?v=1"></script>
-    <script src="pluffy-analytics.js?v=1"></script>
+    <script src="pluffy-analytics.js?v=2"></script>
     <script src="pluffy-data.js?v=20261125g"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -158,7 +158,7 @@
         const saved=WL.list().map(key=>SERIES.find(s=>s.key===key)).filter(Boolean);
         return `<section aria-label="My Watchlist"><div class="watch-title"><h2>My Watchlist</h2><span class="small">${saved.length} SAVED</span></div>${saved.length?`<div class="grid2">${saved.map(seriesCard).join("")}</div>`:'<p class="watch-empty">No saved series yet. Tap + My Watchlist to save a series.</p>'}<p class="watch-note">Saved on this device. No sign-in required.</p></section>`;
       }
-      const FOOTER = `<p class="footer">© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK</p>`;
+      const FOOTER = `<p class="footer">© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK<br><a href="privacy.html" style="display:inline-block;padding:.6rem;color:inherit;text-decoration:underline">Privacy &amp; analytics settings</a></p>`;
 
       function library() {
         return `<div class="page">
