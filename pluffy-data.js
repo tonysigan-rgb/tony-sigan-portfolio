@@ -36,7 +36,7 @@ window.PLUFFY = {
     { title: "Episode 4", thumbAt: 73, plot: "Kristovian's unexpected affection complicates Theo's already tangled love life, turning a love triangle into a competition between three hearts.", release: "2026-11-09" },
     { title: "Episode 5", thumbAt: 108, plot: "Jealousy and misunderstandings push Raymond away as Theo's growing closeness with Kristovian threatens their fragile relationship.", release: "2026-11-23" },
     { title: "Episode 6", thumbAt: 56, name: "The Wrong Person to Love", plot: "A seemingly innocent house party turns into an emotional confrontation when Raymond forces Theo to face the hearts he has unknowingly hurt." },
-    { title: "Episode 7", plot: "" },
+    { title: "Episode 7", plot: "Owen feels like kissing Theo isn’t right." },
     { title: "Episode 8", plot: "" },
     { title: "Episode 9", plot: "" },
     { title: "Episode 10", plot: "" },
