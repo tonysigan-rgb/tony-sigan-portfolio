@@ -11,21 +11,34 @@ function link(v,kind){
   if(u.protocol!=="https:"||!["www.epidemicsound.com","epidemicsound.com"].includes(u.hostname)||u.username||u.password||u.port||!u.pathname.startsWith("/"+kind+"/"))throw Error("Use an official Epidemic Sound URL.");
   return u.href;
 }
-function people(v){
-  if(!Array.isArray(v)||v.length>8)throw Error("Artist credits must be arrays.");
-  return v.map(a=>{if(!Array.isArray(a)||a.length!==2)throw Error("Artist format: [name, artist URL].");return [text(a[0],120),link(a[1],"artists")||"https://www.epidemicsound.com/"];});
+function singer(t){
+  const names=items=>(items||[]).map(a=>a[0]).join(", ");
+  const by=names(t.by),feat=names(t.feat);
+  return by+(feat?(by?" feat. ":"")+feat:"");
 }
-function validate(form){
+function validate(form,previous){
   const n=episode(form.get("episode"));
   if(!n)throw Error("Invalid episode.");
   const name=text(form.get("name")||"",160),plot=text(form.get("plot")||"",2000),release=text(form.get("release")||"",10);
   if(release&&(!/^\d{4}-\d{2}-\d{2}$/.test(release)||!Number.isFinite(Date.parse(release))||new Date(release).toISOString().slice(0,10)!==release))throw Error("Invalid release date.");
-  let tracks;
-  try{tracks=JSON.parse(form.get("tracks")||"[]");}catch{throw Error("Soundtrack JSON is invalid.");}
-  if(!Array.isArray(tracks)||tracks.length>25)throw Error("Up to 25 soundtrack entries.");
-  tracks=tracks.map(t=>{if(!t||typeof t!=="object")throw Error("Invalid soundtrack entry.");const title=text(t.title,200);if(!title)throw Error("Song title is required.");const out={title,link:link(t.link,"music/tracks"),by:people(t.by||[])};if(t.feat)out.feat=people(t.feat);return out;});
+  const titles=form.getAll("song_title"),singers=form.getAll("song_singer"),links=form.getAll("song_link");
+  if(form.get("song_form")!=="1")throw Error("Please reload Studio before saving.");
+  if(titles.length!==singers.length||titles.length!==links.length||titles.length>25)throw Error("Invalid soundtrack form (maximum 25 songs).");
+  const tracks=[];
+  for(let i=0;i<titles.length;i++){
+    const title=text(titles[i],200),artist=text(singers[i],1000),raw=text(links[i],2000);
+    if(!title&&!artist&&!raw)continue;
+    const old=(previous||[]).find(t=>t.title===title&&singer(t)===artist&&(t.link||"")===raw);
+    if(old){tracks.push(old);continue;}
+    if(!title||!artist||!raw)throw Error("Please enter the title, singer and song link for song "+(i+1)+".");
+    tracks.push({title,link:link(raw,"music/tracks"),by:[[artist,""]]});
+  }
   return {n,name,plot,release,tracks};
 }
+function songRow(t={}){
+  return '<fieldset class="song-row"><legend>Song</legend><label>Title<input name="song_title" maxlength="200" value="'+esc(t.title||"")+'" placeholder="Song title"></label><label>Singer / artist<input name="song_singer" maxlength="1000" value="'+esc(singer(t))+'" placeholder="Singer or artist name"></label><label>Song link<input name="song_link" type="url" maxlength="2000" value="'+esc(t.link||"")+'" placeholder="https://www.epidemicsound.com/music/tracks/..."></label><button type="button" class="remove-song">Remove song</button></fieldset>';
+}
+export const cmsFormScript = '(()=>{const list=document.getElementById("songs"),add=document.getElementById("add-song"),template=document.getElementById("song-template");if(!list||!add||!template)return;const sync=()=>{add.disabled=list.children.length>=25;};add.addEventListener("click",()=>{if(list.children.length>=25)return;list.append(template.content.cloneNode(true));list.lastElementChild.querySelector("input").focus();sync();});list.addEventListener("click",e=>{const b=e.target.closest(".remove-song");if(b){b.closest(".song-row").remove();sync();add.focus();}});sync();})();';
 export class PluffyCMS extends DurableObject{
   constructor(ctx,env){super(ctx,env);this.sql=ctx.storage.sql;this.sql.exec("CREATE TABLE IF NOT EXISTS episode_overrides (ep INTEGER PRIMARY KEY, value TEXT NOT NULL, updated TEXT NOT NULL)");}
   async fetch(req){
@@ -38,10 +51,10 @@ export class PluffyCMS extends DurableObject{
 }
 export async function cmsList(env){const r=await stub(env).fetch("https://cms.internal/list");if(!r.ok)throw Error("CMS storage unavailable");return r.json();}
 export async function publicCMS(req,env){const headers={"Access-Control-Allow-Origin":ORIGIN,"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff"};if(req.method!=="GET")return new Response(null,{status:405,headers});try{return new Response(JSON.stringify({episodes:await cmsList(env)}),{headers});}catch{return new Response("{}",{status:503,headers});}}
-export async function saveCMS(form,env){const n=episode(form.get("episode"));if(!n)throw Error("Invalid episode.");const reset=form.get("action")==="reset";const b=reset?{n}:validate(form);const r=await stub(env).fetch("https://cms.internal/"+(reset?"reset":"save"),{method:"POST",body:JSON.stringify(b)});if(!r.ok)throw Error("Storage write failed.");return n;}
+export async function saveCMS(form,env){const n=episode(form.get("episode"));if(!n)throw Error("Invalid episode.");const reset=form.get("action")==="reset";const b=reset?{n}:validate(form,((await cmsList(env))[n]||DEFAULTS[n-1]).tracks);const r=await stub(env).fetch("https://cms.internal/"+(reset?"reset":"save"),{method:"POST",body:JSON.stringify(b)});if(!r.ok)throw Error("Storage write failed.");return n;}
 export function cmsPanel(overrides,selected,token,message=""){
   const n=episode(selected)||1,d=overrides?.[n]||DEFAULTS[n-1],custom=!!overrides?.[n];
   const nav=Array.from({length:40},(_,i)=>'<a class="ep-pick '+(i+1===n?'selected':'')+'" href="/?edit='+(i+1)+'#cms">EP'+String(i+1).padStart(2,"0")+(overrides?.[i+1]?' •':'')+'</a>').join("");
   if(!overrides)return '<h2 id="cms">Episode manager</h2><p class="notice">CMS storage unavailable. Try refreshing.</p>';
-  return '<section id="cms" class="panel cms"><h2>Episode manager</h2><p class="muted">P.S. I Think, I Like You · Edit title, synopsis, release date and music. Saving publishes metadata to the public platform. Video files are unchanged.</p><div class="ep-picks">'+nav+'</div><h3>Episode '+String(n).padStart(2,"0")+'</h3><p class="muted">'+(custom?'CMS override active':'Repository baseline (snapshot at CMS setup)')+'</p>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+'<form method="post" action="/cms/save"><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="episode" value="'+n+'"><label>Episode name (optional)</label><input name="name" maxlength="160" value="'+esc(d.name)+'"><label>Episode plot</label><textarea name="plot" rows="4" maxlength="2000">'+esc(d.plot)+'</textarea><label>Release date (08:00 MYT; empty = immediate, if uploaded)</label><input type="date" name="release" value="'+esc(d.release)+'"><p class="muted">Only this episode changes. Other episodes retain their original release schedule. This is player metadata, not secure access control.</p><label>Soundtrack credits — JSON</label><textarea name="tracks" rows="9" maxlength="24000">'+esc(JSON.stringify(d.tracks,null,2))+'</textarea><p class="muted">Each song: title, link (official Epidemic Sound track URL), by: [[artist name, artist URL]], optional feat. [] clears the list.</p><div class="actions"><button name="action" value="save">Save &amp; publish</button><button name="action" value="reset">Restore repository defaults</button></div></form></section>';
+  return '<section id="cms" class="panel cms"><h2>Episode manager</h2><p class="muted">P.S. I Think, I Like You · Edit title, synopsis, release date and music. Saving publishes metadata to the public platform. Video files are unchanged.</p><div class="ep-picks">'+nav+'</div><h3>Episode '+String(n).padStart(2,"0")+'</h3><p class="muted">'+(custom?'CMS override active':'Repository baseline (snapshot at CMS setup)')+'</p>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+'<form method="post" action="/cms/save"><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="episode" value="'+n+'"><label>Episode name (optional)</label><input name="name" maxlength="160" value="'+esc(d.name)+'"><label>Episode plot</label><textarea name="plot" rows="4" maxlength="2000">'+esc(d.plot)+'</textarea><label>Release date (08:00 MYT; empty = immediate, if uploaded)</label><input type="date" name="release" value="'+esc(d.release)+'"><p class="muted">Only this episode changes. Other episodes retain their original release schedule. This is player metadata, not secure access control.</p><h3>Soundtrack credits</h3><p class="muted">Enter the title, singer and official Epidemic Sound song link. Add or remove songs as needed.</p><input type="hidden" name="song_form" value="1"><div id="songs">'+(d.tracks.length?d.tracks.map(songRow).join(""):songRow())+'</div><template id="song-template">'+songRow()+'</template><p><button type="button" id="add-song">+ Add another song</button></p><script src="/cms-form.js" defer></script><div class="actions"><button name="action" value="save">Save &amp; publish</button><button name="action" value="reset">Restore repository defaults</button></div></form></section>';
 }
