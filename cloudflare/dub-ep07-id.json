@@ -1,0 +1,56 @@
+{
+  "episode": 7,
+  "language": "id",
+  "source": "Existing English subtitle cues, conversational Indonesian translation; tentative speaker mapping",
+  "cues": [
+    {
+      "s": 10.42,
+      "e": 11.42,
+      "en": "Theo, wait!",
+      "id": "Theo, tunggu!",
+      "voice": "M1"
+    },
+    {
+      "s": 14.6,
+      "e": 15.93,
+      "en": "He didn't mean it, okay?",
+      "id": "Dia nggak bermaksud begitu, kok.",
+      "voice": "M1"
+    },
+    {
+      "s": 16.77,
+      "e": 18.3,
+      "en": "You can hate me too, you know?",
+      "id": "Kamu boleh benci aku juga, kok.",
+      "voice": "M1"
+    },
+    {
+      "s": 18.74,
+      "e": 19.93,
+      "en": "I like you both.",
+      "id": "Aku suka kalian berdua.",
+      "voice": "M2"
+    },
+    {
+      "s": 20.39,
+      "e": 22.02,
+      "en": "But I still don't know what I want.",
+      "id": "Tapi aku masih bingung mau apa.",
+      "voice": "M2"
+    },
+    {
+      "s": 54.32,
+      "e": 55.32,
+      "en": "Wait.",
+      "id": "Tunggu.",
+      "voice": "M1"
+    },
+    {
+      "s": 55.52,
+      "e": 56.59,
+      "en": "This isn't right.",
+      "id": "Ini nggak benar.",
+      "voice": "M1"
+    }
+  ]
+}
