@@ -10,7 +10,8 @@
    "en": "Saying yes wasn't hard.",
    "ms": "Bukan susah pun nak cakap ya.",
    "zh": "答应你并不难。",
-   "ko": "좋다고 하는 건 어렵지 않았어."
+   "ko": "좋다고 하는 건 어렵지 않았어.",
+   "tl": "Hindi mahirap magsabi ng oo."
   },
   {
    "s": 14.73,
@@ -18,7 +19,8 @@
    "en": "Besides, I owed you a promise.",
    "ms": "Lagipun, aku ada berhutang janji dengan kau.",
    "zh": "再说，我还欠你一个承诺。",
-   "ko": "게다가 너한테 한 약속도 있고."
+   "ko": "게다가 너한테 한 약속도 있고.",
+   "tl": "At saka, may pangako ako sa'yo."
   },
   {
    "s": 21.54,
@@ -26,7 +28,8 @@
    "en": "Go mingle.",
    "ms": "Pergilah bergaul dengan orang.",
    "zh": "去跟大家玩吧。",
-   "ko": "가서 사람들이랑 어울려."
+   "ko": "가서 사람들이랑 어울려.",
+   "tl": "Makihalubilo ka muna."
   },
   {
    "s": 22.34,
@@ -34,7 +37,8 @@
    "en": "I'll grab us some drinks.",
    "ms": "Aku pergi ambil minuman untuk kita.",
    "zh": "我去拿点喝的。",
-   "ko": "난 마실 것 좀 가져올게."
+   "ko": "난 마실 것 좀 가져올게.",
+   "tl": "Kukuha ako ng maiinom natin."
   },
   {
    "s": 39.89,
@@ -43,7 +47,8 @@
    "check": "unclear word \"He's\"; taken as her sarcastic \"He's just your friend?\"",
    "ms": "Dia cuma kawan kau, kan?",
    "zh": "他只是你的朋友而已？",
-   "ko": "걔가 그냥 친구라고?"
+   "ko": "걔가 그냥 친구라고?",
+   "tl": "Kaibigan mo lang siya."
   },
   {
    "s": 40.85,
@@ -51,7 +56,8 @@
    "en": "He is!",
    "ms": "Memang pun!",
    "zh": "本来就是！",
-   "ko": "진짜 친구야!"
+   "ko": "진짜 친구야!",
+   "tl": "Oo nga!"
   },
   {
    "s": 41.55,
@@ -59,7 +65,8 @@
    "en": "Then why am I always second to him?",
    "ms": "Habis tu kenapa dia selalu didahulukan, bukan aku?",
    "zh": "那为什么我永远排在他后面？",
-   "ko": "그럼 왜 난 항상 걔 다음이야?"
+   "ko": "그럼 왜 난 항상 걔 다음이야?",
+   "tl": "Bakit palagi akong pangalawa sa kanya?"
   },
   {
    "s": 45.28,
@@ -67,7 +74,8 @@
    "en": "I never meant to hurt you.",
    "ms": "Aku tak pernah berniat nak sakitkan hati kau.",
    "zh": "我从来没想过要伤害你。",
-   "ko": "너한테 상처 줄 생각은 없었어."
+   "ko": "너한테 상처 줄 생각은 없었어.",
+   "tl": "Hindi ko sinasadyang saktan ka."
   },
   {
    "s": 46.92,
@@ -75,7 +83,8 @@
    "en": "Yet you allow him slutting around you.",
    "ms": "Tapi kau biarkan saja dia menggatal keliling kau.",
    "zh": "可你却任由他在你身边发骚。",
-   "ko": "근데 넌 걔가 네 옆에서\n꼬리 치게 내버려 두잖아."
+   "ko": "근데 넌 걔가 네 옆에서\n꼬리 치게 내버려 두잖아.",
+   "tl": "Pero hinahayaan mo siyang lumandi sa'yo."
   },
   {
    "s": 54.05,
@@ -84,7 +93,8 @@
    "ms": "Ya. Aku memang pernah ada perasaan pada Chris.",
    "zh": "没错，我是喜欢过克里斯。",
    "ko": "그래. 나 크리스 좋아했던 거 맞아.",
-   "check": "name \"Chris\" is new (not in EP01-05); kept as heard: 克里斯 / 크리스. Please confirm name/spelling"
+   "check": "name \"Chris\" is new (not in EP01-05); kept as heard: 克里斯 / 크리스. Please confirm name/spelling",
+   "tl": "Oo. Nagkaroon ako ng gusto kay Chris."
   },
   {
    "s": 56.67,
@@ -93,7 +103,8 @@
    "ms": "Tapi itu tak bagi kau hak untuk merendah-rendahkan orang.",
    "zh": "但这不代表你有权\n贬低别人。",
    "ko": "그렇다고 네가 남을\n깎아내릴 권리는 없어.",
-   "check": "\"downgrading someone\" taken as \"put someone down / degrade someone\""
+   "check": "\"downgrading someone\" taken as \"put someone down / degrade someone\"",
+   "tl": "Pero hindi ibig sabihin noon na may karapatan kang manghamak ng tao."
   },
   {
    "s": 59.63,
@@ -101,7 +112,8 @@
    "en": "And Chris, if loving me means hurting her, then hear me clearly.",
    "ms": "Dan Chris, kalau sayang aku bermakna menyakiti dia,\ndengar sini baik-baik.",
    "zh": "还有克里斯，如果爱我意味着伤害她，\n那你给我听清楚。",
-   "ko": "그리고 크리스, 날 좋아하는 게\n얘한테 상처가 된다면, 똑똑히 들어."
+   "ko": "그리고 크리스, 날 좋아하는 게\n얘한테 상처가 된다면, 똑똑히 들어.",
+   "tl": "At Chris, kung ang pagmamahal sa akin ay pagsakit sa kanya, pakinggan mo ako."
   },
   {
    "s": 63.65,
@@ -110,7 +122,8 @@
    "ms": "Aku takkan biarkan diri aku jadi punca kamu bermusuh.",
    "zh": "我不会让自己成为\n你们反目的原因。",
    "ko": "나 때문에 너희가 원수 되는 꼴은\n안 볼 거야.",
-   "check": "unclear: \"make enemies of it\"; assumed \"I won't let myself be the reason you two become enemies\""
+   "check": "unclear: \"make enemies of it\"; assumed \"I won't let myself be the reason you two become enemies\"",
+   "tl": "Hindi ako papayag na magkaroon ng kaaway dahil dito."
   },
   {
    "s": 77.56,
@@ -118,7 +131,8 @@
    "en": "Theo, wait!",
    "ms": "Theo, tunggu!",
    "zh": "西奥，等等！",
-   "ko": "테오, 잠깐만!"
+   "ko": "테오, 잠깐만!",
+   "tl": "Theo, teka!"
   },
   {
    "s": 79.88,
@@ -126,7 +140,8 @@
    "en": "What about you?",
    "ms": "Kau pula macam mana?",
    "zh": "那你呢？",
-   "ko": "그럼 너는?"
+   "ko": "그럼 너는?",
+   "tl": "Paano ka naman?"
   },
   {
    "s": 82.41,
@@ -134,7 +149,8 @@
    "en": "Didn't you hurt someone after kissing them?",
    "ms": "Bukan ke kau pun sakitkan hati orang lepas cium dia?",
    "zh": "你不也是亲完别人\n就伤了人家的心吗？",
-   "ko": "너도 키스해 놓고\n상처 준 사람 있잖아?"
+   "ko": "너도 키스해 놓고\n상처 준 사람 있잖아?",
+   "tl": "Hindi ba may nasaktan ka rin matapos mo siyang halikan?"
   },
   {
    "s": 85.59,
@@ -142,7 +158,8 @@
    "en": "Then hate me all you want, Raymond.",
    "ms": "Kalau macam tu, bencilah aku sepuas hati kau, Raymond.",
    "zh": "那你就尽管恨我吧，雷蒙德。",
-   "ko": "그럼 실컷 미워해, 레이먼드."
+   "ko": "그럼 실컷 미워해, 레이먼드.",
+   "tl": "Edi kamuhian mo ako kung gusto mo, Raymond."
   },
   {
    "s": 89.35,
@@ -150,7 +167,8 @@
    "en": "Stop!",
    "ms": "Berhenti!",
    "zh": "够了！",
-   "ko": "그만해!"
+   "ko": "그만해!",
+   "tl": "Tama na!"
   }
  ]
 }

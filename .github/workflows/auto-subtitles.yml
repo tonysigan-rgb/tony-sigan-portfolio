@@ -3,7 +3,7 @@ name: Auto subtitles + thumbnails (new episodes on Cloudflare)
 # Every 15 minutes, check Cloudflare R2 for newly uploaded episodes.
 # Publish missing thumbnails immediately, then transcribe any missing English subtitles.
 # GitHub scheduled runs may start later than the nominal schedule.
-# The Malay/Indonesian, Mandarin and Korean lines are added afterwards by a scheduled Claude task.
+# The Malay/Indonesian, Mandarin, Korean and Tagalog lines are added afterwards by a scheduled Claude task.
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"

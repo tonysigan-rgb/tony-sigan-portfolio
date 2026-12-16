@@ -9,7 +9,8 @@
    "en": "It's usually just us two.",
    "ms": "Biasanya kami berdua saja.",
    "zh": "平时就只有我们俩。",
-   "ko": "보통은 우리 둘뿐이야."
+   "ko": "보통은 우리 둘뿐이야.",
+   "tl": "Kadalasan, tayong dalawa lang."
   },
   {
    "s": 7.42,
@@ -17,7 +18,8 @@
    "en": "Theo's so boring, always reading at dinner\nand shushing me.",
    "ms": "Theo membosankan betul, asyik membaca masa makan malam\ndan suruh aku diam.",
    "zh": "西奥太无聊了，吃晚饭也在看书，\n还老让我小声点。",
-   "ko": "테오는 너무 재미없어. 저녁 먹을 때도 책만 읽고\n나보고 조용히 하래."
+   "ko": "테오는 너무 재미없어. 저녁 먹을 때도 책만 읽고\n나보고 조용히 하래.",
+   "tl": "Ang boring ni Theo. Laging nagbabasa habang kumakain at pinapatahimik ako."
   },
   {
    "s": 11.6,
@@ -25,7 +27,8 @@
    "en": "Mom.",
    "ms": "Mak.",
    "zh": "妈。",
-   "ko": "엄마."
+   "ko": "엄마.",
+   "tl": "Ma."
   },
   {
    "s": 12.74,
@@ -33,7 +36,8 @@
    "en": "At college, he's always glued to Lizzie.",
    "ms": "Di kolej, dia asyik melekat dengan Lizzie.",
    "zh": "在大学里，他总是黏着莉兹。",
-   "ko": "대학에선 맨날 리지한테 붙어 있고."
+   "ko": "대학에선 맨날 리지한테 붙어 있고.",
+   "tl": "Sa college, lagi naman siyang nakadikit kay Lizzie."
   },
   {
    "s": 15.2,
@@ -42,7 +46,8 @@
    "ms": "Langsung tak pandang kami pun.",
    "zh": "连看都不看我们一眼。",
    "ko": "우리한텐 눈길도 안 줘.",
-   "check": "the audio sounds like \"a glass\"; \"a glance\" fits the sentence"
+   "check": "the audio sounds like \"a glass\"; \"a glance\" fits the sentence",
+   "tl": "Hindi man lang tayo sinusulyapan."
   },
   {
    "s": 21.71,
@@ -50,7 +55,8 @@
    "en": "So, which one of you three is going to be my son-in-law?",
    "ms": "Jadi, siapa antara kamu bertiga yang akan jadi menantu saya?",
    "zh": "那么，你们三个谁要当我女婿？",
-   "ko": "그래서, 너희 셋 중에 누가 내 사위가 될 거니?"
+   "ko": "그래서, 너희 셋 중에 누가 내 사위가 될 거니?",
+   "tl": "Sino sa inyong tatlo ang magiging manugang ko?"
   },
   {
    "s": 27.86,
@@ -58,7 +64,8 @@
    "en": "Me?",
    "ms": "Saya?",
    "zh": "我？",
-   "ko": "저요?"
+   "ko": "저요?",
+   "tl": "Ako?"
   },
   {
    "s": 28.52,
@@ -66,7 +73,8 @@
    "en": "Mom!",
    "ms": "Mak!",
    "zh": "妈！",
-   "ko": "엄마!"
+   "ko": "엄마!",
+   "tl": "Ma!"
   },
   {
    "s": 30.12,
@@ -74,7 +82,8 @@
    "en": "Writing letters to all your crushes\nand then handing them over yourself?",
    "ms": "Tulis surat untuk semua crush kau,\nlepas tu serahkan sendiri?",
    "zh": "给所有暗恋对象写信，\n还亲手送过去？",
-   "ko": "좋아하는 사람들한테 전부 편지를 쓰고\n그걸 직접 건네줬다고?"
+   "ko": "좋아하는 사람들한테 전부 편지를 쓰고\n그걸 직접 건네줬다고?",
+   "tl": "Sinulatan mo lahat ng crush mo, tapos ikaw pa mismo ang nag-abot?"
   },
   {
    "s": 34.26,
@@ -82,7 +91,8 @@
    "en": "Theo, what the fuck is wrong with you?",
    "ms": "Theo, apa masalah kau ni sebenarnya?!",
    "zh": "西奥，你他妈到底怎么回事？",
-   "ko": "테오, 너 대체 뭐가 문제야?!"
+   "ko": "테오, 너 대체 뭐가 문제야?!",
+   "tl": "Theo, anong problema mo, putang ina?"
   },
   {
    "s": 36.66,
@@ -90,7 +100,8 @@
    "en": "You better not fuck up your own life again.",
    "ms": "Jangan kau rosakkan hidup kau sendiri lagi.",
    "zh": "你最好别再把自己的人生搞砸了。",
-   "ko": "또 네 인생 망치지 마."
+   "ko": "또 네 인생 망치지 마.",
+   "tl": "Huwag mo na namang sirain ang buhay mo."
   },
   {
    "s": 39.08,
@@ -98,7 +109,8 @@
    "en": "Hard decision, huh?",
    "ms": "Susah nak buat keputusan, kan?",
    "zh": "很难抉择吧？",
-   "ko": "결정하기 어렵지?"
+   "ko": "결정하기 어렵지?",
+   "tl": "Ang hirap magdesisyon, 'no?"
   },
   {
    "s": 51.05,
@@ -106,7 +118,8 @@
    "en": "Sending it was a mistake.",
    "ms": "Hantar surat itu satu kesilapan.",
    "zh": "把信寄出去是个错误。",
-   "ko": "그걸 보낸 건 실수였어."
+   "ko": "그걸 보낸 건 실수였어.",
+   "tl": "Nagkamali ako sa pagpapadala noon."
   },
   {
    "s": 52.79,
@@ -114,7 +127,8 @@
    "en": "Those feelings, they're from a long time ago.",
    "ms": "Perasaan itu... semuanya sudah lama berlalu.",
    "zh": "那些感情，都是很久以前的事了。",
-   "ko": "그 감정들은 다 오래전 거야."
+   "ko": "그 감정들은 다 오래전 거야.",
+   "tl": "Matagal na ang mga damdaming 'yon."
   },
   {
    "s": 58.28,
@@ -122,7 +136,8 @@
    "en": "Come here.",
    "ms": "Mari sini.",
    "zh": "过来。",
-   "ko": "이리 와."
+   "ko": "이리 와.",
+   "tl": "Halika nga."
   },
   {
    "s": 65.76,
@@ -130,7 +145,8 @@
    "en": "Remember when you were a kid?",
    "ms": "Ingat masa kau kecil dulu?",
    "zh": "还记得你小时候吗？",
-   "ko": "너 어렸을 때 기억나?"
+   "ko": "너 어렸을 때 기억나?",
+   "tl": "Naalala mo noong bata ka pa?"
   },
   {
    "s": 67.38,
@@ -138,7 +154,8 @@
    "en": "You could never decide which candy flavor to pick,",
    "ms": "Kau tak pernah boleh pilih nak gula-gula perisa apa,",
    "zh": "你总是决定不了要哪种口味的糖果，",
-   "ko": "넌 무슨 맛 사탕을 고를지 늘 못 정했지."
+   "ko": "넌 무슨 맛 사탕을 고를지 늘 못 정했지.",
+   "tl": "Hindi ka makapili ng flavor ng kendi,"
   },
   {
    "s": 69.94,
@@ -146,7 +163,8 @@
    "en": "even when you knew all that sugar\nwasn't good for your teeth.",
    "ms": "walaupun kau tahu gula sebanyak itu\ntak elok untuk gigi.",
    "zh": "哪怕你知道吃那么多糖\n对牙齿不好。",
-   "ko": "그 많은 설탕이\n이에 안 좋다는 걸 알면서도."
+   "ko": "그 많은 설탕이\n이에 안 좋다는 걸 알면서도.",
+   "tl": "kahit alam mong masama sa ngipin mo ang sobrang asukal."
   },
   {
    "s": 73.52,
@@ -154,7 +172,8 @@
    "en": "Sometimes you just have to stop overthinking every choice",
    "ms": "Kadang-kadang kau cuma perlu berhenti terlalu memikirkan setiap pilihan",
    "zh": "有时候你只需要别再对每个选择想太多，",
-   "ko": "가끔은 모든 선택을 너무 깊이 고민하지 말고"
+   "ko": "가끔은 모든 선택을 너무 깊이 고민하지 말고",
+   "tl": "Minsan, kailangan mong tigilan ang kakaisip sa bawat pagpili"
   },
   {
    "s": 76.3,
@@ -162,7 +181,8 @@
    "en": "and let things unfold naturally.",
    "ms": "dan biarkan semuanya berlaku dengan sendirinya.",
    "zh": "顺其自然就好。",
-   "ko": "자연스럽게 흘러가게 둬야 해."
+   "ko": "자연스럽게 흘러가게 둬야 해.",
+   "tl": "at hayaan mong kusang mangyari ang mga bagay."
   },
   {
    "s": 77.92,
@@ -170,7 +190,8 @@
    "en": "You don't have to figure everything out tonight.",
    "ms": "Kau tak perlu fikirkan semuanya malam ini.",
    "zh": "你不必今晚就把一切都想清楚。",
-   "ko": "오늘 밤에 다 정리할 필요는 없어."
+   "ko": "오늘 밤에 다 정리할 필요는 없어.",
+   "tl": "Hindi mo kailangang malaman ang lahat ngayong gabi."
   },
   {
    "s": 81.81,
@@ -178,7 +199,8 @@
    "en": "Sometimes, it's not the choices that imprison us,",
    "ms": "Kadang-kadang, bukan pilihan yang memenjarakan kita,",
    "zh": "有时候，困住我们的不是选择本身，",
-   "ko": "때로는 우리를 가두는 건 선택이 아니라,"
+   "ko": "때로는 우리를 가두는 건 선택이 아니라,",
+   "tl": "Minsan, hindi ang mga pagpipilian ang kumukulong sa atin,"
   },
   {
    "s": 84.63,
@@ -186,7 +208,8 @@
    "en": "but our desire to make the perfect one.",
    "ms": "tapi keinginan kita untuk membuat pilihan yang sempurna.",
    "zh": "而是我们想做出完美选择的执念。",
-   "ko": "완벽한 선택을 하고 싶은 욕심이야."
+   "ko": "완벽한 선택을 하고 싶은 욕심이야.",
+   "tl": "kundi ang kagustuhang makapili nang perpekto."
   }
  ]
 }

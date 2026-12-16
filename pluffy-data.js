@@ -24,8 +24,8 @@ window.PLUFFY = {
   // file is in the bucket; if it isn't there yet, the episode shows as SOON.
   videoBase: "https://pub-defd093bf93442e4b37f513a47e645b2.r2.dev/P.S.%20I%20Think%2C%20I%20Like%20You/",
   videoPattern: "ps-ep{nn}.mp4",
-  // Subtitles live in subs/ (ps-epNN.en|ms|zh|ko.vtt). Change this after editing them so phones fetch the new copy.
-  subsVersion: "202612160902-ep07subs",
+  // Subtitles live in subs/ (ps-epNN.en|ms|zh|ko|tl.vtt). Change this after editing them so phones fetch the new copy.
+  subsVersion: "20261216-tag5",
   // Episode comments server (Cloudflare Worker, code in cloudflare/comments-worker.js). Empty = "coming soon".
   commentsApi: "https://pluffy-comments.tonysigan.workers.dev",
   googleClientId: "537130988058-m8nk7l7ed010ioh3lbj83vr1vc40hti1.apps.googleusercontent.com",
