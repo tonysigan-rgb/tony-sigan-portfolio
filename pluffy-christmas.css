@@ -1,0 +1,52 @@
+/* pluffyminis festive theme: decorative edge snow only on browsing screens. */
+.pluffy-christmas body[data-pluffy-holiday="browse"] {
+  background-image:radial-gradient(ellipse at 0 0,rgba(28,89,63,.14),transparent 42%),radial-gradient(ellipse at 100% 0,rgba(157,28,42,.14),transparent 40%);
+}
+.pluffy-christmas body[data-pluffy-holiday="browse"] .header,
+.pluffy-christmas body[data-pluffy-holiday="browse"] .nav {
+  border-bottom:1px solid rgba(221,182,103,.30);
+}
+.pluffy-christmas body[data-pluffy-holiday="browse"] .dot,
+.pluffy-christmas body[data-pluffy-holiday="browse"] .logo i {
+  background:#e6c47b;box-shadow:0 0 .6rem rgba(230,196,123,.45);
+}
+.pluffy-christmas body[data-pluffy-holiday="browse"] .logo::after {
+  content:"❄";color:#e6c47b;font-size:.75em;margin-left:.35em;align-self:center;
+}
+.pluffy-christmas body[data-pluffy-holiday="player"] .top {
+  border-bottom-color:rgba(221,182,103,.35);
+}
+.pluffy-christmas body[data-pluffy-holiday="player"] .info {
+  background:linear-gradient(160deg,rgba(28,89,63,.10),transparent 35%);
+}
+.pluffy-snow {
+  position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none!important;
+  user-select:none;-webkit-user-select:none;contain:strict;
+}
+.pluffy-snow * {pointer-events:none!important}
+.pluffy-snow-rail {position:absolute;top:0;bottom:0;width:clamp(12px,3vw,42px);overflow:hidden}
+.pluffy-snow-rail.left {left:0}
+.pluffy-snow-rail.right {right:0}
+.pluffy-snowflake {
+  position:absolute;top:-20px;left:var(--x);color:#e9f5ff;line-height:1;
+  font-family:system-ui,sans-serif;font-size:var(--size);opacity:.62;
+  animation:pluffy-snowfall var(--duration) linear var(--delay) infinite;
+}
+@keyframes pluffy-snowfall {
+  from {transform:translate3d(0,-20px,0) rotate(0deg);opacity:0}
+  12% {opacity:.62}
+  86% {opacity:.48}
+  to {transform:translate3d(var(--drift),calc(100vh + 40px),0) rotate(150deg);opacity:0}
+}
+@supports(height:100dvh) {
+  @keyframes pluffy-snowfall {
+    from {transform:translate3d(0,-20px,0) rotate(0deg);opacity:0}
+    12% {opacity:.62}
+    86% {opacity:.48}
+    to {transform:translate3d(var(--drift),calc(100dvh + 40px),0) rotate(150deg);opacity:0}
+  }
+}
+.pluffy-snow[data-paused] .pluffy-snowflake {animation-play-state:paused}
+body:has(.modal:not([hidden])) .pluffy-snow,
+body:has(.modal:not([hidden])) .pluffy-snow * {visibility:hidden;animation-play-state:paused}
+@media(prefers-reduced-motion:reduce) {.pluffy-snow {display:none!important}}
