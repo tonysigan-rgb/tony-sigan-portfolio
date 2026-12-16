@@ -1,14 +1,14 @@
 """Builds subs/ps-epNN.<lang>.vtt from subs/data/ps-epNN.json.   Usage: python3 subs/build.py
 
 Each data file: {"episode": N, "status": "needs-translation" | "translated",
-                 "cues": [{"s": start_sec, "e": end_sec, "en": "...", "ms": "...", "zh": "...", "ko": "...", "tl": "...", "th": "...", "vi": "...", "iba": "...",
+                 "cues": [{"s": start_sec, "e": end_sec, "en": "...", "ms": "...", "zh": "...", "ko": "...", "tl": "...", "th": "...", "vi": "...",
                            "check": "optional note: hard to hear"}]}
 A language is only written when every cue has it.
 """
 import glob, json, os, re
 
-LANGS = ["en", "ms", "zh", "ko", "tl", "th", "vi", "iba"]
-LIMIT = {"en": 44, "ms": 46, "zh": 18, "ko": 22, "tl": 46, "th": 42, "vi": 46, "iba": 46}
+LANGS = ["en", "ms", "zh", "ko", "tl", "th", "vi"]
+LIMIT = {"en": 44, "ms": 46, "zh": 18, "ko": 22, "tl": 46, "th": 42, "vi": 46}
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 def wrap(t, lang):
