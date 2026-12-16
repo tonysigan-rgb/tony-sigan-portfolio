@@ -1,43 +1,64 @@
 {
  "episode": 7,
- "status": "needs-translation",
+ "status": "translated",
  "language": "en",
  "source": "whisper large-v3 (automatic)",
  "cues": [
   {
    "s": 10.42,
    "e": 11.42,
-   "en": "Theo, wait!"
+   "en": "Theo, wait!",
+   "ms": "Theo, tunggu!",
+   "zh": "西奥，等等！",
+   "ko": "테오, 잠깐!"
   },
   {
    "s": 14.6,
    "e": 15.93,
-   "en": "He didn't mean it, okay?"
+   "en": "He didn't mean it, okay?",
+   "ms": "Dia tak maksudkan apa yang dia cakap, okey?",
+   "zh": "他不是那个意思，好吗？",
+   "ko": "걔는 그런 뜻이 아니었어, 알겠지?"
   },
   {
    "s": 16.77,
    "e": 18.3,
-   "en": "You can hate me too, you know?"
+   "en": "You can hate me too, you know?",
+   "ms": "Kau boleh benci aku juga, tahu tak?",
+   "zh": "你也可以讨厌我啊，你知道吗？",
+   "ko": "나도 미워해도 돼, 알지?"
   },
   {
    "s": 18.74,
    "e": 19.93,
-   "en": "I like you both."
+   "en": "I like you both.",
+   "ms": "Aku suka kamu berdua.",
+   "zh": "我喜欢你们两个。",
+   "ko": "난 너희 둘 다 좋아해."
   },
   {
    "s": 20.39,
    "e": 22.02,
-   "en": "But I still don't know what I want."
+   "en": "But I still don't know what I want.",
+   "ms": "Tapi aku masih tak tahu apa yang aku nak.",
+   "zh": "但我还是不知道自己想要什么。",
+   "ko": "근데 아직 내가 뭘 원하는지 모르겠어."
   },
   {
    "s": 54.32,
    "e": 55.32,
-   "en": "Wait."
+   "en": "Wait.",
+   "ms": "Tunggu.",
+   "zh": "等等。",
+   "ko": "잠깐."
   },
   {
    "s": 55.52,
    "e": 56.59,
-   "en": "This isn't right."
+   "en": "This isn't right.",
+   "ms": "Ini tak betul.",
+   "zh": "这样不对。",
+   "ko": "이건 아닌 것 같아."
   }
  ]
 }
