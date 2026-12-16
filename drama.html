@@ -169,11 +169,10 @@
       .rail .cc-btn .ic b { font:800 .8rem var(--display, system-ui); letter-spacing:.02em; }
       .rail .cc-btn[aria-pressed="true"] .ic { background:var(--white); color:#000; }
       /* Subtitles */
-      .subs { position:absolute; z-index:3; left:50%; bottom:12.5rem; transform:translateX(-50%); width:max-content; max-width:min(84%, 30rem); text-align:center; pointer-events:none; }
-      .subs span { display:inline; padding:.18em .45em; border-radius:.35rem; background:rgba(0,0,0,.62); color:#fff; font:600 1.02rem/1.55 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; text-shadow:0 1px 2px rgba(0,0,0,.6); -webkit-box-decoration-break:clone; box-decoration-break:clone; white-space:pre-line; }
+      .subs { position:absolute; z-index:3; left:.75rem; right:4.5rem; bottom:12.5rem; width:auto; max-width:30rem; margin:0 auto; text-align:center; pointer-events:none; }
+      .subs span { display:inline-block; box-sizing:border-box; max-width:100%; padding:.18em .45em; border-radius:.35rem; background:rgba(0,0,0,.62); color:#fff; font:600 .94rem/1.3 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans Thai", sans-serif; text-shadow:0 1px 2px rgba(0,0,0,.6); white-space:normal; overflow-wrap:anywhere; word-break:normal; text-wrap:balance; vertical-align:bottom; }
       .subs:empty { display:none; }
-      .player.fs .subs { bottom:max(5.5rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem)); max-width:min(78%, 34rem); }
-      .player.fs .subs span { font-size:1.1rem; }
+      .player.fs .subs { right:5rem; bottom:max(5.5rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem)); max-width:34rem; }
       .player.sheet-open .subs, .player.locked .subs { display:none; }
       @media (min-width:821px) { .subs { bottom:5.5rem; } }
       .cc-menu { position:absolute; z-index:7; right:4rem; bottom:9rem; min-width:11.5rem; padding:.4rem; border-radius:.9rem; background:rgba(18,19,22,.96); border:1px solid var(--line); box-shadow:0 .6rem 2rem rgba(0,0,0,.5); display:none; }
@@ -1126,7 +1125,34 @@
             else if (!c.length) hint("SUBTITLES COMING SOON FOR THIS EPISODE", 2000);
           });
       }
-      function showCue(t) { if (t === lastCueText) return; lastCueText = t; const el = $("subs"); el.innerHTML = ""; if (t) { const sp = document.createElement("span"); sp.textContent = t; el.appendChild(sp); } }
+      // Fit complete captions into at most two visual lines without clipping or changing their timing.
+      function fitCue() {
+        const el = $("subs"), sp = el.firstElementChild;
+        if (!sp || el.clientWidth <= 0) return;
+        let size = Math.min(16, Math.max(13, el.clientWidth / 20));
+        for (;;) {
+          sp.style.fontSize = size + "px";
+          const cs = getComputedStyle(sp);
+          const twoLines = 2 * parseFloat(cs.lineHeight) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+          if (sp.getBoundingClientRect().height <= twoLines + 0.75 || size <= 2) break;
+          size = Math.max(2, size - 0.5);
+        }
+      }
+      function showCue(t) {
+        if (t === lastCueText) return;
+        lastCueText = t;
+        const el = $("subs"); el.textContent = "";
+        if (t) {
+          const sp = document.createElement("span");
+          // VTT line breaks are hints; allow responsive reflow instead of wrapping each line again.
+          sp.textContent = t.replace(/\s+/g, " ").trim();
+          el.appendChild(sp); fitCue();
+        }
+      }
+      window.addEventListener("resize", fitCue);
+      window.addEventListener("orientationchange", () => requestAnimationFrame(fitCue));
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitCue).observe(P);
+      if (document.fonts) document.fonts.ready.then(fitCue);
       /* Soundtrack list (songs per episode: window.PLUFFY.soundtrack). Opening it never pauses the episode. */
       const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       // Song title -> its Epidemic Sound page (song.link), or Epidemic Sound's search for that exact song + artist
