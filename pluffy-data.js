@@ -204,11 +204,26 @@ window.PLUFFY.soundtrack = {
     try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), n, list })); localStorage.setItem(LAST, JSON.stringify(list)); } catch (_) {}
     return list;
   }
+  async function loadCMS(){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2500);
+    try{
+      const response=await fetch("https://pluffy-studio.tonysigan.workers.dev/api/cms",{cache:"no-store",signal:controller.signal,credentials:"omit"});
+      if(!response.ok)return;
+      const data=await response.json();
+      for(const [key,value] of Object.entries(data.episodes||{})){
+        const n=Number(key),ep=P.episodes[n-1];if(!Number.isInteger(n)||!ep||!value)continue;
+        if(typeof value.name==="string")ep.name=value.name;
+        if(typeof value.plot==="string")ep.plot=value.plot;
+        if(typeof value.release==="string"){ep.release=value.release;ep.releaseAuto=false;}
+        if(Array.isArray(value.tracks))P.soundtrack[n]=value.tracks;
+      }
+    }catch(_){}finally{clearTimeout(timer);}
+  }
   let done = null;
   P.whenReady = (fn) => {
     if (!done) {
       const timeout = new Promise((ok) => setTimeout(() => ok(null), 6000));
-      done = Promise.race([check().catch(() => null), timeout]).then((fresh) => {
+      done = Promise.all([Promise.race([check().catch(() => null), timeout]),loadCMS()]).then(([fresh]) => {
         P.checked = !!fresh;
         const list = fresh || lastKnown() || [];
         P.episodes.forEach((e, i) => { e.uploaded = !!list[i]; });

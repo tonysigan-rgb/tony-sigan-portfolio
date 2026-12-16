@@ -33,6 +33,10 @@
       {
         "name": "AUDIENCE",
         "class_name": "PluffyAudience"
+      },
+      {
+        "name": "CMS",
+        "class_name": "PluffyCMS"
       }
     ]
   },
@@ -41,6 +45,12 @@
       "tag": "audience-v1",
       "new_sqlite_classes": [
         "PluffyAudience"
+      ]
+    },
+    {
+      "tag": "cms-v1",
+      "new_sqlite_classes": [
+        "PluffyCMS"
       ]
     }
   ]
