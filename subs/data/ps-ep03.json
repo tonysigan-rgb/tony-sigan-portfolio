@@ -12,7 +12,8 @@
    "ko": "보통은 우리 둘뿐이야.",
    "tl": "Kadalasan, tayong dalawa lang.",
    "th": "ปกติก็มีกันแค่สองคน",
-   "vi": "Bình thường chỉ có hai mẹ con thôi."
+   "vi": "Bình thường chỉ có hai mẹ con thôi.",
+   "iba": "Selalu kami dua aja."
   },
   {
    "s": 7.42,
@@ -23,7 +24,8 @@
    "ko": "테오는 너무 재미없어. 저녁 먹을 때도 책만 읽고\n나보고 조용히 하래.",
    "tl": "Ang boring ni Theo. Laging nagbabasa habang kumakain at pinapatahimik ako.",
    "th": "ธีโอน่าเบื่อมาก เอาแต่อ่านหนังสือตอนกินข้าว แล้วก็ห้ามแม่พูด",
-   "vi": "Theo chán lắm, cứ đọc sách lúc ăn tối rồi bảo mẹ im lặng."
+   "vi": "Theo chán lắm, cứ đọc sách lúc ăn tối rồi bảo mẹ im lặng.",
+   "iba": "Theo tu amat ngasuh lelak ati, selalu macha bup lebuh makai malam lalu ngasuh aku enda bejaku."
   },
   {
    "s": 11.6,
@@ -34,7 +36,8 @@
    "ko": "엄마.",
    "tl": "Ma.",
    "th": "แม่ครับ",
-   "vi": "Mẹ."
+   "vi": "Mẹ.",
+   "iba": "Indai."
   },
   {
    "s": 12.74,
@@ -45,7 +48,8 @@
    "ko": "대학에선 맨날 리지한테 붙어 있고.",
    "tl": "Sa college, lagi naman siyang nakadikit kay Lizzie.",
    "th": "ที่มหาวิทยาลัยก็เอาแต่ตัวติดกับลิซซี่",
-   "vi": "Ở trường, cậu ấy lúc nào cũng dính lấy Lizzie."
+   "vi": "Ở trường, cậu ấy lúc nào cũng dính lấy Lizzie.",
+   "iba": "Ba kolej, iya selalu enggau Lizzie aja."
   },
   {
    "s": 15.2,
@@ -57,7 +61,8 @@
    "check": "the audio sounds like \"a glass\"; \"a glance\" fits the sentence",
    "tl": "Hindi man lang tayo sinusulyapan.",
    "th": "ไม่ชายตามองพวกเราเลย",
-   "vi": "Chẳng thèm liếc nhìn bọn tớ."
+   "vi": "Chẳng thèm liếc nhìn bọn tớ.",
+   "iba": "Enda kala malik ngagai kami pen."
   },
   {
    "s": 21.71,
@@ -68,7 +73,8 @@
    "ko": "그래서, 너희 셋 중에 누가 내 사위가 될 거니?",
    "tl": "Sino sa inyong tatlo ang magiging manugang ko?",
    "th": "แล้วในสามคนนี้ ใครจะมาเป็นลูกเขยแม่ล่ะ?",
-   "vi": "Vậy trong ba đứa, ai sẽ làm con rể cô đây?"
+   "vi": "Vậy trong ba đứa, ai sẽ làm con rể cô đây?",
+   "iba": "Enti baka nya, sapa ari kita tiga ti deka nyadi menantu aku?"
   },
   {
    "s": 27.86,
@@ -79,7 +85,8 @@
    "ko": "저요?",
    "tl": "Ako?",
    "th": "ผมเหรอ?",
-   "vi": "Cháu ạ?"
+   "vi": "Cháu ạ?",
+   "iba": "Aku?"
   },
   {
    "s": 28.52,
@@ -90,7 +97,8 @@
    "ko": "엄마!",
    "tl": "Ma!",
    "th": "แม่!",
-   "vi": "Mẹ!"
+   "vi": "Mẹ!",
+   "iba": "Indai!"
   },
   {
    "s": 30.12,
@@ -101,7 +109,8 @@
    "ko": "좋아하는 사람들한테 전부 편지를 쓰고\n그걸 직접 건네줬다고?",
    "tl": "Sinulatan mo lahat ng crush mo, tapos ikaw pa mismo ang nag-abot?",
    "th": "เขียนจดหมายถึงทุกคนที่แอบชอบ แล้วเอาไปให้เองเนี่ยนะ?",
-   "vi": "Viết thư cho tất cả những người cậu thích rồi tự tay đưa cho họ à?"
+   "vi": "Viết thư cho tất cả những người cậu thích rồi tự tay đưa cho họ à?",
+   "iba": "Nulis surat ngagai semua orang ti dikerinduka nuan, udah nya nuan empu meri sida?"
   },
   {
    "s": 34.26,
@@ -112,7 +121,8 @@
    "ko": "테오, 너 대체 뭐가 문제야?!",
    "tl": "Theo, anong problema mo, putang ina?",
    "th": "ธีโอ นายเป็นบ้าอะไรเนี่ย?",
-   "vi": "Theo, cậu bị cái quái gì vậy?"
+   "vi": "Theo, cậu bị cái quái gì vậy?",
+   "iba": "Theo, nama penyalah nuan tu?!"
   },
   {
    "s": 36.66,
@@ -123,7 +133,8 @@
    "ko": "또 네 인생 망치지 마.",
    "tl": "Huwag mo na namang sirain ang buhay mo.",
    "th": "อย่าทำชีวิตตัวเองพังอีกนะ",
-   "vi": "Đừng có lại tự phá hỏng cuộc đời mình."
+   "vi": "Đừng có lại tự phá hỏng cuộc đời mình.",
+   "iba": "Anang ngerusakka pengidup diri empu baru."
   },
   {
    "s": 39.08,
@@ -134,7 +145,8 @@
    "ko": "결정하기 어렵지?",
    "tl": "Ang hirap magdesisyon, 'no?",
    "th": "ตัดสินใจยากใช่ไหม?",
-   "vi": "Khó quyết định nhỉ?"
+   "vi": "Khó quyết định nhỉ?",
+   "iba": "Tusuka milih, neh?"
   },
   {
    "s": 51.05,
@@ -145,7 +157,8 @@
    "ko": "그걸 보낸 건 실수였어.",
    "tl": "Nagkamali ako sa pagpapadala noon.",
    "th": "ส่งจดหมายไปเป็นความผิดพลาด",
-   "vi": "Gửi thư đi là một sai lầm."
+   "vi": "Gửi thư đi là một sai lầm.",
+   "iba": "Aku salah udah nganjung surat nya."
   },
   {
    "s": 52.79,
@@ -156,7 +169,8 @@
    "ko": "그 감정들은 다 오래전 거야.",
    "tl": "Matagal na ang mga damdaming 'yon.",
    "th": "ความรู้สึกพวกนั้นมันนานมาแล้ว",
-   "vi": "Những tình cảm đó đã có từ lâu rồi."
+   "vi": "Những tình cảm đó đã có từ lâu rồi.",
+   "iba": "Pengerindu nya udah lama kelia."
   },
   {
    "s": 58.28,
@@ -167,7 +181,8 @@
    "ko": "이리 와.",
    "tl": "Halika nga.",
    "th": "มานี่สิ",
-   "vi": "Lại đây nào."
+   "vi": "Lại đây nào.",
+   "iba": "Datai kitu."
   },
   {
    "s": 65.76,
@@ -178,7 +193,8 @@
    "ko": "너 어렸을 때 기억나?",
    "tl": "Naalala mo noong bata ka pa?",
    "th": "จำตอนเด็ก ๆ ได้ไหม?",
-   "vi": "Con còn nhớ hồi nhỏ không?"
+   "vi": "Con còn nhớ hồi nhỏ không?",
+   "iba": "Ingat nuan lebuh mit kelia?"
   },
   {
    "s": 67.38,
@@ -189,7 +205,8 @@
    "ko": "넌 무슨 맛 사탕을 고를지 늘 못 정했지.",
    "tl": "Hindi ka makapili ng flavor ng kendi,",
    "th": "ลูกเลือกไม่ได้สักทีว่าจะกินลูกอมรสไหน",
-   "vi": "Con chẳng bao giờ quyết được nên chọn kẹo vị nào,"
+   "vi": "Con chẳng bao giờ quyết được nên chọn kẹo vị nào,",
+   "iba": "Nuan enda kala ulih milih rasa gula-gula ti dikedeka nuan,"
   },
   {
    "s": 69.94,
@@ -200,7 +217,8 @@
    "ko": "그 많은 설탕이\n이에 안 좋다는 걸 알면서도.",
    "tl": "kahit alam mong masama sa ngipin mo ang sobrang asukal.",
    "th": "ทั้งที่รู้ว่าน้ำตาลเยอะ ๆ ไม่ดีต่อฟัน",
-   "vi": "dù biết ăn nhiều đường không tốt cho răng."
+   "vi": "dù biết ăn nhiều đường không tốt cho răng.",
+   "iba": "taja pen nuan nemu mayuh gula enda manah ungkup ngeli nuan."
   },
   {
    "s": 73.52,
@@ -211,7 +229,8 @@
    "ko": "가끔은 모든 선택을 너무 깊이 고민하지 말고",
    "tl": "Minsan, kailangan mong tigilan ang kakaisip sa bawat pagpili",
    "th": "บางครั้งลูกก็ต้องหยุดคิดมากกับทุกทางเลือก",
-   "vi": "Đôi khi con phải ngừng suy nghĩ quá nhiều về từng lựa chọn"
+   "vi": "Đôi khi con phải ngừng suy nghĩ quá nhiều về từng lựa chọn",
+   "iba": "Kekadang nuan enda ibuh kelalu berunding pasal tiap iti pilihan,"
   },
   {
    "s": 76.3,
@@ -222,7 +241,8 @@
    "ko": "자연스럽게 흘러가게 둬야 해.",
    "tl": "at hayaan mong kusang mangyari ang mga bagay.",
    "th": "แล้วปล่อยให้ทุกอย่างเป็นไปตามธรรมชาติ",
-   "vi": "và để mọi chuyện diễn ra tự nhiên."
+   "vi": "và để mọi chuyện diễn ra tự nhiên.",
+   "iba": "lalu awakka utai nyadi nitihka jalai iya empu."
   },
   {
    "s": 77.92,
@@ -233,7 +253,8 @@
    "ko": "오늘 밤에 다 정리할 필요는 없어.",
    "tl": "Hindi mo kailangang malaman ang lahat ngayong gabi.",
    "th": "ลูกไม่ต้องหาคำตอบให้ทุกเรื่องภายในคืนนี้หรอก",
-   "vi": "Con không cần tìm ra mọi câu trả lời ngay tối nay."
+   "vi": "Con không cần tìm ra mọi câu trả lời ngay tối nay.",
+   "iba": "Nuan enda ibuh ngiga saut semua utai malam tu."
   },
   {
    "s": 81.81,
@@ -244,7 +265,8 @@
    "ko": "때로는 우리를 가두는 건 선택이 아니라,",
    "tl": "Minsan, hindi ang mga pagpipilian ang kumukulong sa atin,",
    "th": "บางครั้งสิ่งที่กักขังเราไว้ไม่ใช่ทางเลือก",
-   "vi": "Đôi khi, thứ giam cầm ta không phải là những lựa chọn,"
+   "vi": "Đôi khi, thứ giam cầm ta không phải là những lựa chọn,",
+   "iba": "Kekadang, ukai pilihan ti nanggam kitai,"
   },
   {
    "s": 84.63,
@@ -255,7 +277,11 @@
    "ko": "완벽한 선택을 하고 싶은 욕심이야.",
    "tl": "kundi ang kagustuhang makapili nang perpekto.",
    "th": "แต่เป็นความอยากเลือกสิ่งที่สมบูรณ์แบบที่สุด",
-   "vi": "mà là mong muốn đưa ra lựa chọn hoàn hảo."
+   "vi": "mà là mong muốn đưa ra lựa chọn hoàn hảo.",
+   "iba": "tang pengingin kitai deka ngaga pilihan ti pemadu manah."
   }
- ]
+ ],
+ "translation_review": {
+  "iba": "Draft conversational Iban; native-speaker review required. Based on existing English and Malay captions; no audio review."
+ }
 }

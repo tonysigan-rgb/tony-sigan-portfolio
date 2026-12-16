@@ -12,7 +12,8 @@
    "ko": "우리랑 헤어지겠다고?",
    "tl": "Nakikipag-break ka sa amin?",
    "th": "นายจะเลิกกับพวกเราเหรอ?",
-   "vi": "Cậu định chia tay bọn tớ à?"
+   "vi": "Cậu định chia tay bọn tớ à?",
+   "iba": "Nuan deka putus enggau kami?"
   },
   {
    "s": 13.14,
@@ -23,7 +24,8 @@
    "ko": "우리 사귄 적도 없잖아, 오웬.",
    "tl": "Hindi nga tayo magkasintahan, Owen.",
    "th": "เรายังไม่ได้คบกันเลยนะ โอเว่น",
-   "vi": "Chúng ta có hẹn hò đâu, Owen."
+   "vi": "Chúng ta có hẹn hò đâu, Owen.",
+   "iba": "Tua ukai besulu pen, Owen."
   },
   {
    "s": 14.86,
@@ -34,7 +36,8 @@
    "ko": "누구하고도. 그러니까 오버 좀 하지 마.",
    "tl": "Kahit sino sa inyo. Huwag na kayong mag-drama.",
    "th": "ไม่ว่ากับใครทั้งนั้น เลิกดราม่าสักที",
-   "vi": "Với bất kỳ ai trong số các cậu. Đừng làm quá lên nữa."
+   "vi": "Với bất kỳ ai trong số các cậu. Đừng làm quá lên nữa.",
+   "iba": "Enggau sapa-sapa ari kita pen nadai. Anang kelalu drama."
   },
   {
    "s": 25.71,
@@ -45,7 +48,8 @@
    "ko": "더 할 말 있어?",
    "tl": "May iba pa ba?",
    "th": "มีอะไรอีกไหม?",
-   "vi": "Còn gì nữa không?"
+   "vi": "Còn gì nữa không?",
+   "iba": "Bisi utai bukai agi?"
   },
   {
    "s": 27.15,
@@ -56,7 +60,8 @@
    "ko": "없으면 나 수업 간다.",
    "tl": "Kung wala na, papasok na ako sa klase.",
    "th": "ถ้าไม่มี ฉันจะไปเข้าเรียนแล้ว",
-   "vi": "Nếu không thì tớ vào lớp đây."
+   "vi": "Nếu không thì tớ vào lớp đây.",
+   "iba": "Enti nadai, aku deka mupuk ngagai kelas."
   },
   {
    "s": 31.34,
@@ -67,7 +72,8 @@
    "ko": "아니.",
    "tl": "Wala.",
    "th": "ไม่มี",
-   "vi": "Không."
+   "vi": "Không.",
+   "iba": "Enda."
   },
   {
    "s": 40.96,
@@ -78,7 +84,8 @@
    "ko": "만약에...",
    "tl": "Paano kung...",
    "th": "ถ้าเกิดว่า...",
-   "vi": "Nếu như..."
+   "vi": "Nếu như...",
+   "iba": "Enti..."
   },
   {
    "s": 41.76,
@@ -89,7 +96,8 @@
    "ko": "안 돼.",
    "tl": "Hindi.",
    "th": "ไม่",
-   "vi": "Không."
+   "vi": "Không.",
+   "iba": "Enda."
   },
   {
    "s": 46.29,
@@ -100,7 +108,8 @@
    "ko": "아직 아무 말도 안 했거든?",
    "tl": "Wala pa nga akong sinasabi.",
    "th": "ฉันยังไม่ได้พูดอะไรเลยนะ",
-   "vi": "Tớ còn chưa nói gì mà."
+   "vi": "Tớ còn chưa nói gì mà.",
+   "iba": "Aku bedau madah sebarang utai pen."
   },
   {
    "s": 50.48,
@@ -111,7 +120,8 @@
    "ko": "다음에 할까?",
    "tl": "Baka sa susunod na lang?",
    "th": "เอาไว้คราวหน้าได้ไหม?",
-   "vi": "Để lần sau nhé?"
+   "vi": "Để lần sau nhé?",
+   "iba": "Engka sekali bukai?"
   },
   {
    "s": 56.98,
@@ -122,7 +132,8 @@
    "ko": "그럼 다음에.",
    "tl": "Sige, sa susunod na lang.",
    "th": "งั้นก็คราวหน้า",
-   "vi": "Vậy lần sau nhé."
+   "vi": "Vậy lần sau nhé.",
+   "iba": "Enti baka nya, sekali bukai meh."
   },
   {
    "s": 58.31,
@@ -133,7 +144,8 @@
    "ko": "알았지?",
    "tl": "Okay?",
    "th": "โอเคไหม?",
-   "vi": "Được chứ?"
+   "vi": "Được chứ?",
+   "iba": "Tau?"
   },
   {
    "s": 65.28,
@@ -144,7 +156,8 @@
    "ko": "가자. 리지가 밖에서 기다려.",
    "tl": "Tara. Hinihintay tayo ni Lizzie sa labas.",
    "th": "ไปเถอะ ลิซซี่รอเราอยู่ข้างนอก",
-   "vi": "Đi thôi. Lizzie đang đợi chúng ta bên ngoài."
+   "vi": "Đi thôi. Lizzie đang đợi chúng ta bên ngoài.",
+   "iba": "Aram. Lizzie nganti kitai ba luar."
   },
   {
    "s": 68.6,
@@ -155,7 +168,8 @@
    "ko": "어쩌면 이번엔 아무도 선택하지 않을 거야.",
    "tl": "Baka ngayon, wala akong pipiliin sa kanila.",
    "th": "บางทีคราวนี้ฉันอาจไม่เลือกใครเลย",
-   "vi": "Có lẽ lần này, tớ sẽ không chọn ai cả."
+   "vi": "Có lẽ lần này, tớ sẽ không chọn ai cả.",
+   "iba": "Engka kali tu aku enda milih siku pen ari sida."
   },
   {
    "s": 71.49,
@@ -166,7 +180,8 @@
    "ko": "그들에게 감정이 없어서가 아니라,",
    "tl": "Hindi dahil wala akong nararamdaman para sa kanila,",
    "th": "ไม่ใช่เพราะฉันไม่ได้รู้สึกอะไรกับพวกเขา",
-   "vi": "Không phải vì tớ không có tình cảm với họ,"
+   "vi": "Không phải vì tớ không có tình cảm với họ,",
+   "iba": "Ukai laban aku nadai pengerindu ngagai sida,"
   },
   {
    "s": 73.25,
@@ -177,7 +192,8 @@
    "ko": "그 누구와도 사랑을 시작하지 않기로\n했기 때문이야.",
    "tl": "kundi dahil pinili kong huwag nang ituloy ang pag-ibig sa kahit sino sa kanila.",
    "th": "แต่เพราะฉันตัดสินใจไม่สานต่อความรักกับใครเลย",
-   "vi": "mà vì tớ đã quyết định không theo đuổi tình yêu với bất kỳ ai trong số họ."
+   "vi": "mà vì tớ đã quyết định không theo đuổi tình yêu với bất kỳ ai trong số họ.",
+   "iba": "tang laban aku udah mutuska enda deka nguingka pengerindu enggau sapa-sapa ari sida."
   },
   {
    "s": 76.01,
@@ -188,7 +204,8 @@
    "ko": "그리고 어쩌면 내 진짜 마음을 털어놓는 게\n마침내 마음을 정리하는 내 방식인지도 몰라.",
    "tl": "At baka ang pagtatapat ng tunay kong nararamdaman ang paraan ko para tuluyan nang makapag-move on.",
    "th": "และบางทีการบอกความรู้สึกจริง ๆ อาจเป็นทางให้ฉันปิดเรื่องนี้ได้เสียที",
-   "vi": "Và có lẽ nói ra cảm xúc thật là cách để tớ khép lại chuyện này."
+   "vi": "Và có lẽ nói ra cảm xúc thật là cách để tớ khép lại chuyện này.",
+   "iba": "Engka enggau madah isi ati aku ti amat ngagai sida, aku ulih ngelepaska semua nya."
   },
   {
    "s": 92.74,
@@ -199,7 +216,11 @@
    "ko": "2번, 나한테 반하지 마, 알았지?",
    "tl": "Numero dalawa, huwag kang ma-in love sa akin, ha?",
    "th": "หมายเลขสอง อย่าตกหลุมรักฉันนะ",
-   "vi": "Số hai, đừng yêu tớ nhé?"
+   "vi": "Số hai, đừng yêu tớ nhé?",
+   "iba": "Nombor dua, anang rinduka aku, tau?"
   }
- ]
+ ],
+ "translation_review": {
+  "iba": "Draft conversational Iban; native-speaker review required. Based on existing English and Malay captions; no audio review."
+ }
 }
