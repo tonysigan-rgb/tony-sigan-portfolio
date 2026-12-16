@@ -180,7 +180,7 @@
       .cc-menu.open { display:block; }
       .cc-menu p { margin:.35rem .6rem .45rem; font:.58rem var(--mono); color:var(--muted); letter-spacing:.05em; }
       .cc-menu button { display:flex; width:100%; align-items:center; justify-content:space-between; gap:.8rem; padding:.62rem .7rem; border-radius:.55rem; color:var(--white); font:500 .9rem system-ui, sans-serif; text-align:left; }
-      .cc-menu button:hover { background:rgba(255,255,255,.07); }
+      .cc-menu button:disabled { opacity:.45; cursor:default; }.cc-menu .cc-separator { border-top:1px solid var(--line); margin:.4rem .6rem; }.cc-menu { max-height:65%; overflow-y:auto; overscroll-behavior:contain; }.cc-menu button:hover { background:rgba(255,255,255,.07); }
       .cc-menu button.on { background:rgba(193,10,10,.25); }
       .cc-menu button.on::after { content:"✓"; color:var(--red); font-weight:700; }
       .player.fs .cc-menu { bottom:max(6rem, calc(env(safe-area-inset-bottom, 0px) + 5rem)); }
@@ -399,7 +399,7 @@
             <div class="rail">
               <button class="cm-btn" id="cmBtn" aria-expanded="false" aria-label="Comments"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.6 1.4 4.9 3.6 6.5L5 21.5l4.1-2.2c.9.2 1.9.3 2.9.3 5.5 0 10-3.8 10-8.5S17.5 3 12 3z"/></svg></span><span id="cmCount">COMMENTS</span></button>
               <button class="st-btn" id="stBtn" aria-expanded="false" aria-label="Soundtrack"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 17.5V6.2l10-2.2v11.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6"/><circle cx="16.5" cy="15.3" r="2.6"/></svg></span><span>MUSIC</span></button>
-              <button class="cc-btn" id="ccBtn" aria-pressed="false" aria-label="Subtitles"><span class="ic"><b>CC</b></span><span id="ccLabel">CC</span></button>
+              <button class="cc-btn" id="ccBtn" aria-pressed="false" aria-label="Audio and subtitles"><span class="ic"><b>CC</b></span><span id="ccLabel">CC</span></button>
               <button class="eps-btn" id="epsBtn" aria-label="Episode list"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg></span><span id="epsLabel">EPISODES</span></button>
               <button class="auto-btn hide-fs" id="auto" aria-pressed="true" aria-label="Auto-play next episode"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span><span id="autoLabel">AUTO ON</span></button>
               <button class="hide-fs" id="shareBtn" aria-label="Share episode"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></span><span>SHARE</span></button>
@@ -442,7 +442,13 @@
             <p class="cm-note" id="cmNote"></p>
             <div class="cm-list" id="cmList"></div>
           </div>
-          <div class="cc-menu" id="ccMenu" role="menu" aria-label="Subtitles">
+          <div class="cc-menu" id="ccMenu" role="menu" aria-label="Audio and subtitles">
+            <p>AUDIO LANGUAGE</p>
+            <button type="button" data-audio="en" class="on">English (Original)</button>
+            <button type="button" data-audio="zh" disabled>普通话 · Not available</button>
+            <button type="button" data-audio="ko" disabled>한국어 · Not available</button>
+            <p id="dubNote" aria-live="polite">Dubbed audio when available</p>
+            <div class="cc-separator"></div>
             <p>SUBTITLES</p>
             <button data-l="off">Off</button>
             <button data-l="en">English</button>
@@ -588,7 +594,44 @@
         e.yt = key;
         e.id = e.early ? null : key;
       });
-      const cfUrl = (id) => { const e = id && EPISODES.find((x) => x.yt === id); return e ? e.cf : ""; };
+      let dubLang="en",dubAvailable={},dubCheck=0;
+      const dubUrl=(e,lang)=>e?.cf&&["zh","ko"].includes(lang)&&/\.mp4$/.test(e.cf)?e.cf.replace(/\.mp4$/, "."+lang+".mp4"):"";
+      const cfUrl = (id) => { const e = id && EPISODES.find((x) => x.yt === id); return e ? (dubLang!=="en"&&e===EPISODES[current]&&dubAvailable[dubLang]?dubUrl(e,dubLang):e.cf) : ""; };
+      function showDubChoices(checking=false){
+        const menu=$("ccMenu");
+        for(const b of menu.querySelectorAll("[data-audio]")){
+          const lang=b.dataset.audio,available=lang==="en"||!!dubAvailable[lang];
+          b.disabled=!available||!EPISODES[current]?.id;
+          b.classList.toggle("on",lang===dubLang);
+          b.setAttribute("aria-pressed",String(lang===dubLang));
+          if(lang!=="en")b.textContent=(lang==="zh"?"普通话":"한국어")+(available?"":checking?" · Checking…":" · Not available");
+        }
+        $("dubNote").textContent=checking?"Checking available dubs…":"Audio versions are available after dubbing.";
+      }
+      async function checkDubs(){
+        const id=++dubCheck,ep=EPISODES[current];
+        showDubChoices(true);
+        if(!ep?.id){showDubChoices();return;}
+        const results=await Promise.all(["zh","ko"].map(async lang=>{
+          const url=dubUrl(ep,lang);if(!url)return [lang,false];
+          const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3500);
+          try{const r=await fetch(url,{method:"HEAD",cache:"no-store",signal:controller.signal});return [lang,r.ok&&(r.headers.get("content-type")||"").startsWith("video/")];}
+          catch(_){return [lang,false];}finally{clearTimeout(timer);}
+        }));
+        if(id!==dubCheck||ep!==EPISODES[current])return;
+        dubAvailable=Object.fromEntries(results);
+        showDubChoices();
+      }
+      function changeAudio(lang){
+        const ep=EPISODES[current];
+        if(!ep?.id||!ready||mode!=="cf"||!["en","zh","ko"].includes(lang)||lang===dubLang||lang!=="en"&&!dubAvailable[lang])return;
+        const t=CFV.currentTime||0,wasPlaying=!CFV.paused&&!CFV.ended;
+        CFV.pause();cancelResume();pendingSeek=t;
+        dubLang=lang;
+        cfLoad(ep.id,wasPlaying);
+        showDubChoices();
+        hint(lang==="en"?"ENGLISH AUDIO":lang==="zh"?"MANDARIN AUDIO":"KOREAN AUDIO",1500);
+      }
       /* ---------- Subscriber early access ----------
          Visitor signs in with Google (once) -> we ask YouTube "is this account subscribed to the channel?"
          Yes -> every early episode unlocks on this page. Remembered on this device for 7 days. */
@@ -758,7 +801,7 @@
       }
 
       function play(i, user) {
-        current = i; resumeGuard = null; resumeTarget = 0; lastPos = { ep: -1, t: 0 };
+        dubCheck++; dubLang="en"; dubAvailable={}; current = i; showDubChoices(); resumeGuard = null; resumeTarget = 0; lastPos = { ep: -1, t: 0 };
         const pr = window.PLUFFY.progressOf(i + 1);
         pendingSeek = pr && !pr.done && pr.t > 8 ? pr.t : 0;   // pick up where this viewer stopped
         const ep = EPISODES[i];
@@ -866,7 +909,7 @@
       let audiencePlayback={ep:-1,v:null,t:0,seconds:0};
       VIDS.forEach(v=>v.addEventListener("timeupdate",()=>{
         if(v!==CFV)return;
-        if(mode!=="cf"||!EPISODES[current]?.id||v.paused||v.seeking||document.hidden||v.dataset.src!==EPISODES[current].cf){audiencePlayback={ep:-1,v:null,t:0,seconds:0};return;}
+        if(mode!=="cf"||!EPISODES[current]?.id||v.paused||v.seeking||document.hidden||v.dataset.src!==cfUrl(EPISODES[current].id)){audiencePlayback={ep:-1,v:null,t:0,seconds:0};return;}
         const t=v.currentTime;
         if(audiencePlayback.ep!==current||audiencePlayback.v!==v){audiencePlayback={ep:current,v,t,seconds:0};return;}
         const delta=t-audiencePlayback.t;audiencePlayback.t=t;
@@ -907,6 +950,7 @@
           if (!v.dataset.src) return;
           const u = v.dataset.src; setSrc(v, "");
           if (v !== CFV) return;
+          if(dubLang!=="en"&&EPISODES[current]?.id){dubAvailable[dubLang]=false;dubLang="en";cancelResume();pendingSeek=lastPos.ep===current?lastPos.t:0;cfLoad(EPISODES[current].id,false);showDubChoices();hint("DUB UNAVAILABLE · ENGLISH AUDIO RESTORED",2600);return;}
           CFV.dataset.retry = u;
           playing = false; P.classList.add("paused"); setCenter(); reveal(true);
           hint("CAN'T LOAD THIS EPISODE RIGHT NOW · TAP PLAY TO TRY AGAIN", 2600);
@@ -1263,11 +1307,11 @@
       function setCc(l) {
         ccLang = l; try { localStorage.setItem("pluffy-cc", l); } catch (_) {}
         $("ccBtn").setAttribute("aria-pressed", l !== "off"); $("ccLabel").textContent = CC_SHORT[l] || "CC";
-        [...$("ccMenu").querySelectorAll("button")].forEach((b) => b.classList.toggle("on", b.dataset.l === l));
+        [...$("ccMenu").querySelectorAll("[data-l]")].forEach((b) => b.classList.toggle("on", b.dataset.l === l));
         loadCues();
       }
-      $("ccBtn").onclick = (e) => { e.stopPropagation(); setSoundtrack(false); setComments(false); $("ccMenu").classList.toggle("open"); reveal(true); };
-      $("ccMenu").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; setCc(b.dataset.l); $("ccMenu").classList.remove("open"); scheduleHide(); });
+      $("ccBtn").onclick = (e) => { e.stopPropagation(); setSoundtrack(false); setComments(false); $("ccMenu").classList.toggle("open"); if($("ccMenu").classList.contains("open"))checkDubs(); reveal(true); };
+      $("ccMenu").addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button"); if (!b||b.disabled) return; if(b.dataset.audio)changeAudio(b.dataset.audio); else if(b.dataset.l)setCc(b.dataset.l); else return; $("ccMenu").classList.remove("open"); scheduleHide(); });
       document.addEventListener("click", (e) => { if (!e.target.closest("#ccMenu, #ccBtn")) $("ccMenu").classList.remove("open"); });
       setCc(ccLang);
 
