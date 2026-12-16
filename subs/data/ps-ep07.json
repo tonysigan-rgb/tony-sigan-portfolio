@@ -11,7 +11,9 @@
    "ms": "Theo, tunggu!",
    "zh": "西奥，等等！",
    "ko": "테오, 잠깐!",
-   "tl": "Theo, teka!"
+   "tl": "Theo, teka!",
+   "th": "ธีโอ รอด้วย!",
+   "vi": "Theo, đợi đã!"
   },
   {
    "s": 14.6,
@@ -20,7 +22,9 @@
    "ms": "Dia tak maksudkan apa yang dia cakap, okey?",
    "zh": "他不是那个意思，好吗？",
    "ko": "걔는 그런 뜻이 아니었어, 알겠지?",
-   "tl": "Hindi niya 'yon sinasadya, okay?"
+   "tl": "Hindi niya 'yon sinasadya, okay?",
+   "th": "เขาไม่ได้ตั้งใจแบบนั้นนะ เข้าใจไหม?",
+   "vi": "Cậu ấy không có ý đó đâu, hiểu không?"
   },
   {
    "s": 16.77,
@@ -29,7 +33,9 @@
    "ms": "Kau boleh benci aku juga, tahu tak?",
    "zh": "你也可以讨厌我啊，你知道吗？",
    "ko": "나도 미워해도 돼, 알지?",
-   "tl": "Puwede mo rin akong kamuhian, alam mo 'yon?"
+   "tl": "Puwede mo rin akong kamuhian, alam mo 'yon?",
+   "th": "นายจะเกลียดฉันด้วยก็ได้นะ",
+   "vi": "Cậu cũng có thể ghét tớ mà, biết không?"
   },
   {
    "s": 18.74,
@@ -38,7 +44,9 @@
    "ms": "Aku suka kamu berdua.",
    "zh": "我喜欢你们两个。",
    "ko": "난 너희 둘 다 좋아해.",
-   "tl": "Gusto ko kayong dalawa."
+   "tl": "Gusto ko kayong dalawa.",
+   "th": "ฉันชอบนายทั้งสองคน",
+   "vi": "Tớ thích cả hai cậu."
   },
   {
    "s": 20.39,
@@ -47,7 +55,9 @@
    "ms": "Tapi aku masih tak tahu apa yang aku nak.",
    "zh": "但我还是不知道自己想要什么。",
    "ko": "근데 아직 내가 뭘 원하는지 모르겠어.",
-   "tl": "Pero hindi ko pa rin alam ang gusto ko."
+   "tl": "Pero hindi ko pa rin alam ang gusto ko.",
+   "th": "แต่ฉันยังไม่รู้ว่าตัวเองต้องการอะไร",
+   "vi": "Nhưng tớ vẫn chưa biết mình muốn gì."
   },
   {
    "s": 54.32,
@@ -56,7 +66,9 @@
    "ms": "Tunggu.",
    "zh": "等等。",
    "ko": "잠깐.",
-   "tl": "Teka."
+   "tl": "Teka.",
+   "th": "เดี๋ยว",
+   "vi": "Khoan đã."
   },
   {
    "s": 55.52,
@@ -65,7 +77,9 @@
    "ms": "Ini tak betul.",
    "zh": "这样不对。",
    "ko": "이건 아닌 것 같아.",
-   "tl": "Hindi tama 'to."
+   "tl": "Hindi tama 'to.",
+   "th": "แบบนี้มันไม่ถูกต้อง",
+   "vi": "Thế này không đúng."
   }
  ]
 }

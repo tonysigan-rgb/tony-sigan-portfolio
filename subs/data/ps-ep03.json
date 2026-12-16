@@ -10,7 +10,9 @@
    "ms": "Biasanya kami berdua saja.",
    "zh": "平时就只有我们俩。",
    "ko": "보통은 우리 둘뿐이야.",
-   "tl": "Kadalasan, tayong dalawa lang."
+   "tl": "Kadalasan, tayong dalawa lang.",
+   "th": "ปกติก็มีกันแค่สองคน",
+   "vi": "Bình thường chỉ có hai mẹ con thôi."
   },
   {
    "s": 7.42,
@@ -19,7 +21,9 @@
    "ms": "Theo membosankan betul, asyik membaca masa makan malam\ndan suruh aku diam.",
    "zh": "西奥太无聊了，吃晚饭也在看书，\n还老让我小声点。",
    "ko": "테오는 너무 재미없어. 저녁 먹을 때도 책만 읽고\n나보고 조용히 하래.",
-   "tl": "Ang boring ni Theo. Laging nagbabasa habang kumakain at pinapatahimik ako."
+   "tl": "Ang boring ni Theo. Laging nagbabasa habang kumakain at pinapatahimik ako.",
+   "th": "ธีโอน่าเบื่อมาก เอาแต่อ่านหนังสือตอนกินข้าว แล้วก็ห้ามแม่พูด",
+   "vi": "Theo chán lắm, cứ đọc sách lúc ăn tối rồi bảo mẹ im lặng."
   },
   {
    "s": 11.6,
@@ -28,7 +32,9 @@
    "ms": "Mak.",
    "zh": "妈。",
    "ko": "엄마.",
-   "tl": "Ma."
+   "tl": "Ma.",
+   "th": "แม่ครับ",
+   "vi": "Mẹ."
   },
   {
    "s": 12.74,
@@ -37,7 +43,9 @@
    "ms": "Di kolej, dia asyik melekat dengan Lizzie.",
    "zh": "在大学里，他总是黏着莉兹。",
    "ko": "대학에선 맨날 리지한테 붙어 있고.",
-   "tl": "Sa college, lagi naman siyang nakadikit kay Lizzie."
+   "tl": "Sa college, lagi naman siyang nakadikit kay Lizzie.",
+   "th": "ที่มหาวิทยาลัยก็เอาแต่ตัวติดกับลิซซี่",
+   "vi": "Ở trường, cậu ấy lúc nào cũng dính lấy Lizzie."
   },
   {
    "s": 15.2,
@@ -47,7 +55,9 @@
    "zh": "连看都不看我们一眼。",
    "ko": "우리한텐 눈길도 안 줘.",
    "check": "the audio sounds like \"a glass\"; \"a glance\" fits the sentence",
-   "tl": "Hindi man lang tayo sinusulyapan."
+   "tl": "Hindi man lang tayo sinusulyapan.",
+   "th": "ไม่ชายตามองพวกเราเลย",
+   "vi": "Chẳng thèm liếc nhìn bọn tớ."
   },
   {
    "s": 21.71,
@@ -56,7 +66,9 @@
    "ms": "Jadi, siapa antara kamu bertiga yang akan jadi menantu saya?",
    "zh": "那么，你们三个谁要当我女婿？",
    "ko": "그래서, 너희 셋 중에 누가 내 사위가 될 거니?",
-   "tl": "Sino sa inyong tatlo ang magiging manugang ko?"
+   "tl": "Sino sa inyong tatlo ang magiging manugang ko?",
+   "th": "แล้วในสามคนนี้ ใครจะมาเป็นลูกเขยแม่ล่ะ?",
+   "vi": "Vậy trong ba đứa, ai sẽ làm con rể cô đây?"
   },
   {
    "s": 27.86,
@@ -65,7 +77,9 @@
    "ms": "Saya?",
    "zh": "我？",
    "ko": "저요?",
-   "tl": "Ako?"
+   "tl": "Ako?",
+   "th": "ผมเหรอ?",
+   "vi": "Cháu ạ?"
   },
   {
    "s": 28.52,
@@ -74,7 +88,9 @@
    "ms": "Mak!",
    "zh": "妈！",
    "ko": "엄마!",
-   "tl": "Ma!"
+   "tl": "Ma!",
+   "th": "แม่!",
+   "vi": "Mẹ!"
   },
   {
    "s": 30.12,
@@ -83,7 +99,9 @@
    "ms": "Tulis surat untuk semua crush kau,\nlepas tu serahkan sendiri?",
    "zh": "给所有暗恋对象写信，\n还亲手送过去？",
    "ko": "좋아하는 사람들한테 전부 편지를 쓰고\n그걸 직접 건네줬다고?",
-   "tl": "Sinulatan mo lahat ng crush mo, tapos ikaw pa mismo ang nag-abot?"
+   "tl": "Sinulatan mo lahat ng crush mo, tapos ikaw pa mismo ang nag-abot?",
+   "th": "เขียนจดหมายถึงทุกคนที่แอบชอบ แล้วเอาไปให้เองเนี่ยนะ?",
+   "vi": "Viết thư cho tất cả những người cậu thích rồi tự tay đưa cho họ à?"
   },
   {
    "s": 34.26,
@@ -92,7 +110,9 @@
    "ms": "Theo, apa masalah kau ni sebenarnya?!",
    "zh": "西奥，你他妈到底怎么回事？",
    "ko": "테오, 너 대체 뭐가 문제야?!",
-   "tl": "Theo, anong problema mo, putang ina?"
+   "tl": "Theo, anong problema mo, putang ina?",
+   "th": "ธีโอ นายเป็นบ้าอะไรเนี่ย?",
+   "vi": "Theo, cậu bị cái quái gì vậy?"
   },
   {
    "s": 36.66,
@@ -101,7 +121,9 @@
    "ms": "Jangan kau rosakkan hidup kau sendiri lagi.",
    "zh": "你最好别再把自己的人生搞砸了。",
    "ko": "또 네 인생 망치지 마.",
-   "tl": "Huwag mo na namang sirain ang buhay mo."
+   "tl": "Huwag mo na namang sirain ang buhay mo.",
+   "th": "อย่าทำชีวิตตัวเองพังอีกนะ",
+   "vi": "Đừng có lại tự phá hỏng cuộc đời mình."
   },
   {
    "s": 39.08,
@@ -110,7 +132,9 @@
    "ms": "Susah nak buat keputusan, kan?",
    "zh": "很难抉择吧？",
    "ko": "결정하기 어렵지?",
-   "tl": "Ang hirap magdesisyon, 'no?"
+   "tl": "Ang hirap magdesisyon, 'no?",
+   "th": "ตัดสินใจยากใช่ไหม?",
+   "vi": "Khó quyết định nhỉ?"
   },
   {
    "s": 51.05,
@@ -119,7 +143,9 @@
    "ms": "Hantar surat itu satu kesilapan.",
    "zh": "把信寄出去是个错误。",
    "ko": "그걸 보낸 건 실수였어.",
-   "tl": "Nagkamali ako sa pagpapadala noon."
+   "tl": "Nagkamali ako sa pagpapadala noon.",
+   "th": "ส่งจดหมายไปเป็นความผิดพลาด",
+   "vi": "Gửi thư đi là một sai lầm."
   },
   {
    "s": 52.79,
@@ -128,7 +154,9 @@
    "ms": "Perasaan itu... semuanya sudah lama berlalu.",
    "zh": "那些感情，都是很久以前的事了。",
    "ko": "그 감정들은 다 오래전 거야.",
-   "tl": "Matagal na ang mga damdaming 'yon."
+   "tl": "Matagal na ang mga damdaming 'yon.",
+   "th": "ความรู้สึกพวกนั้นมันนานมาแล้ว",
+   "vi": "Những tình cảm đó đã có từ lâu rồi."
   },
   {
    "s": 58.28,
@@ -137,7 +165,9 @@
    "ms": "Mari sini.",
    "zh": "过来。",
    "ko": "이리 와.",
-   "tl": "Halika nga."
+   "tl": "Halika nga.",
+   "th": "มานี่สิ",
+   "vi": "Lại đây nào."
   },
   {
    "s": 65.76,
@@ -146,7 +176,9 @@
    "ms": "Ingat masa kau kecil dulu?",
    "zh": "还记得你小时候吗？",
    "ko": "너 어렸을 때 기억나?",
-   "tl": "Naalala mo noong bata ka pa?"
+   "tl": "Naalala mo noong bata ka pa?",
+   "th": "จำตอนเด็ก ๆ ได้ไหม?",
+   "vi": "Con còn nhớ hồi nhỏ không?"
   },
   {
    "s": 67.38,
@@ -155,7 +187,9 @@
    "ms": "Kau tak pernah boleh pilih nak gula-gula perisa apa,",
    "zh": "你总是决定不了要哪种口味的糖果，",
    "ko": "넌 무슨 맛 사탕을 고를지 늘 못 정했지.",
-   "tl": "Hindi ka makapili ng flavor ng kendi,"
+   "tl": "Hindi ka makapili ng flavor ng kendi,",
+   "th": "ลูกเลือกไม่ได้สักทีว่าจะกินลูกอมรสไหน",
+   "vi": "Con chẳng bao giờ quyết được nên chọn kẹo vị nào,"
   },
   {
    "s": 69.94,
@@ -164,7 +198,9 @@
    "ms": "walaupun kau tahu gula sebanyak itu\ntak elok untuk gigi.",
    "zh": "哪怕你知道吃那么多糖\n对牙齿不好。",
    "ko": "그 많은 설탕이\n이에 안 좋다는 걸 알면서도.",
-   "tl": "kahit alam mong masama sa ngipin mo ang sobrang asukal."
+   "tl": "kahit alam mong masama sa ngipin mo ang sobrang asukal.",
+   "th": "ทั้งที่รู้ว่าน้ำตาลเยอะ ๆ ไม่ดีต่อฟัน",
+   "vi": "dù biết ăn nhiều đường không tốt cho răng."
   },
   {
    "s": 73.52,
@@ -173,7 +209,9 @@
    "ms": "Kadang-kadang kau cuma perlu berhenti terlalu memikirkan setiap pilihan",
    "zh": "有时候你只需要别再对每个选择想太多，",
    "ko": "가끔은 모든 선택을 너무 깊이 고민하지 말고",
-   "tl": "Minsan, kailangan mong tigilan ang kakaisip sa bawat pagpili"
+   "tl": "Minsan, kailangan mong tigilan ang kakaisip sa bawat pagpili",
+   "th": "บางครั้งลูกก็ต้องหยุดคิดมากกับทุกทางเลือก",
+   "vi": "Đôi khi con phải ngừng suy nghĩ quá nhiều về từng lựa chọn"
   },
   {
    "s": 76.3,
@@ -182,7 +220,9 @@
    "ms": "dan biarkan semuanya berlaku dengan sendirinya.",
    "zh": "顺其自然就好。",
    "ko": "자연스럽게 흘러가게 둬야 해.",
-   "tl": "at hayaan mong kusang mangyari ang mga bagay."
+   "tl": "at hayaan mong kusang mangyari ang mga bagay.",
+   "th": "แล้วปล่อยให้ทุกอย่างเป็นไปตามธรรมชาติ",
+   "vi": "và để mọi chuyện diễn ra tự nhiên."
   },
   {
    "s": 77.92,
@@ -191,7 +231,9 @@
    "ms": "Kau tak perlu fikirkan semuanya malam ini.",
    "zh": "你不必今晚就把一切都想清楚。",
    "ko": "오늘 밤에 다 정리할 필요는 없어.",
-   "tl": "Hindi mo kailangang malaman ang lahat ngayong gabi."
+   "tl": "Hindi mo kailangang malaman ang lahat ngayong gabi.",
+   "th": "ลูกไม่ต้องหาคำตอบให้ทุกเรื่องภายในคืนนี้หรอก",
+   "vi": "Con không cần tìm ra mọi câu trả lời ngay tối nay."
   },
   {
    "s": 81.81,
@@ -200,7 +242,9 @@
    "ms": "Kadang-kadang, bukan pilihan yang memenjarakan kita,",
    "zh": "有时候，困住我们的不是选择本身，",
    "ko": "때로는 우리를 가두는 건 선택이 아니라,",
-   "tl": "Minsan, hindi ang mga pagpipilian ang kumukulong sa atin,"
+   "tl": "Minsan, hindi ang mga pagpipilian ang kumukulong sa atin,",
+   "th": "บางครั้งสิ่งที่กักขังเราไว้ไม่ใช่ทางเลือก",
+   "vi": "Đôi khi, thứ giam cầm ta không phải là những lựa chọn,"
   },
   {
    "s": 84.63,
@@ -209,7 +253,9 @@
    "ms": "tapi keinginan kita untuk membuat pilihan yang sempurna.",
    "zh": "而是我们想做出完美选择的执念。",
    "ko": "완벽한 선택을 하고 싶은 욕심이야.",
-   "tl": "kundi ang kagustuhang makapili nang perpekto."
+   "tl": "kundi ang kagustuhang makapili nang perpekto.",
+   "th": "แต่เป็นความอยากเลือกสิ่งที่สมบูรณ์แบบที่สุด",
+   "vi": "mà là mong muốn đưa ra lựa chọn hoàn hảo."
   }
  ]
 }

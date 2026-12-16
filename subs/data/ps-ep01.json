@@ -10,7 +10,9 @@
    "ms": "Aku sudah terima surat kau!",
    "zh": "我收到你的信了！",
    "ko": "네 편지 받았어!",
-   "tl": "Natanggap ko ang liham mo!"
+   "tl": "Natanggap ko ang liham mo!",
+   "th": "ฉันได้รับจดหมายของนายแล้ว!",
+   "vi": "Tớ nhận được thư của cậu rồi!"
   },
   {
    "s": 28.31,
@@ -19,7 +21,9 @@
    "ms": "Nombor dua!",
    "zh": "二号！",
    "ko": "2번!",
-   "tl": "Numero dalawa!"
+   "tl": "Numero dalawa!",
+   "th": "หมายเลขสอง!",
+   "vi": "Số hai!"
   },
   {
    "s": 41.43,
@@ -28,7 +32,9 @@
    "ms": "Aku pasti setiap orang ada fantasi cinta masing-masing.",
    "zh": "我敢说每个人都有自己的恋爱幻想。",
    "ko": "누구나 자기만의 연애 판타지가 있을 거야.",
-   "tl": "Siguro lahat may sariling pantasya sa pag-ibig."
+   "tl": "Siguro lahat may sariling pantasya sa pag-ibig.",
+   "th": "ฉันว่าทุกคนคงมีความฝันเรื่องความรักของตัวเอง",
+   "vi": "Chắc ai cũng có những mộng tưởng riêng về tình yêu."
   },
   {
    "s": 43.93,
@@ -37,7 +43,9 @@
    "ms": "Tapi mungkin tiada yang seperti fantasi aku.",
    "zh": "但也许没有一个像我这样的。",
    "ko": "하지만 내 것 같은 판타지는 없을걸.",
-   "tl": "Pero baka walang katulad ng sa akin."
+   "tl": "Pero baka walang katulad ng sa akin.",
+   "th": "แต่คงไม่มีใครเหมือนฉัน",
+   "vi": "Nhưng có lẽ chẳng ai giống tớ."
   },
   {
    "s": 45.85,
@@ -46,7 +54,9 @@
    "ms": "Apatah lagi bila salah seorang crush aku muncul di depan pintu rumah.",
    "zh": "尤其是我暗恋的人之一出现在我家门口的时候。",
    "ko": "내가 좋아했던 사람 중 하나가 우리 집 앞에 나타났으니까.",
-   "tl": "Lalo na kapag may crush akong biglang sumulpot sa pintuan namin."
+   "tl": "Lalo na kapag may crush akong biglang sumulpot sa pintuan namin.",
+   "th": "โดยเฉพาะเมื่อคนที่ฉันแอบชอบคนหนึ่งมาถึงหน้าบ้าน",
+   "vi": "Nhất là khi một trong những người tớ thích xuất hiện trước cửa nhà."
   },
   {
    "s": 48.53,
@@ -55,7 +65,9 @@
    "ms": "Aku tak ingat apa yang berlaku malam itu,",
    "zh": "我不记得那晚发生了什么，",
    "ko": "그날 밤 무슨 일이 있었는지 기억은 안 나지만,",
-   "tl": "Hindi ko maalala ang nangyari noong gabing iyon,"
+   "tl": "Hindi ko maalala ang nangyari noong gabing iyon,",
+   "th": "ฉันจำไม่ได้ว่าคืนนั้นเกิดอะไรขึ้น",
+   "vi": "Tớ không nhớ chuyện gì đã xảy ra đêm đó,"
   },
   {
    "s": 50.57,
@@ -64,7 +76,9 @@
    "ms": "tapi aku mesti ada buat sesuatu sampai Raymond senyum kekok pada aku.",
    "zh": "但我一定做了什么，才让雷蒙德对我笑得那么尴尬。",
    "ko": "레이먼드가 날 보고 어색하게 웃는 걸 보면 분명 내가 뭔가 했나 봐.",
-   "tl": "pero may nagawa siguro ako kaya alanganing ngumiti sa akin si Raymond."
+   "tl": "pero may nagawa siguro ako kaya alanganing ngumiti sa akin si Raymond.",
+   "th": "แต่ฉันคงทำอะไรสักอย่างให้เรย์มอนด์ยิ้มเก้อ ๆ ให้ฉัน",
+   "vi": "nhưng chắc tớ đã làm gì khiến Raymond mỉm cười ngượng ngùng với tớ."
   },
   {
    "s": 58.47,
@@ -73,7 +87,9 @@
    "ms": "Theo, apa ini?",
    "zh": "西奥，这是什么？",
    "ko": "테오, 이게 뭐야?",
-   "tl": "Theo, ano 'to?"
+   "tl": "Theo, ano 'to?",
+   "th": "ธีโอ นี่อะไรเหรอ?",
+   "vi": "Theo, cái gì đây?"
   },
   {
    "s": 60.38,
@@ -82,7 +98,9 @@
    "ms": "Sesuatu yang sepatutnya aku beri pada kau.",
    "zh": "早该给你的东西。",
    "ko": "진작 너한테 줬어야 했던 거.",
-   "tl": "Isang bagay na dapat ibinigay ko sa'yo."
+   "tl": "Isang bagay na dapat ibinigay ko sa'yo.",
+   "th": "สิ่งที่ฉันน่าจะให้นายไปนานแล้ว",
+   "vi": "Một thứ lẽ ra tớ nên đưa cho cậu."
   },
   {
    "s": 65.65,
@@ -91,7 +109,9 @@
    "ms": "Nombor dua.",
    "zh": "二号。",
    "ko": "2번.",
-   "tl": "Numero dalawa."
+   "tl": "Numero dalawa.",
+   "th": "หมายเลขสอง",
+   "vi": "Số hai."
   },
   {
    "s": 67.01,
@@ -100,7 +120,9 @@
    "ms": "Jangan jatuh cinta dengan aku, okey?",
    "zh": "别爱上我，好吗？",
    "ko": "나한테 반하지 마, 알았지?",
-   "tl": "Huwag kang ma-in love sa akin, ha?"
+   "tl": "Huwag kang ma-in love sa akin, ha?",
+   "th": "อย่าตกหลุมรักฉันนะ",
+   "vi": "Đừng yêu tớ nhé?"
   }
  ]
 }

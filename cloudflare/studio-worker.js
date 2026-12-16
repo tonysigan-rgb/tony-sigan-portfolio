@@ -84,7 +84,7 @@ function page(v,a,token,analytics,days,overrides,selected,message){
   let uploaded=0, thumbs=0, captions=0;
   const rows=Array.from({length:TOTAL},(_,i)=>{
     const n=i+1,k="ps-ep"+pad(n),video=v?v.has(PREFIX+k+".mp4"):null,thumb=a?a.has("assets/thumbs/"+k+".jpg"):null;
-    const langs=["en","ms","zh","ko","tl"].filter(l=>a&&a.has("subs/"+k+"."+l+".vtt"));
+    const langs=["en","ms","zh","ko","tl","th","vi"].filter(l=>a&&a.has("subs/"+k+"."+l+".vtt"));
     if(video)uploaded++;if(thumb)thumbs++;if(langs.includes("en"))captions++;
     return '<tr><td><div class="ep">'+(thumb?'<img loading="lazy" src="'+SITE+'assets/thumbs/'+k+'.jpg" alt="">':'<span class="placeholder">EP</span>')+'<b>Episode '+pad(n)+'</b></div></td><td>'+status(video,"Uploaded","Missing")+'</td><td>'+status(thumb,"Ready","Pending")+'</td><td>'+(a?(langs.length?esc(langs.map(x=>x.toUpperCase()).join(" · ")):"Pending"):"Unknown")+'</td><td><a href="'+SITE+'drama.html?ep='+n+'" target="_blank" rel="noopener">View</a></td></tr>';
   }).join("");

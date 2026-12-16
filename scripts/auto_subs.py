@@ -4,7 +4,7 @@ Looks in the Cloudflare R2 folder for ps-epNN.mp4 files that have no subs/data/p
 transcribes their English dialogue with Whisper (word timings), and writes:
   subs/data/ps-epNN.json   status "needs-translation", English only
   subs/ps-epNN.en.vtt      (via subs/build.py)
-A scheduled Claude task then adds the Malay/Indonesian, Mandarin, Korean and Tagalog lines.
+A scheduled Claude task then adds the Malay/Indonesian, Mandarin, Korean, Tagalog, Thai and Vietnamese lines.
 """
 import json, os, re, subprocess, sys, tempfile, urllib.request
 
