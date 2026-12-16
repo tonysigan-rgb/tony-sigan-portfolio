@@ -1,9 +1,9 @@
-"""EP07 Mandarin/Korean pilot. Review copies only; no production uploads."""
+"""EP07 Korean pilot. Review copies only; no production uploads."""
 import json, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 import numpy as np
 import soundfile as sf
-from melo.api import TTS
+from supertonic import TTS
 
 ROOT=Path(__file__).resolve().parents[1]
 BASE="https://pub-defd093bf93442e4b37f513a47e645b2.r2.dev/P.S.%20I%20Think%2C%20I%20Like%20You/"
@@ -24,10 +24,10 @@ def fit(a,n):
 
 def main():
     cues=json.loads((ROOT/"subs/data/ps-ep07.json").read_text(encoding="utf-8"))["cues"]
-    if not cues or any(not c.get(l) for c in cues for l in ("zh","ko")):
+    if not cues or any(not c.get(l) for c in cues for l in ("ko",)):
         raise RuntimeError("Translations incomplete")
     out=ROOT/"dub-preview";out.mkdir(exist_ok=True)
-    report=["EP07 — experimental dub review","MeloTTS generic voice per language; not voice cloning. Demucs suppresses original vocals only around subtitle cues. Music vocals and effects may be altered. Subtitle timings may not capture all dialogue; listen before publication. No lip-sync edits."]
+    report=["EP07 — experimental dub review","Supertonic 3 Korean preset voices M1 and M2; tentative speaker mapping from the dialogue, not voice cloning. Demucs suppresses original vocals only around subtitle cues. Music vocals and effects may be altered. Subtitle timings may not capture all dialogue; listen before publication. No lip-sync edits."]
     with tempfile.TemporaryDirectory() as td:
         p=Path(td);src=p/"episode.mp4";mix=p/"original.wav"
         with urllib.request.urlopen(urllib.request.Request(BASE+"ps-ep07.mp4",headers={"User-Agent":"pluffy-dubbing-preview"}),timeout=120) as r,src.open("wb") as f:
@@ -37,9 +37,9 @@ def main():
         if n<1 or cues[-1]["e"]>n/RATE:raise RuntimeError("Audio/cue duration mismatch")
         subprocess.run([sys.executable,"-m","demucs","-d","cpu","-n","htdemucs","--two-stems","vocals","--float32","-o",str(p/"stems"),str(mix)],check=True)
         backing=fit(read(p/"stems/htdemucs/original/no_vocals.wav"),n)
-        for lang,model_lang in [("zh","ZH"),("ko","KR")]:
+        for lang in ["ko"]:
             print("Generating",lang,flush=True)
-            model=TTS(language=model_lang,device="cpu");speaker=model.hps.data.spk2id[model_lang]
+            model=TTS();styles={name:model.get_voice_style(name) for name in ("M1","M2")}
             voice=np.zeros((n,2),dtype=np.float32);mask=np.zeros(n,dtype=np.float32)
             for i,c in enumerate(cues):
                 start=round(c["s"]*RATE);end=round(c["e"]*RATE)
@@ -48,7 +48,9 @@ def main():
                 max_end=min(n,next_start-round(.04*RATE),end+round(.35*RATE))
                 if max_end<=start:raise RuntimeError("Invalid cue window")
                 raw=p/f"{lang}-{i}.wav";norm=p/f"{lang}-{i}-norm.wav"
-                model.tts_to_file(c[lang],speaker,str(raw),speed=1.05)
+                speaker="M2" if i in (3,4) else "M1"  # tentative Theo/Owen mapping; review required
+                wav,_=model.synthesize(c[lang],voice_style=styles[speaker],lang="ko",speed=1.05)
+                model.save_audio(wav,str(raw))
                 ff("-i",raw,"-af","silenceremove=start_periods=1:start_duration=0.02:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-45dB,areverse","-ac",1,"-ar",RATE,"-c:a","pcm_f32le",norm)
                 a=read(norm,1)[:,0]
                 if not len(a):raise RuntimeError("Empty synthesized speech")
@@ -62,7 +64,9 @@ def main():
                     filters.append(f"atempo={remaining:.6f}")
                     ff("-i",norm,"-af",",".join(filters),"-ac",1,"-ar",RATE,"-c:a","pcm_f32le",sped)
                     a=read(sped,1)[:,0]
-                if len(a)>target:raise RuntimeError(f"{lang} cue {i+1} exceeds window after tempo adjustment")
+                if len(a)>target:
+                    report.append(f"Review {lang} cue {i+1}: final audio trimmed by {(len(a)-target)/RATE:.3f}s")
+                    a=a[:target]
                 if ratio>1.5:report.append(f"Review {lang} cue {i+1}: accelerated {ratio:.2f}x")
                 rms=float(np.sqrt(np.mean(a*a)+1e-9))
                 a*=min(4,.09/max(rms,.001))
