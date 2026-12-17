@@ -1,7 +1,7 @@
 /* PLUFFY MINIS — device-local series watchlist, shared across website and app. */
 (function(){
   const KEY="pluffy-watchlist-v1";
-  const clean=value=>Array.isArray(value)?[...new Set(value.filter(x=>typeof x==="string"&&/^[a-z0-9-]{1,80}$/.test(x)))]:[];
+  const clean=value=>Array.isArray(value)?[...new Set(value.filter(x=>typeof x==="string"&&x!=="deadline"&&/^[a-z0-9-]{1,80}$/.test(x)))]:[];
   let ids=[];
   try{ids=clean(JSON.parse(localStorage.getItem(KEY)||"[]"));}catch(_){}
   let persistent=true;
@@ -10,7 +10,7 @@
     list:()=>ids.slice(),
     has:id=>ids.includes(id),
     toggle(id){
-      if(typeof id!=="string"||!/^[a-z0-9-]{1,80}$/.test(id))return false;
+      if(typeof id!=="string"||id==="deadline"||!/^[a-z0-9-]{1,80}$/.test(id))return false;
       try{ids=clean(JSON.parse(localStorage.getItem(KEY)||"[]"));}catch(_){}
       ids=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];
       try{localStorage.setItem(KEY,JSON.stringify(ids));persistent=true;}catch(_){persistent=false;}

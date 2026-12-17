@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
-    <meta property="og:title" content="The Deadline — official teaser" />
-    <meta property="og:image" content="https://tonysigan-rgb.github.io/tony-sigan-portfolio/assets/projects/the-deadline-poster.jpg" />
-    <title>The Deadline — Teaser · pluffy minis</title>
+    <meta property="og:title" content="P.S. I Think, I Like You — official teaser" />
+    <meta property="og:image" content="https://tonysigan-rgb.github.io/tony-sigan-portfolio/assets/projects/ps-i-like-you-poster.jpg" />
+    <title>P.S. I Think, I Like You — Teaser · pluffy minis</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet" />
@@ -18,7 +18,7 @@
       .stage { position:fixed; inset:0; display:grid; place-items:center; background:radial-gradient(circle at 50% 40%, #1a0a0a, #000 70%); }
       .player { position:relative; height:100%; width:min(100%, 100dvh * 9 / 16); overflow:hidden; background:#000; }
       @media (max-width:600px) { .player { width:100%; } }
-      .poster { position:absolute; inset:0; background:url("assets/projects/the-deadline-poster.jpg") center/cover; transition:opacity .4s; }
+      .poster { position:absolute; inset:0; background:url("assets/projects/ps-i-like-you-poster.jpg") center/cover; transition:opacity .4s; }
       .player.started .poster { opacity:0; pointer-events:none; }
       #yt, .player iframe { position:absolute; left:0; top:0; width:100%; height:100%; border:0; pointer-events:none; }
       .tap { position:absolute; inset:0; z-index:2; }
@@ -62,12 +62,12 @@
         <div class="tap" id="tap"></div>
         <div class="ui">
           <div class="shade-t"></div><div class="shade-b"></div>
-          <div class="bar"><a class="backbtn" id="backBtn" href="pluffyminis.html" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a><span class="badge">TEASER</span><span class="series" id="tSeries">The Deadline</span></div>
+          <div class="bar"><a class="backbtn" id="backBtn" href="pluffyminis.html" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a><span class="badge">TEASER</span><span class="series" id="tSeries">P.S. I Think, I Like You</span></div>
           <button class="center" id="center" aria-label="Play teaser"><svg id="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg></button>
           <div class="meta">
             <small id="tKicker">◷ COMING SOON · PLUFFY MINIS ORIGINAL</small>
-            <h1 id="tTitle">The Deadline</h1>
-            <p id="tBlurb">One office. One night. One deadline neither of them can afford to miss.</p>
+            <h1 id="tTitle">P.S. I Think, I Like You</h1>
+            <p id="tBlurb">Some feelings don't arrive all at once — they sneak in, one small moment at a time.</p>
             <div class="ctas">
               <a class="pill" id="sub" href="#" target="_blank" rel="noreferrer">▶ Subscribe for updates</a>
               <a class="pill" id="watchEp" href="drama.html?ep=1" hidden>▶ Watch EP01</a>
@@ -77,7 +77,7 @@
           <div class="progress" id="progress"><span><i id="fill"></i></span></div>
         </div>
         <div class="end">
-          <small id="eKicker">THE DEADLINE · COMING SOON</small>
+          <small id="eKicker">P.S. I THINK, I LIKE YOU · COMING SOON</small>
           <b id="eTitle">See you soon.</b>
           <a class="pill" id="sub2" href="#" target="_blank" rel="noreferrer">▶ Subscribe so you don't miss it</a>
           <a class="pill" id="watchEp2" href="drama.html?ep=1" hidden>▶ Start watching · EP01</a>
@@ -89,17 +89,14 @@
 
     <script src="pluffy-data.js?v=20261216-seven8"></script>
     <script>
-      /* One teaser player for every series: teaser.html?series=ps  ·  teaser.html (= The Deadline) */
+      /* Teaser player for P.S. I Think, I Like You */
       const TEASERS = {
-        deadline: { id: "NqRSRWf0IjQ", title: "The Deadline", poster: "assets/projects/the-deadline-poster.jpg",
-          kicker: "◷ COMING SOON · PLUFFY MINIS ORIGINAL", blurb: "One office. One night. One deadline neither of them can afford to miss.",
-          endKicker: "THE DEADLINE · COMING SOON", endTitle: "See you soon.", back: "pluffyminis.html", appBack: "app.html#/series/deadline" },
         ps: { id: "3OxIWTSi5Rs", title: "P.S. I Think, I Like You", poster: "assets/projects/ps-i-like-you-poster.jpg",
           kicker: "● NOW STREAMING · PLUFFY MINIS ORIGINAL", blurb: "Some feelings don't arrive all at once — they sneak in, one small moment at a time.",
           endKicker: "P.S. I THINK, I LIKE YOU · NOW STREAMING", endTitle: "Ready for the full story?", back: "drama.html", appBack: "app.html#/series/ps", watch: true },
       };
       const key = (location.search.match(/[?&]series=([\w-]+)/) || [])[1];
-      const T = TEASERS[key] || TEASERS.deadline;
+      const T = TEASERS.ps;
       const TEASER = T.id;
       const $ = (id) => document.getElementById(id);
       const P = $("P");
