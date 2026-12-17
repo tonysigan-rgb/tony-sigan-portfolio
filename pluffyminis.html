@@ -170,6 +170,10 @@
       .watch-note { color:var(--muted); font-size:.75rem; margin:.6rem 0 0; }
       .watch-alert { color:#fff; font-size:.8rem; margin:.5rem 0; }
       #watchlist [hidden] { display:none; }
+      /* Keep the upcoming series title fully visible on one line. */
+      [data-fit-title] { white-space:nowrap; overflow:visible; text-overflow:clip; min-width:0; max-width:100%; }
+      .s-txt,.gallery .card { min-width:0; } .s-txt { width:100%; } @media(max-width:700px) { .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+      .card h3[data-fit-title] { font-size:.95rem; }
     </style>
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
@@ -245,6 +249,7 @@
     </div>
 
     <script src="pluffy-watchlist.js?v=2"></script>
+    <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-analytics.js?v=2"></script>
     <script src="pluffy-data.js?v=20261216-seven8"></script>
     <script>
@@ -301,7 +306,7 @@
           <div class="wrap">
             <div class="s-txt">
               <span class="badge${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? "◷ COMING SOON" : "● NOW STREAMING"} · PLUFFY MINIS ORIGINAL</span>
-              <h1>${esc(s.title)}</h1>
+              <h1${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h1>
               <div class="s-tags">${s.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
               <p>${esc(s.blurb)}</p>
               <div class="ctas">
@@ -318,7 +323,7 @@
 
       let slide = 0, timer;
       const slides = [...document.querySelectorAll(".slide")], dots = [...document.querySelectorAll(".dots button")];
-      function show(n) { slide = (n + slides.length) % slides.length; slides.forEach((s, i) => s.classList.toggle("on", i === slide)); dots.forEach((d, i) => d.classList.toggle("on", i === slide)); }
+      function show(n) { slide = (n + slides.length) % slides.length; slides.forEach((s, i) => s.classList.toggle("on", i === slide)); dots.forEach((d, i) => d.classList.toggle("on", i === slide)); window.pluffyFitTitles(); }
       function auto() { clearInterval(timer); timer = setInterval(() => show(slide + 1), 6000); }
       dots.forEach((d, i) => (d.onclick = () => { show(i); auto(); }));
       let sx = 0;
@@ -334,13 +339,14 @@
             ${rank ? `<span class="rank">${i + 1}</span>` : ""}
             <span class="hover-tag${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? (s.teaser ? "UPCOMING · ▶ TEASER" : "UPCOMING") : esc(s.label)}</span>
           </a>
-          <h3>${esc(s.title)}</h3><p>${esc(s.tags.slice(0, s.status==="soon" && !s.teaser ? 3 : 2).join(" · "))}</p>
+          <h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><p>${esc(s.tags.slice(0, s.status==="soon" && !s.teaser ? 3 : 2).join(" · "))}</p>
           ${saveButton(s)}
         </article>`;
       $("galleryGrid").innerHTML = SERIES.map((s,i) => card(s,i,false)).join("");
       function renderWatchlist(){
         const saved=WL.list().map(key=>SERIES.find(s=>s.key===key)).filter(Boolean);
         $("watchGrid").innerHTML=saved.map((s,i)=>card(s,i,false)).join("");
+        window.pluffyFitTitles();
         $("watchEmpty").hidden=saved.length>0;
         $("watchGrid").hidden=saved.length===0;
         $("watchCount").textContent=saved.length+" SAVED";

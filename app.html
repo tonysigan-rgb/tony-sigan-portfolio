@@ -91,6 +91,10 @@
       .soon { margin-top:1.7rem; }
       .soon h3 { margin:0 0 .4rem; font-size:1.35rem; letter-spacing:-.04em; }
       .soon p { color:rgba(255,255,255,.8); margin:0; }
+      /* Keep the upcoming series title fully visible on one line. */
+      [data-fit-title] { white-space:nowrap; overflow:visible; text-overflow:clip; min-width:0; max-width:100%; }
+      .grid2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .card h3[data-fit-title] { font-size:.95rem; }
     </style>
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
@@ -99,6 +103,7 @@
     <div id="app"></div>
 
     <script src="pluffy-watchlist.js?v=2"></script>
+    <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-analytics.js?v=2"></script>
     <script src="pluffy-data.js?v=20261216-seven8"></script>
     <script>
@@ -158,7 +163,7 @@
 
       const WL=window.PLUFFY_WATCHLIST;
       const saveButton=s=>`<button type="button" class="save-series" data-watch="${s.key}" aria-pressed="${WL.has(s.key)}" aria-label="${WL.has(s.key)?"Remove":"Save"} ${esc(s.title)} ${WL.has(s.key)?"from":"to"} watchlist">${WL.has(s.key)?"✓ Saved":"+ My Watchlist"}</button>`;
-      const seriesCard=s=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${!s.player?" dark":""}">${label(s)}</span><h3>${esc(s.title)}</h3><div class="small">${esc(s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div></a>${saveButton(s)}</div>`;
+      const seriesCard=s=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${!s.player?" dark":""}">${label(s)}</span><h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><div class="small">${esc(s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div></a>${saveButton(s)}</div>`;
       function watchlist(){
         const saved=WL.list().map(key=>SERIES.find(s=>s.key===key)).filter(Boolean);
         return `<section aria-label="My Watchlist"><div class="watch-title"><h2>My Watchlist</h2><span class="small">${saved.length} SAVED</span></div>${saved.length?`<div class="grid2">${saved.map(seriesCard).join("")}</div>`:'<p class="watch-empty">No saved series yet. Tap + My Watchlist to save a series.</p>'}<p class="watch-note">Saved on this device. No sign-in required.</p></section>`;
@@ -186,7 +191,7 @@
             <div class="bg" style="background-image:url('${s.poster}')"></div>
             <img src="${s.poster}" alt="${esc(s.title)} poster" />
             <span class="badge${!s.player ? " dark" : ""}">${!s.player ? "◷ COMING SOON" : "● NOW STREAMING"} · PLUFFY MINIS ORIGINAL</span>
-            <h2>${esc(s.title)}</h2>
+            <h2${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h2>
             <div class="tags">${esc(s.tags.join(" · "))}${s.player ? ` · ${total} EPISODES` : ""}</div>
             <p class="blurb">${esc(s.blurb)}</p>
             ${s.teaser ? `<a class="btn" href="${s.teaser}?app=1">▶ Watch teaser</a>`
@@ -217,6 +222,7 @@
         const m = location.hash.match(/^#\/series\/([\w-]+)/);
         const s = m && SERIES.find((x) => x.key === m[1]);
         document.getElementById("app").innerHTML = s ? seriesPage(s) : library();
+        window.pluffyFitTitles();
         if(resetScroll)window.scrollTo(0, 0);
       }
       addEventListener("hashchange",()=>route());
