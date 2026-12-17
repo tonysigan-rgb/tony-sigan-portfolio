@@ -365,6 +365,7 @@
     </style>
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
+    <link rel="stylesheet" href="pluffy-features.css?v=1">
   </head>
   <body data-pluffy-holiday="player">
     <header class="top">
@@ -485,6 +486,7 @@
 
         <div class="now"><p id="nowLabel">PLOT OF EPISODE 01</p><h2 id="nowTitle">Episode 1</h2><p class="eplot" id="nowPlot"></p></div>
 
+        <div id="reactionBox" class="pluffy-reaction-box" hidden></div>
         <div class="eps-head"><h3>EPISODE LIST</h3><small id="released">— RELEASED</small></div>
         <div class="ranges" id="infoRanges"></div>
         <div class="eps" id="infoEps"></div>
@@ -493,7 +495,7 @@
           <button id="copy">COPY EPISODE LINK</button>
           <a id="subInfo" href="#" target="_blank" rel="noreferrer" style="background:var(--red);border-color:var(--red);color:#fff">SUBSCRIBE FOR FREE · WATCH EARLY ↗</a>
           <a href="https://www.tiktok.com/@tinuttee" target="_blank" rel="noreferrer">TIKTOK ↗</a>
-          <a href="#soundtrack">SOUNDTRACK ♪</a>
+          <a href="#soundtrack">SOUNDTRACK ♪</a><a href="pluffy-explore.html#extras">EXTRAS</a>
         </div>
 
         <div class="ost" id="soundtrack">
@@ -524,7 +526,8 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261217-serieshistory"></script>
+    <script src="pluffy-data.js?v=20261218-features"></script>
+    <script src="pluffy-features.js?v=1"></script>
     <script>
     window.PLUFFY.whenReady(function () {
       /* ================================================================
@@ -747,6 +750,7 @@
         $("nowLabel").textContent = `PLOT OF EPISODE ${pad(current + 1)}`;
         $("nowTitle").textContent = ep.name ? `${ep.title} — ${ep.name}` : ep.title;
         $("nowPlot").textContent = plot;
+        window.PLUFFY_FEATURES.react($("reactionBox"),current+1,!!ep.id);
         $("prev").disabled = nextAvail(current, -1) < 0;
         $("next").disabled = $("nextRail").disabled = nextAvail(current, 1) < 0;
         $("nextRail").style.opacity = $("next").disabled ? .4 : 1;
