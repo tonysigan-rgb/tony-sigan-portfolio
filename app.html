@@ -98,14 +98,16 @@
     </style>
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
+    <link rel="stylesheet" href="pluffy-library.css?v=1">
   </head>
   <body data-pluffy-holiday="browse">
     <div id="app"></div>
 
     <script src="pluffy-watchlist.js?v=2"></script>
     <script src="pluffy-fit-titles.js?v=1"></script>
+    <script src="pluffy-library.js?v=1"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261216-seven8"></script>
+    <script src="pluffy-data.js?v=20261217-library"></script>
     <script>
     window.PLUFFY.whenReady(function () {
       /* ---------- SERIES (add a new show here) ---------- */
@@ -145,15 +147,6 @@
 
       // Continue watching (saved on this device)
       const rp = window.PLUFFY.resumePoint();
-      const contCard = (s) => {
-        if (!rp || !s.player) return "";
-        const pr = window.PLUFFY.progressOf(rp.ep), pct = pr && pr.dur && !rp.next ? Math.min(100, (rp.t / pr.dur) * 100) : 0;
-        return `<a class="cont" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">
-          <img src="${window.PLUFFY.thumbUrl(rp.ep)}" alt="" onerror="this.style.visibility='hidden'" />
-          <span style="flex:1;min-width:0"><span class="k">${rp.next ? "UP NEXT" : "CONTINUE WATCHING"}</span><b>${esc(s.title)} · EP${pad(rp.ep)}</b>
-          <span class="small">${rp.t ? `Resume at ${window.PLUFFY.clock(rp.t)}` : "Start from the beginning"}</span>${pct ? `<span class="bar"><i style="width:${pct}%"></i></span>` : ""}</span>
-          <span class="go">▶</span></a>`;
-      };
       const tile = (e) => {
         const pr = window.PLUFFY.progressOf(e.n);
         const img = e.out || e.early ? `<img src="${window.PLUFFY.thumbUrl(e.n)}" alt="" loading="lazy" onerror="this.remove()" />` : "";
@@ -164,19 +157,14 @@
       const WL=window.PLUFFY_WATCHLIST;
       const saveButton=s=>`<button type="button" class="save-series" data-watch="${s.key}" aria-pressed="${WL.has(s.key)}" aria-label="${WL.has(s.key)?"Remove":"Save"} ${esc(s.title)} ${WL.has(s.key)?"from":"to"} watchlist">${WL.has(s.key)?"✓ Saved":"+ My Watchlist"}</button>`;
       const seriesCard=s=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${!s.player?" dark":""}">${label(s)}</span><h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><div class="small">${esc(s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div></a>${saveButton(s)}</div>`;
-      function watchlist(){
-        const saved=WL.list().map(key=>SERIES.find(s=>s.key===key)).filter(Boolean);
-        return `<section aria-label="My Watchlist"><div class="watch-title"><h2>My Watchlist</h2><span class="small">${saved.length} SAVED</span></div>${saved.length?`<div class="grid2">${saved.map(seriesCard).join("")}</div>`:'<p class="watch-empty">No saved series yet. Tap + My Watchlist to save a series.</p>'}<p class="watch-note">Saved on this device. No sign-in required.</p></section>`;
-      }
       const FOOTER = `<p class="footer">© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK<br><a href="privacy.html" style="display:inline-block;padding:.6rem;color:inherit;text-decoration:underline">Privacy &amp; analytics settings</a></p>`;
 
       function library() {
         return `<div class="page">
-          <div class="topbar"><div class="header"><span class="dot"></span><span class="logo">pluffy<span>minis</span></span></div></div>
+          <div class="topbar"><div class="header"><span class="dot"></span><span class="logo">pluffy<span>minis</span></span></div><div id="libraryMenu"></div></div>
           <p class="kicker">PLUFFY MINIS ORIGINALS</p>
           <h1>All Series</h1>
-          ${contCard(SERIES.find((x) => x.player) || {})}
-          ${watchlist()}
+          
           <div class="watch-title"><h2>Browse series</h2></div>
           <div class="grid2">${SERIES.map(seriesCard).join("")}</div>
           ${FOOTER}
@@ -186,7 +174,7 @@
       function seriesPage(s) {
         const total = eps.length || 40;
         const top = `<div class="page">
-          <div class="topbar"><a class="back" href="#/">‹&nbsp; All Series</a></div>
+          <div class="topbar"><a class="back" href="#/">‹&nbsp; All Series</a><div id="libraryMenu"></div></div>
           <div class="hero">
             <div class="bg" style="background-image:url('${s.poster}')"></div>
             <img src="${s.poster}" alt="${esc(s.title)} poster" />
@@ -222,6 +210,7 @@
         const m = location.hash.match(/^#\/series\/([\w-]+)/);
         const s = m && SERIES.find((x) => x.key === m[1]);
         document.getElementById("app").innerHTML = s ? seriesPage(s) : library();
+        window.pluffyLibraryMount(document.getElementById("libraryMenu"),SERIES,true);
         window.pluffyFitTitles();
         if(resetScroll)window.scrollTo(0, 0);
       }
