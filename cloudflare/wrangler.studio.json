@@ -26,6 +26,14 @@
         "limit": 120,
         "period": 60
       }
+    },
+    {
+      "name": "FEATURE_LIMITER",
+      "namespace_id": "732603",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
     }
   ],
   "durable_objects": {
@@ -37,6 +45,10 @@
       {
         "name": "CMS",
         "class_name": "PluffyCMS"
+      },
+      {
+        "name": "VIEWER_DATA",
+        "class_name": "PluffyViewerData"
       }
     ]
   },
@@ -51,6 +63,12 @@
       "tag": "cms-v1",
       "new_sqlite_classes": [
         "PluffyCMS"
+      ]
+    },
+    {
+      "tag": "viewer-features-v1",
+      "new_sqlite_classes": [
+        "PluffyViewerData"
       ]
     }
   ]

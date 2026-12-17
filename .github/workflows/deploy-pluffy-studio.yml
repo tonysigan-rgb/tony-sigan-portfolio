@@ -8,6 +8,7 @@ on:
       - 'cloudflare/studio-worker.js'
       - 'cloudflare/studio-cms.js'
       - 'cloudflare/audience-analytics.js'
+      - 'cloudflare/viewer-features.js'
       - 'cloudflare/wrangler.studio.json'
 
 permissions:
