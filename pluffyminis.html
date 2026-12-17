@@ -271,6 +271,20 @@
           tags: ["BL", "OFFICE DRAMA", "COMING SOON"],
           blurb: "One office. One night. One deadline neither of them can afford to miss.",
         },
+        {
+          "key": "i-dont-want-to-live-yet",
+          "title": "I Don't Want To Live (Yet)",
+          "poster": "assets/projects/i-dont-want-to-live-yet-poster.webp",
+          "tags": [
+            "BL",
+            "SLOW BURN",
+            "SLICE OF LIFE"
+          ],
+          "blurb": "An upcoming pluffyminis original set in the universe of P.S. I Think, I Like You. Featuring Antonio Lopez and Dustin Tao.",
+          "status": "soon",
+          "label": "UPCOMING",
+          "link": "app.html#/series/i-dont-want-to-live-yet"
+        },
       ];
 
       // "EP01–03 OUT NOW" label + early-access notice come from the Monday schedule in pluffy-data.js
@@ -284,7 +298,7 @@
       const $ = (id) => document.getElementById(id);
       const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>';
-      const attrs = (s) => s.status === "soon" ? `href="https://youtube.com/shorts/${s.teaser}" data-teaser="${s.teaser}" data-title="${esc(s.title)}" target="_blank" rel="noreferrer"` : `href="${s.link}"`;
+      const attrs = (s) => s.status === "soon" && s.teaser ? `href="https://youtube.com/shorts/${s.teaser}" data-teaser="${s.teaser}" data-title="${esc(s.title)}" target="_blank" rel="noreferrer"` : `href="${s.link}"`;
 
       const WL = window.PLUFFY_WATCHLIST;
       const saveButton = s => `<button type="button" class="save-series" data-watch="${s.key}" aria-pressed="${WL.has(s.key)}">${WL.has(s.key) ? "✓ Saved" : "+ My Watchlist"}</button>`;
@@ -302,7 +316,7 @@
               <div class="ctas">
                 ${s.status !== "soon" && RP
                   ? `<a class="btn primary" href="${s.link}?ep=${RP.ep}${RP.t ? `&at=${RP.t}` : ""}&play=1">${PLAY}${RP.next ? "Up next" : "Continue"} · EP${p2(RP.ep)}${RP.t ? ` · ${window.PLUFFY.clock(RP.t)}` : ""}</a>`
-                  : `<a class="btn primary" ${attrs(s)}>${PLAY}${s.status === "soon" ? "Watch Teaser" : "Watch Now"}</a>`}
+                  : `<a class="btn primary" ${attrs(s)}>${s.status === "soon" && !s.teaser ? "View Series" : PLAY+(s.status === "soon" ? "Watch Teaser" : "Watch Now")}</a>`}
                 ${saveButton(s)}
                 <a class="btn ghost" href="#watchlist">View Watchlist</a>
               </div>
@@ -327,9 +341,9 @@
           <a class="thumb" ${attrs(s)} aria-label="${esc(s.title)} — ${esc(s.label)}">
             <img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" />
             ${rank ? `<span class="rank">${i + 1}</span>` : ""}
-            <span class="hover-tag${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? "UPCOMING · ▶ TEASER" : esc(s.label)}</span>
+            <span class="hover-tag${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? (s.teaser ? "UPCOMING · ▶ TEASER" : "UPCOMING") : esc(s.label)}</span>
           </a>
-          <h3>${esc(s.title)}</h3><p>${esc(s.tags.slice(0, 2).join(" · "))}</p>
+          <h3>${esc(s.title)}</h3><p>${esc(s.tags.slice(0, s.status==="soon" && !s.teaser ? 3 : 2).join(" · "))}</p>
           ${saveButton(s)}
         </article>`;
       $("galleryGrid").innerHTML = SERIES.map((s,i) => card(s,i,false)).join("");

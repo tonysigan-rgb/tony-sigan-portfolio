@@ -122,6 +122,18 @@
           blurb: "One office. One night. One deadline neither of them can afford to miss.",
           teaser: "teaser.html",
         },
+        {
+          "key": "i-dont-want-to-live-yet",
+          "title": "I Don't Want To Live (Yet)",
+          "poster": "assets/projects/i-dont-want-to-live-yet-poster.webp",
+          "tags": [
+            "BL",
+            "SLOW BURN",
+            "SLICE OF LIFE"
+          ],
+          "blurb": "An upcoming pluffyminis original set in the universe of P.S. I Think, I Like You. Featuring Antonio Lopez and Dustin Tao.",
+          "upcoming": true
+        },
       ];
 
       const pad = (n) => String(n).padStart(2, "0");
@@ -133,7 +145,7 @@
       const status = eps.map((e, i) => ({ n: i + 1, out: has(e) && rel(e) <= now, early: has(e) && rel(e) > now }));
       const outCount = status.filter((s) => s.out).length;
       const early = status.find((s) => s.early);
-      const label = (s) => (s.teaser ? "UPCOMING" : outCount > 1 ? `EP01–${pad(outCount)} OUT NOW` : "EP01 OUT NOW");
+      const label = (s) => (!s.player ? "UPCOMING" : outCount > 1 ? `EP01–${pad(outCount)} OUT NOW` : "EP01 OUT NOW");
 
       // Continue watching (saved on this device)
       const rp = window.PLUFFY.resumePoint();
@@ -155,7 +167,7 @@
 
       const WL=window.PLUFFY_WATCHLIST;
       const saveButton=s=>`<button type="button" class="save-series" data-watch="${s.key}" aria-pressed="${WL.has(s.key)}" aria-label="${WL.has(s.key)?"Remove":"Save"} ${esc(s.title)} ${WL.has(s.key)?"from":"to"} watchlist">${WL.has(s.key)?"✓ Saved":"+ My Watchlist"}</button>`;
-      const seriesCard=s=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${s.teaser?" dark":""}">${label(s)}</span><h3>${esc(s.title)}</h3><div class="small">${esc(s.tags.slice(0,2).join(" · "))}</div></a>${saveButton(s)}</div>`;
+      const seriesCard=s=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${!s.player?" dark":""}">${label(s)}</span><h3>${esc(s.title)}</h3><div class="small">${esc(s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div></a>${saveButton(s)}</div>`;
       function watchlist(){
         const saved=WL.list().map(key=>SERIES.find(s=>s.key===key)).filter(Boolean);
         return `<section aria-label="My Watchlist"><div class="watch-title"><h2>My Watchlist</h2><span class="small">${saved.length} SAVED</span></div>${saved.length?`<div class="grid2">${saved.map(seriesCard).join("")}</div>`:'<p class="watch-empty">No saved series yet. Tap + My Watchlist to save a series.</p>'}<p class="watch-note">Saved on this device. No sign-in required.</p></section>`;
@@ -182,17 +194,17 @@
           <div class="hero">
             <div class="bg" style="background-image:url('${s.poster}')"></div>
             <img src="${s.poster}" alt="${esc(s.title)} poster" />
-            <span class="badge${s.teaser ? " dark" : ""}">${s.teaser ? "◷ COMING SOON" : "● NOW STREAMING"} · PLUFFY MINIS ORIGINAL</span>
+            <span class="badge${!s.player ? " dark" : ""}">${!s.player ? "◷ COMING SOON" : "● NOW STREAMING"} · PLUFFY MINIS ORIGINAL</span>
             <h2>${esc(s.title)}</h2>
             <div class="tags">${esc(s.tags.join(" · "))}${s.player ? ` · ${total} EPISODES` : ""}</div>
             <p class="blurb">${esc(s.blurb)}</p>
             ${s.teaser ? `<a class="btn" href="${s.teaser}?app=1">▶ Watch teaser</a>`
-              : rp ? `<a class="btn" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`
+              : !s.player ? `<p class="small">Release date to be announced.</p>` : rp ? `<a class="btn" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`
               : `<a class="btn" href="${s.player}?ep=1&app=1">▶ Start watching · EP01</a>`}
             ${s.trailer ? `<a class="btn ghost" href="${s.trailer}&app=1">Watch teaser</a>` : ""}
             <div>${saveButton(s)}</div>
           </div>`;
-        if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon. Watch the teaser while you wait.</p></div>${FOOTER}</div>`;
+        if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p></div>${FOOTER}</div>`;
         return top + `
           ${early ? `<a class="early" href="${s.player}?ep=${early.n}&app=1">EP${pad(early.n)} UNLOCKS IN <span class="cd" data-at="${rel(eps[early.n - 1])}">${window.PLUFFY.countdown(rel(eps[early.n - 1]))}</span> · SUBSCRIBERS WATCH IT NOW →</a>` : ""}
           <div class="eps-head"><h3>Episodes</h3><span class="small">${pad(outCount)} / ${pad(total)} RELEASED</span></div>
