@@ -146,12 +146,22 @@ window.PLUFFY.soundtrack = {
     if (!(n > 0) || !(dur > 0)) return;
     const p = load();
     const done = t >= dur - 12;
-    p.eps[n] = { t: Math.round(t), dur: Math.round(dur), done: done || (p.eps[n] && p.eps[n].done) || false, at: Date.now() };
+    p.eps[n] = { t: Math.round(t), dur: Math.round(dur), done: done || (p.eps[n] && p.eps[n].done) || false, at: Math.max(Date.now(), (Number(p.historyClearedAt)||0)+1) };
     p.last = { ep: n, t: done ? 0 : Math.round(t), done, at: Date.now() };
     save(p);
   };
   P.progressOf = (n) => load().eps[n] || null;
-  P.history = () => { const p=load();return Object.entries(p.eps||{}).map(([k,v])=>({...v,ep:Number(k),at:Number(v?.at)||((p.last?.ep===Number(k))?Number(p.last.at)||1:0)})).filter(v=>Number.isInteger(v.ep)&&v.ep>0&&v.ep<=P.episodes.length&&Number(v.dur)>0&&(Number(v.t)>0||v.done)).sort((a,b)=>b.at-a.at||b.ep-a.ep); };
+  P.history = () => { const p=load();return Object.entries(p.eps||{}).map(([k,v])=>({...v,ep:Number(k),at:Number(v?.at)||((p.last?.ep===Number(k))?Number(p.last.at)||1:0)})).filter(v=>Number.isInteger(v.ep)&&v.ep>0&&v.ep<=P.episodes.length&&Number(v.dur)>0&&(Number(v.t)>0||v.done)).filter(v=>!p.historyClearedAt||v.at>Number(p.historyClearedAt)).sort((a,b)=>b.at-a.at||b.ep-a.ep); };
+  // Clear the history display without deleting resume positions or the saved series list.
+  P.clearHistory = () => {
+    try {
+      const p=load();
+      p.historyClearedAt=Math.max(Date.now(),...P.history().map(v=>v.at));
+      localStorage.setItem(KEY,JSON.stringify(p));
+      window.dispatchEvent(new Event("pluffy-history-change"));
+      return true;
+    } catch (_) { return false; }
+  };
   // where to pick up: the unfinished episode, or the next one after a finished episode
   P.resumePoint = () => {
     const p = load();

@@ -11,7 +11,9 @@
   list.replaceChildren();
   if(tab==="watchlist"){for(const key of window.PLUFFY_WATCHLIST.list()){const s=series.find(x=>x.key===key);if(s)list.append(row(s.title,(config.app?"":"app.html")+"#/series/"+s.key,s.poster));}}
   else if(ps&&P.history){for(const item of P.history()){const n=item.ep,e=P.episodes[n-1];if(!e)continue;const at=item.done?0:Math.max(0,Math.floor(item.t||0));list.append(row(ps.title+" · EP"+String(n).padStart(2,"0"),"drama.html?ep="+n+(at?"&at="+at:"")+"&play=1"+(config.app?"&app=1":""),P.thumbUrl(n),ps.poster));}}
+  const hasHistory=tab==="history"&&list.children.length>0;
   if(!list.children.length)list.append(make("p","pluffy-library-empty",tab==="watchlist"?"No saved series yet.":"No viewing history yet."));
+  const clear=root.querySelector(".pluffy-history-clear");clear.hidden=tab!=="history";clear.disabled=!hasHistory;
   window.pluffyFitTitles?.();
  }
  window.pluffyLibraryMount=(host,series,app=false)=>{
@@ -21,7 +23,14 @@
   const p=make("div","pluffy-library-panel");p.id="pluffy-library-panel";p.hidden=true;p.setAttribute("aria-label","Your library");
   const tabs=make("div","pluffy-library-tabs");
   for(const [key,label] of [["watchlist","Watchlist"],["history","History"]]){const b=make("button","",label);b.type="button";b.dataset.libraryTab=key;b.setAttribute("aria-pressed",String(tab===key));b.addEventListener("click",()=>{tab=key;render();});tabs.append(b);}
-  p.append(tabs,make("div","pluffy-library-list"));root.replaceChildren(toggle,p);
+  const clear=make("button","pluffy-history-clear","Clear History");clear.type="button";clear.hidden=true;
+  clear.addEventListener("click",()=>{
+    if(!window.confirm("Clear all viewing history on this device? Saved series and resume positions will be kept."))return;
+    if(!window.PLUFFY.clearHistory?.()){window.alert("History could not be cleared. Check browser storage permissions.");return;}
+    render();
+    tabs.querySelector('[data-library-tab="history"]').focus();
+  });
+  p.append(tabs,clear,make("div","pluffy-library-list"));root.replaceChildren(toggle,p);
   toggle.addEventListener("click",()=>{pinned=!pinned;open(pinned);});
   root.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){hovered=true;open(true);}});
   root.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){hovered=false;if(!pinned&&!root.contains(document.activeElement))open(false);}});
@@ -31,6 +40,7 @@
  document.addEventListener("pointerdown",e=>{if(root&&!root.contains(e.target)){pinned=false;hovered=false;open(false);}});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&root&&!panel().hidden){pinned=false;hovered=false;open(false);root.querySelector("button").focus();}});
  window.addEventListener("pluffy-watchlist-change",render);
+ window.addEventListener("pluffy-history-change",render);
  window.addEventListener("storage",e=>{if(e.key==="pluffy-progress-v1")render();});
  window.addEventListener("pageshow",render);
 })();

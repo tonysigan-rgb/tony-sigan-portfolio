@@ -14,3 +14,7 @@
 .pluffy-library-toggle:focus-visible,.pluffy-library-tabs button:focus-visible{outline:2px solid white;outline-offset:2px}
 .nav .pluffy-library-menu{margin-left:0}
 @media(max-width:480px){.nav .wrap{gap:.4rem;width:calc(100% - 1.4rem)}.nav .back{display:none}.nav .sub{font-size:.65rem;padding:.5rem .6rem}.nav .pluffy-library-toggle{width:2.25rem;height:2.25rem}}
+
+.pluffy-history-clear{display:block;margin:.1rem .2rem .35rem auto;padding:.45rem .55rem;border:1px solid #ffffff26;border-radius:.4rem;color:#f5a3a3;font:600 .72rem system-ui,sans-serif;background:transparent;cursor:pointer}
+.pluffy-history-clear:disabled{opacity:.4;cursor:default}
+.pluffy-history-clear:focus-visible{outline:2px solid white;outline-offset:2px}
