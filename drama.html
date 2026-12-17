@@ -524,7 +524,7 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261217-clearhistory"></script>
+    <script src="pluffy-data.js?v=20261217-serieshistory"></script>
     <script>
     window.PLUFFY.whenReady(function () {
       /* ================================================================
@@ -1470,7 +1470,7 @@
       const rp = window.PLUFFY.resumePoint();
       current = q >= 1 && q <= total ? q - 1 : rp && EPISODES[rp.ep - 1].id ? rp.ep - 1 : Math.max(0, EPISODES.findIndex((e) => e.id));
       { const at = parseFloat(qs.get("at")); const pr = window.PLUFFY.progressOf(current + 1);
-        pendingSeek = at > 0 ? at : pr && !pr.done && pr.t > 8 ? pr.t : 0; }
+        pendingSeek = qs.has("at") && Number.isFinite(at) && at >= 0 ? at : pr && !pr.done && pr.t > 8 ? pr.t : 0; }
       const startSeek = pendingSeek;
       render();
       if (EPISODES[current].id && cfUrl(EPISODES[current].id)) yt.cueVideoById(EPISODES[current].id);

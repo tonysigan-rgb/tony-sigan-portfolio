@@ -6,11 +6,16 @@
  function row(title,href,poster,fallback){const a=make("a","pluffy-library-row");a.href=href;const im=make("img","pluffy-library-thumb");im.src=poster;im.alt="";im.loading="lazy";im.addEventListener("error",()=>{if(fallback&&im.getAttribute("src")!==fallback)im.src=fallback;else im.style.visibility="hidden";});const name=make("span","pluffy-library-title",title);name.setAttribute("data-fit-title","");a.append(im,name);return a;}
  function render(){
   if(!root||panel().hidden)return;
-  const list=root.querySelector(".pluffy-library-list"),P=window.PLUFFY,series=config.series,ps=series.find(s=>s.key==="ps");
+  const list=root.querySelector(".pluffy-library-list"),P=window.PLUFFY,series=config.series;
   root.querySelectorAll("[data-library-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.libraryTab===tab)));
   list.replaceChildren();
   if(tab==="watchlist"){for(const key of window.PLUFFY_WATCHLIST.list()){const s=series.find(x=>x.key===key);if(s)list.append(row(s.title,(config.app?"":"app.html")+"#/series/"+s.key,s.poster));}}
-  else if(ps&&P.history){for(const item of P.history()){const n=item.ep,e=P.episodes[n-1];if(!e)continue;const at=item.done?0:Math.max(0,Math.floor(item.t||0));list.append(row(ps.title+" · EP"+String(n).padStart(2,"0"),"drama.html?ep="+n+(at?"&at="+at:"")+"&play=1"+(config.app?"&app=1":""),P.thumbUrl(n),ps.poster));}}
+  else if(P.seriesHistory){for(const item of P.seriesHistory()){
+    const s=series.find(x=>x.key===item.key);if(!s)continue;
+    const player=s.player||s.link||"drama.html";
+    const href=player+"?ep="+item.ep+"&at="+item.t+"&play=1"+(config.app?"&app=1":"");
+    list.append(row(s.title,href,s.poster));
+  }}
   const hasHistory=tab==="history"&&list.children.length>0;
   if(!list.children.length)list.append(make("p","pluffy-library-empty",tab==="watchlist"?"No saved series yet.":"No viewing history yet."));
   const clear=root.querySelector(".pluffy-history-clear");clear.hidden=tab!=="history";clear.disabled=!hasHistory;
