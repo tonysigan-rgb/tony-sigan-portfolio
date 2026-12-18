@@ -135,23 +135,26 @@ export class PluffyViewerData extends DurableObject {
     const c=customer();if(!c||c.order_id!==b.order||!/^cus_[A-Za-z0-9]{6,180}$/.test(b.id||"")||c.customer_id&&c.customer_id!==b.id)return Response.json({error:"Customer changed"},{status:409});
     this.sql.exec("UPDATE sandbox_customer SET customer_id=? WHERE slot=1",b.id);return Response.json({ok:true});
    }
-   const item=b.plan==="series"&&b.ep===0?"series":b.plan==="episode"&&Number.isInteger(b.ep)&&b.ep>=9&&b.ep<=40?"ep:"+b.ep:null;
+   if(!this.sql.exec("PRAGMA table_info(sandbox_orders)").toArray().some(c=>c.name==="series_key"))this.sql.exec("ALTER TABLE sandbox_orders ADD COLUMN series_key TEXT NOT NULL DEFAULT 'ps'");
+   const key=b.seriesKey??"ps",validKey=key==="ps"||key==="i-dont-want-to-live-yet"||typeof key==="string"&&/^s-[a-f0-9]{32}$/.test(key);
+   const localItem=b.plan==="series"&&b.ep===0?"series":b.plan==="episode"&&Number.isInteger(b.ep)&&b.ep>=(key==="ps"?9:1)&&b.ep<=(key==="ps"?40:999)?"ep:"+b.ep:null;
+   const item=validKey&&localItem?(key==="ps"?localItem:key+":"+localItem):null;
    const get=()=>item?this.sql.exec("SELECT * FROM sandbox_orders WHERE item=?",item).toArray()[0]:null;
    const pending=()=>this.sql.exec("SELECT * FROM sandbox_orders WHERE paid=0 ORDER BY rowid").toArray();
-   const state=()=>{const rows=this.sql.exec("SELECT plan,ep FROM sandbox_orders WHERE paid=1").toArray(),p=pending()[0];return {series:rows.some(r=>r.plan==="series"),episodes:rows.filter(r=>r.plan==="episode").map(r=>r.ep).sort((a,b)=>a-b),pending:p?{plan:p.plan,ep:p.ep}:null};};
+   const state=()=>{const rows=this.sql.exec("SELECT series_key,plan,ep FROM sandbox_orders WHERE paid=1 ORDER BY ep").toArray(),p=pending()[0],purchases={};for(const r of rows){const g=purchases[r.series_key]??={series:false,episodes:[]};if(r.plan==="series")g.series=true;else g.episodes.push(r.ep);}return {series:!!purchases.ps?.series,episodes:purchases.ps?.episodes||[],purchases,pending:p?{seriesKey:p.series_key,plan:p.plan,ep:p.ep}:null};};
    if(b.action==="pending")return Response.json({pending:pending()[0]||null});
    if(b.action==="status")return Response.json(state());
    if(!item)return Response.json({error:"Invalid item"},{status:400});
    if(b.action==="reserve"){
-    const grants=state();if(grants.series||b.plan==="episode"&&grants.episodes.includes(b.ep))return Response.json({owned:true});
+    const grants=state().purchases[key];if(grants?.series||b.plan==="episode"&&grants?.episodes.includes(b.ep))return Response.json({owned:true});
     const c=customer();if(!c?.customer_id||c.customer_id!==b.customer)return Response.json({error:"Customer not bound"},{status:409});
     // Serialize all unpaid orders, including episode vs full-series pass.
-    const other=pending().find(r=>r.item!==item);if(other)return Response.json({blocked:{plan:other.plan,ep:other.ep}});
+    const other=pending().find(r=>r.item!==item);if(other)return Response.json({blocked:{seriesKey:other.series_key,plan:other.plan,ep:other.ep}});
     let row=get();
     if(row&&!row.customer_id&&!row.session_id){
       this.sql.exec("DELETE FROM sandbox_orders WHERE item=? AND order_id=? AND session_id IS NULL AND paid=0",item,row.order_id);row=get();
     }
-    if(!row){this.sql.exec("INSERT INTO sandbox_orders (item,order_id,plan,ep,customer_id) VALUES (?,?,?,?,?)",item,crypto.randomUUID(),b.plan,b.ep,b.customer);row=get();}
+    if(!row){this.sql.exec("INSERT INTO sandbox_orders (item,order_id,plan,ep,customer_id,series_key) VALUES (?,?,?,?,?,?)",item,crypto.randomUUID(),b.plan,b.ep,b.customer,key);row=get();}
     return Response.json({order:row.order_id,session:row.session_id,paid:!!row.paid,customer:row.customer_id});
    }
    if(b.action==="record"){

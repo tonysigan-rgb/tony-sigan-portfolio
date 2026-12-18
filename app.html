@@ -194,10 +194,10 @@
             ${s.trailer ? `<a class="btn ghost" href="${s.trailer}&app=1">Watch teaser</a>` : ""}
             <div>${saveButton(s)}</div><div style="margin-top:.7rem"><a class="pluffy-explore-link" href="pluffy-explore.html#characters">Meet the characters</a> · <a class="pluffy-explore-link" href="pluffy-albums.html?series=${encodeURIComponent(s.key)}">Albums</a></div>
           </div>`;
-        if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p></div>${FOOTER}</div>`;
+        if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p><a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">Purchase options →</a></div>${FOOTER}</div>`;
         return top + `
           ${early ? `<a class="early" href="${s.player}?ep=${early.n}&app=1">EP${pad(early.n)} UNLOCKS IN <span class="cd" data-at="${rel(eps[early.n - 1])}">${window.PLUFFY.countdown(rel(eps[early.n - 1]))}</span> · SUBSCRIBERS WATCH IT NOW →</a>` : ""}
-          <div style="margin:1rem 0"><a class="btn ghost" href="pluffy-unlock.html?ep=9">🔒 Full series pass · US$6.99</a><p class="small" style="margin:.5rem 0">EP01–08 free · EP09–40 premium · Stripe test mode</p></div><div class="eps-head"><h3>Episodes</h3><span class="small">${pad(outCount)} / ${pad(total)} RELEASED</span></div>
+          <div style="margin:1rem 0"><a class="btn ghost" href="pluffy-unlock.html?series=ps&ep=9">🔒 Full series pass · US$6.99</a><p class="small" style="margin:.5rem 0">EP01–08 free · EP09–40 premium · Stripe test mode</p></div><div class="eps-head"><h3>Episodes</h3><span class="small">${pad(outCount)} / ${pad(total)} RELEASED</span></div>
           <div class="eps">
             ${status.map((e) => `<a class="ep ${e.n>=9?"paid-tile":e.out ? "out" : e.early ? "is-early" : "locked"}" href="${e.n>=9?"pluffy-unlock.html":s.player}?ep=${e.n}&app=1">${tile(e)}</a>`).join("")}
           </div>
