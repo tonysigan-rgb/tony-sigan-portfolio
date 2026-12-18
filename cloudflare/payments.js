@@ -8,7 +8,8 @@ const PREFIX="P.S. I Think, I Like You/";
 const STRIPE="https://api.stripe.com/v1/";
 const CORS={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
 const json=(b,status=200)=>Response.json(b,{status,headers:CORS});
-export const validPaidEp=n=>Number.isInteger(n)&&n>=9&&n<=40;
+export const validPaidEp=n=>Number.isInteger(n)&&n>=1&&n<=40;
+export const isPremium=(cfg,ep)=>Number.isInteger(ep)&&ep>=1&&ep<=cfg?.count&&(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free);
 const uidOK=id=>typeof id==="string"&&/^[a-f0-9]{64}$/.test(id);
 const cidOK=id=>typeof id==="string"&&/^cus_[A-Za-z0-9]{6,180}$/.test(id);
 const sidOK=id=>typeof id==="string"&&/^cs_test_[A-Za-z0-9_]{10,180}$/.test(id);
@@ -37,10 +38,10 @@ function purchasePlan(plan,ep,key="ps",title=""){
  if(plan==="episode"&&(key==="ps"?validPaidEp(ep):Number.isInteger(ep)&&ep>=1&&ep<=999))return {plan,ep,price:99,title:title+" – Episode "+ep,seriesKey:key};
  return null;
 }
-const VERSIONS=["pluffyminis-sandbox-v1","pluffyminis-sandbox-v2","pluffyminis-sandbox-v3"];
+const VERSIONS=["pluffyminis-sandbox-v1","pluffyminis-sandbox-v2","pluffyminis-sandbox-v3","pluffyminis-sandbox-v4"];
 export function verifiedSession(s,expectedUid){
  const m=s?.metadata,ep=Number(m?.ep),key=m?.series,plan=purchasePlan(m?.plan,ep,key);
- if(!sidOK(s?.id)||s?.object!=="checkout.session"||s?.livemode!==false||s?.mode!=="payment"||s?.status!=="complete"||s?.payment_status!=="paid"||s?.currency!=="usd"||!VERSIONS.includes(m?.app)||!seriesKey(key)||(m.app!=="pluffyminis-sandbox-v3"&&key!=="ps")||!uidOK(m?.uid)||s?.client_reference_id!==m.uid||!plan||plan.ep!==ep||s.amount_total!==plan.price||(expectedUid&&m.uid!==expectedUid))return null;
+ if(!sidOK(s?.id)||s?.object!=="checkout.session"||s?.livemode!==false||s?.mode!=="payment"||s?.status!=="complete"||s?.payment_status!=="paid"||s?.currency!=="usd"||!VERSIONS.includes(m?.app)||!seriesKey(key)||(!["pluffyminis-sandbox-v3","pluffyminis-sandbox-v4"].includes(m.app)&&key!=="ps")||(m.app!=="pluffyminis-sandbox-v4"&&key==="ps"&&m.plan==="episode"&&ep<9)||!uidOK(m?.uid)||s?.client_reference_id!==m.uid||!plan||plan.ep!==ep||s.amount_total!==plan.price||(expectedUid&&m.uid!==expectedUid))return null;
  const customer=m.app==="pluffyminis-sandbox-v1"?null:s.customer;
  if(m.app!=="pluffyminis-sandbox-v1"&&!cidOK(customer))return null;
  return {id:s.id,uid:m.uid,plan:plan.plan,ep:plan.ep,amount:plan.price,customer,seriesKey:key};
@@ -104,16 +105,21 @@ export async function stripeWebhook(req,env){
   return json({received:true});
  }catch{return json({error:"Retry delivery"},503);}
 }
+function releaseAt(metadata,ep){
+ const date=metadata[String(ep)]?.release;
+ if(typeof date==="string")return date?Date.parse(date+"T08:00:00+08:00"):0;
+ return ep<4?0:ep===4?Date.parse("2026-11-09T08:00:00+08:00"):Date.parse("2026-11-23T08:00:00+08:00")+(ep-5)*7*864e5;
+}
+const episodeObject=ep=>PREFIX+"ps-ep"+String(ep).padStart(2,"0")+".mp4";
 export async function paidAvailability(req,env){
  if(req.method!=="GET")return json({error:"Method not allowed"},405);
  try{
-  const [listing,metadata,catalog]=await Promise.all([env.PAID_VIDEOS.list({prefix:PREFIX,limit:1000}),cmsList(env),purchaseCatalog(env)]);
-  const episodes={};for(const item of listing.objects){const m=item.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(!m||!validPaidEp(+m[1]))continue;const ep=+m[1];const date=metadata[String(ep)]?.release;
-   // Public schedule defaults to weekly Mondays after EP05 on 23 November.
-   const when=typeof date==="string"?(date?Date.parse(date+"T08:00:00+08:00"):0):Date.parse("2026-11-23T08:00:00+08:00")+(ep-5)*7*864e5;
+  const [listing,publicListing,metadata,catalog]=await Promise.all([env.PAID_VIDEOS.list({prefix:PREFIX,limit:1000}),env.VIDEOS.list({prefix:PREFIX,limit:1000}),cmsList(env),purchaseCatalog(env)]);
+  const publicEpisodes={};for(const item of publicListing.objects){const m=item.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(m&&validPaidEp(+m[1]))publicEpisodes[+m[1]]=true;}
+  const episodes={};for(const item of listing.objects){const m=item.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(!m||!validPaidEp(+m[1]))continue;const ep=+m[1];const when=releaseAt(metadata,ep);
    episodes[ep]={uploaded:true,released:Number.isFinite(when)&&when<=Date.now()};
   }
-  return json({episodes,catalog,testMode:true,checkoutReady:ready(env)});
+  return json({episodes,publicEpisodes,catalog,testMode:true,checkoutReady:ready(env)});
  }catch{return json({error:"Availability unavailable",testMode:true,checkoutReady:false},503);}
 }
 export async function paymentsAPI(req,env){
@@ -152,7 +158,7 @@ export async function paymentsAPI(req,env){
   if(b.action==="checkout"){
    const key=b.seriesKey??"ps",catalog=await purchaseCatalog(env),cfg=seriesKey(key)&&Object.hasOwn(catalog,key)?catalog[key]:null;
    if(!cfg?.enabled)return json({error:"This series is not available for sandbox purchases yet."},409);
-   const plan=purchasePlan(b.plan,b.ep,key,cfg.title);if(!plan||plan.plan==="episode"&&(plan.ep<=cfg.free||plan.ep>cfg.count))return json({error:"Invalid premium episode"},400);
+   const plan=purchasePlan(b.plan,b.ep,key,cfg.title);if(!plan||plan.plan==="episode"&&!isPremium(cfg,plan.ep))return json({error:"Invalid premium episode"},400);
    const old=(await purchase(env,uid,{action:"status"})).purchases?.[key];if(old?.series||plan.plan==="episode"&&old?.episodes.includes(plan.ep))return json({error:"Already unlocked in sandbox"},409);
    const customer=await stripeCustomer(env,uid,email);
    const reserve=await purchase(env,uid,{action:"reserve",seriesKey:key,plan:plan.plan,ep:plan.ep,customer});
@@ -172,8 +178,8 @@ export async function paymentsAPI(req,env){
     await purchase(env,uid,{action:"expire",seriesKey:key,plan:plan.plan,ep:plan.ep,id:s.id});
     return json({error:"Checkout expired. Please try again."},409);
    }
-   const returnURL=SITE+"pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+(plan.ep||cfg.free+1);
-   const form=new URLSearchParams({mode:"payment",customer,success_url:returnURL+"&session_id={CHECKOUT_SESSION_ID}",cancel_url:returnURL,"line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(plan.price),"line_items[0][price_data][product_data][name]":plan.title+" (TEST)","line_items[0][quantity]":"1","payment_method_types[0]":"card",client_reference_id:uid,"metadata[app]":"pluffyminis-sandbox-v3","metadata[uid]":uid,"metadata[series]":key,"metadata[plan]":plan.plan,"metadata[ep]":String(plan.ep)});
+   const returnURL=SITE+"pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+(plan.ep||cfg.premiumEpisodes?.[0]||cfg.free+1);
+   const form=new URLSearchParams({mode:"payment",customer,success_url:returnURL+"&session_id={CHECKOUT_SESSION_ID}",cancel_url:returnURL,"line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(plan.price),"line_items[0][price_data][product_data][name]":plan.title+" (TEST)","line_items[0][quantity]":"1","payment_method_types[0]":"card",client_reference_id:uid,"metadata[app]":"pluffyminis-sandbox-v4","metadata[uid]":uid,"metadata[series]":key,"metadata[plan]":plan.plan,"metadata[ep]":String(plan.ep)});
    const s=await stripe(env,"checkout/sessions",form,"pluffy-test-"+reserve.order);
    if(!sidOK(s.id)||s.livemode!==false||s.customer!==customer||typeof s.url!=="string"||!s.url.startsWith("https://checkout.stripe.com/"))throw Error("Invalid Stripe response");
    await purchase(env,uid,{action:"record",seriesKey:key,plan:plan.plan,ep:plan.ep,order:reserve.order,id:s.id});return json({url:s.url});
@@ -191,7 +197,22 @@ export async function testVideo(req,env){
  const key=await crypto.subtle.importKey("raw",encoder.encode(env.STRIPE_SECRET_KEY),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
  if(!await crypto.subtle.verify("HMAC",key,unhex(sig),encoder.encode("pluffy-test-preview-v1:"+exp+"."+nonce)))return new Response(null,{status:403});
  // The sandbox can ONLY play a dedicated non-premium sample, never episode objects.
- const object=await env.PAID_VIDEOS.head("test/preview.mp4");if(!object)return new Response(null,{status:404});
+ return streamObject(req,env.PAID_VIDEOS,"test/preview.mp4");
+}
+// Free episodes may remain in private storage. The Worker checks current access and release
+// on each request before streaming; a test purchase can never authorize a premium video.
+export async function freeVideo(req,env){
+ if(!["GET","HEAD"].includes(req.method))return new Response(null,{status:405});
+ const ep=Number(new URL(req.url).searchParams.get("ep"));
+ if(!validPaidEp(ep))return new Response(null,{status:404});
+ try{
+  const [catalog,metadata]=await Promise.all([purchaseCatalog(env),cmsList(env)]);
+  if(!catalog.ps||ep>catalog.ps.count||isPremium(catalog.ps,ep)||!(releaseAt(metadata,ep)<=Date.now()))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
+  return await streamObject(req,env.PAID_VIDEOS,episodeObject(ep));
+ }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});}
+}
+async function streamObject(req,bucket,name){
+ const object=await bucket.head(name);if(!object)return new Response(null,{status:404});
  const headers=new Headers({"Content-Type":"video/mp4","Accept-Ranges":"bytes","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Access-Control-Allow-Origin":ORIGIN});
  if(req.method==="HEAD"){headers.set("Content-Length",String(object.size));return new Response(null,{headers});}
  const range=req.headers.get("Range");let offset=0,length=object.size;
@@ -204,6 +225,7 @@ export async function testVideo(req,env){
   headers.set("Content-Range","bytes "+offset+"-"+(offset+length-1)+"/"+object.size);
  }
  headers.set("Content-Length",String(length));
- const data=await env.PAID_VIDEOS.get("test/preview.mp4",range?{range:{offset,length}}:undefined);
+ const data=await bucket.get(name,range?{range:{offset,length}}:undefined);
  if(!data)return new Response(null,{status:404});return new Response(data.body,{status:range?206:200,headers});
 }
+

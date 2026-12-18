@@ -137,7 +137,7 @@ export class PluffyViewerData extends DurableObject {
    }
    if(!this.sql.exec("PRAGMA table_info(sandbox_orders)").toArray().some(c=>c.name==="series_key"))this.sql.exec("ALTER TABLE sandbox_orders ADD COLUMN series_key TEXT NOT NULL DEFAULT 'ps'");
    const key=b.seriesKey??"ps",validKey=key==="ps"||key==="i-dont-want-to-live-yet"||typeof key==="string"&&/^s-[a-f0-9]{32}$/.test(key);
-   const localItem=b.plan==="series"&&b.ep===0?"series":b.plan==="episode"&&Number.isInteger(b.ep)&&b.ep>=(key==="ps"?9:1)&&b.ep<=(key==="ps"?40:999)?"ep:"+b.ep:null;
+   const localItem=b.plan==="series"&&b.ep===0?"series":b.plan==="episode"&&Number.isInteger(b.ep)&&b.ep>=1&&b.ep<=(key==="ps"?40:999)?"ep:"+b.ep:null;
    const item=validKey&&localItem?(key==="ps"?localItem:key+":"+localItem):null;
    const get=()=>item?this.sql.exec("SELECT * FROM sandbox_orders WHERE item=?",item).toArray()[0]:null;
    const pending=()=>this.sql.exec("SELECT * FROM sandbox_orders WHERE paid=0 ORDER BY rowid").toArray();
@@ -184,3 +184,4 @@ export class PluffyViewerData extends DurableObject {
   return Response.json({error:"Not found"},{status:404});
  }
 }
+

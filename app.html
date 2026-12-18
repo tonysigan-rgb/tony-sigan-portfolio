@@ -110,7 +110,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261218-support-icon"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-paid-v1"></script>
+    <script src="pluffy-data.js?v=20261218-access-v1"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -148,8 +148,9 @@
       const has = (e) => !!e.uploaded;   // its video is in the Cloudflare folder
       const status = eps.map((e, i) => ({ n: i + 1, out: has(e) && rel(e) <= now, early: has(e) && rel(e) > now }));
       const outCount = status.filter((s) => s.out).length;
-      const early = status.find((s) => s.n<=8&&s.early);
-      const label = (s) => (!s.player ? "UPCOMING" : outCount > 1 ? `EP01–${pad(outCount)} OUT NOW` : "EP01 OUT NOW");
+      const isPaid=n=>window.PLUFFY.isPremium("ps",n);
+      const early = status.find((s) => !isPaid(s.n)&&s.early);
+      const label = (s) => (!s.player ? "UPCOMING" : outCount > 1 ? `${outCount} EPISODES OUT NOW` : outCount===1?"1 EPISODE OUT NOW":"COMING SOON");
 
       // Continue watching (saved on this device)
       const rp = window.PLUFFY.resumePoint();
@@ -157,7 +158,7 @@
         const pr = window.PLUFFY.progressOf(e.n);
         const img = e.out || e.early ? `<img src="${window.PLUFFY.thumbUrl(e.n)}" alt="" loading="lazy" onerror="this.remove()" />` : "";
         const w = pr && pr.dur && (e.out || e.early) ? `<span class="w" style="width:${pr.done ? 100 : Math.min(100, (pr.t / pr.dur) * 100)}%"></span>` : "";
-        return `${img}<b>${e.n}</b>${e.n>=9?`<small>🔒 $0.99</small>`:e.out ? "" : `<small>${e.early ? "EARLY" : "SOON"}</small>`}${w}`;
+        return `${img}<b>${e.n}</b>${isPaid(e.n)?`<small>🔒 $0.99</small>`:e.out ? "" : `<small>${e.early ? "EARLY" : "SOON"}</small>`}${w}`;
       };
 
       const WL=window.PLUFFY_WATCHLIST;
@@ -194,12 +195,12 @@
             ${s.trailer ? `<a class="btn ghost" href="${s.trailer}&app=1">Watch teaser</a>` : ""}
             <div>${saveButton(s)}</div><div style="margin-top:.7rem"><a class="pluffy-explore-link" href="pluffy-explore.html#characters">Meet the characters</a> · <a class="pluffy-explore-link" href="pluffy-albums.html?series=${encodeURIComponent(s.key)}">Albums</a></div>
           </div>`;
-        if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p><a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">Purchase options →</a></div>${FOOTER}</div>`;
+        if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p>${window.PLUFFY.catalog[s.key]?.enabled?`<a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">Purchase options →</a>`:""}</div>${FOOTER}</div>`;
         return top + `
           ${early ? `<a class="early" href="${s.player}?ep=${early.n}&app=1">EP${pad(early.n)} UNLOCKS IN <span class="cd" data-at="${rel(eps[early.n - 1])}">${window.PLUFFY.countdown(rel(eps[early.n - 1]))}</span> · SUBSCRIBERS WATCH IT NOW →</a>` : ""}
-          <div style="margin:1rem 0"><a class="btn ghost" href="pluffy-unlock.html?series=ps&ep=9">🔒 Full series pass · US$6.99</a><p class="small" style="margin:.5rem 0">EP01–08 free · EP09–40 premium · Stripe test mode</p></div><div class="eps-head"><h3>Episodes</h3><span class="small">${pad(outCount)} / ${pad(total)} RELEASED</span></div>
+          ${!window.PLUFFY.accessReady?`<p class="small">Episode availability is temporarily unavailable. Refresh to retry.</p>`:window.PLUFFY.catalog[s.key]?.enabled?`<div style="margin:1rem 0"><a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">🔒 Full series pass · US$6.99</a><p class="small" style="margin:.5rem 0">${eps.filter(e=>!e.paid).length} free · ${eps.filter(e=>e.paid).length} premium · Stripe test mode</p></div>`:""}<div class="eps-head"><h3>Episodes</h3><span class="small">${pad(outCount)} / ${pad(total)} RELEASED</span></div>
           <div class="eps">
-            ${status.map((e) => `<a class="ep ${e.n>=9?"paid-tile":e.out ? "out" : e.early ? "is-early" : "locked"}" href="${e.n>=9?"pluffy-unlock.html":s.player}?ep=${e.n}&app=1">${tile(e)}</a>`).join("")}
+            ${status.map((e) => `<a class="ep ${isPaid(e.n)?"paid-tile":e.out ? "out" : e.early ? "is-early" : "locked"}" href="${isPaid(e.n)?"pluffy-unlock.html?series="+encodeURIComponent(s.key)+"&":s.player+"?"}ep=${e.n}&app=1">${tile(e)}</a>`).join("")}
           </div>
           ${FOOTER}
         </div>`;
@@ -238,4 +239,5 @@
     </script>
   </body>
 </html>
+
 

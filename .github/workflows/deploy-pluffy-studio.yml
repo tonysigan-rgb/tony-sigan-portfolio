@@ -11,6 +11,7 @@ on:
       - 'cloudflare/viewer-features.js'
       - 'cloudflare/payments.js'
       - 'cloudflare/wrangler.studio.json'
+      - 'tests/episode-access.test.mjs'
 
 permissions:
   contents: read
@@ -28,6 +29,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
+      - name: Verify episode access and sandbox grants
+        run: node --test tests/episode-access.test.mjs
       - name: Validate credentials and deploy private Worker
         shell: bash
         env:
@@ -55,3 +58,4 @@ jobs:
           unset ADMIN_USER ADMIN_PASSWORD
           npx --yes wrangler@4 deploy --config cloudflare/wrangler.studio.json --secrets-file "$secret_file"
           printf '### Pluffy Studio deployment complete\nOpen your Worker URL in the deployment log or in Cloudflare Workers & Pages. Test the login before using the dashboard.\n' >> "$GITHUB_STEP_SUMMARY"
+
