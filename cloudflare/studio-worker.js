@@ -10,7 +10,7 @@ const TREE = "https://api.github.com/repos/tonysigan-rgb/tony-sigan-portfolio/gi
 const PREFIX = "P.S. I Think, I Like You/";
 const enc = new TextEncoder();
 const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const headers = {"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"same-origin","X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://tonysigan-rgb.github.io; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
+const headers = {"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"same-origin","X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://tonysigan-rgb.github.io; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
 const reply = (body,status=200,extra={}) => new Response(body,{status,headers:{...headers,...extra}});
 async function digest(s) { return new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s))); }
 async function same(a,b) { const [x,y]=await Promise.all([digest(a),digest(b)]); let d=0; for(let i=0;i<x.length;i++)d|=x[i]^y[i]; return d===0; }
@@ -22,8 +22,9 @@ async function signature(payload,env){
   const key=await crypto.subtle.importKey("raw",enc.encode(env.ADMIN_PASSWORD),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   return hex(await crypto.subtle.sign("HMAC",key,enc.encode("pluffy-studio:v2:"+env.ADMIN_USER+":"+payload)));
 }
+const readSession=req=>(req.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="))?.slice(COOKIE.length+1)||"";
 async function auth(req,env){
-  const value=(req.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="))?.slice(COOKIE.length+1)||"";
+  const value=readSession(req);
   if(!/^\d{10,12}\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(value))return false;
   const [exp,nonce,sig]=value.split(".");
   const now=Math.floor(Date.now()/1000);
@@ -40,6 +41,9 @@ const csrfToken=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const csrfCookie=token=>CSRF_COOKIE+"="+token+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800";
 const csrfField=token=>'<input type="hidden" name="csrf" value="'+token+'">';
 const readCsrf=req=>(req.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(CSRF_COOKIE+"="))?.slice(CSRF_COOKIE.length+1)||"";
+// Bind authenticated form tokens to the signed session, not individual page loads.
+const studioCsrf=(req,env)=>signature("csrf:"+readSession(req),env);
+const validStudioCsrf=async(req,env,submitted)=>typeof submitted==="string"&&/^[a-f0-9]{64}$/.test(submitted)&&await same(submitted,await studioCsrf(req,env));
 function login(message="",status=200,extra={}){
   const token=csrfToken();
   return html('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Pluffy Studio — Sign in</title><style>*{box-sizing:border-box}body{margin:0;background:#0c0b10;color:#f4eff8;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}main{width:min(100%,420px);background:#17141f;border:1px solid #30263e;border-radius:22px;padding:28px}small{color:#d8b4fe;letter-spacing:.12em}h1{font-size:34px;margin:14px 0 4px}p{color:#b3a9c1;line-height:1.5}label{display:block;margin:20px 0 8px}input,button{width:100%;border-radius:10px;padding:14px;font:inherit}input{color:#fff;background:#0c0b10;border:1px solid #554565}button{background:#b896ef;color:#170d22;border:0;margin-top:24px;font-weight:700}input:focus,button:focus-visible{outline:2px solid #d8b4fe;outline-offset:2px}.error{color:#ffb4b4;background:#39232c;padding:12px;border-radius:10px}</style></head><body><main><small>PLUFFY MINIS / CREATOR ONLY</small><h1>Pluffy Studio</h1><p>Sign in to manage your series.</p>'+(message?'<p role="alert" class="error">'+esc(message)+'</p>':'')+'<form method="post" action="/login">'+csrfField(token)+'<label for="user">Username</label><input id="user" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="254"><label for="pass">Password</label><input id="pass" name="password" type="password" autocomplete="current-password" required maxlength="1024"><button type="submit">Sign in</button></form></main></body></html>',status,{...extra,"Set-Cookie":csrfCookie(token)});
@@ -114,22 +118,27 @@ export default {async fetch(req,env){
   if(u.pathname==="/studio-profile.js"&&req.method==="GET")return reply(profileScript,200,{"Content-Type":"application/javascript; charset=utf-8"});
   if(u.pathname==="/cms-form.js"&&req.method==="GET")return reply(cmsFormScript,200,{"Content-Type":"application/javascript; charset=utf-8"});
   if(!env.ADMIN_USER||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16||!env.LOGIN_LIMITER||!env.VIDEOS)return reply("Studio not configured. Check the deployment secrets and bindings.",503);
+  if(u.pathname==="/csrf"&&req.method==="GET"){
+    if(!await auth(req,env))return reply("Sign in again.",401);
+    if(req.headers.get("Sec-Fetch-Site")==="cross-site")return reply("Invalid request origin",403);
+    return reply(JSON.stringify({csrf:await studioCsrf(req,env)}),200,{"Content-Type":"application/json; charset=utf-8"});
+  }
   if(u.pathname.startsWith("/media/")&&req.method==="GET"){if(!await auth(req,env))return reply("Unauthorized",401);return seriesMedia(env,u.pathname.slice("/media/".length),false);}
   if(req.method==="POST"&&u.pathname==="/cms/profile"){
     if(!await auth(req,env))return login("Sign in again.",401);
     const origin=req.headers.get("Origin");if((origin&&origin!=="null"&&origin!==u.origin)||req.headers.get("Sec-Fetch-Site")==="cross-site")return reply("Invalid request origin",403);
     const type=req.headers.get("Content-Type")||"";if(!type.startsWith("multipart/form-data")||Number(req.headers.get("Content-Length")||0)>20000000)return reply("Invalid or oversized series form",400);
     let form;try{const bytes=await req.arrayBuffer();if(bytes.byteLength>20000000)return reply("Upload too large",413);form=await new Response(bytes,{headers:{"Content-Type":type}}).formData();}catch{return reply("Invalid form data",400);}
-    const submitted=form.get("csrf")||"",stored=readCsrf(req);if(typeof submitted!=="string"||!/^[a-f0-9]{64}$/.test(submitted)||!await same(submitted,stored))return reply("Form expired. Reopen Studio.",403);
-    try{const {series,created}=await saveProfile(form,env);return reply(null,303,{"Location":"/?series="+encodeURIComponent(series)+"&"+(created?"created=1":"seriesSaved=1")+"#series-settings"});}
+    if(!await validStudioCsrf(req,env,form.get("csrf")))return reply("Your session has changed. Refresh Studio and try again.",403);
+    try{const {series,created}=await saveProfile(form,env);const location="/?series="+encodeURIComponent(series)+"&"+(created?"created=1":"seriesSaved=1")+"#series-settings";if(req.headers.get("Accept")==="application/json")return reply(JSON.stringify({location}),200,{"Content-Type":"application/json; charset=utf-8"});return reply(null,303,{"Location":location});}
     catch(e){const k=form.get("series");return html('<!doctype html><title>Studio error</title><h1>Unable to save series</h1><p>'+esc(e.message)+'</p><a href="/'+(seriesKey(k)?"?series="+encodeURIComponent(k):"?new=1")+'#series-settings">Return to series editor</a>',400);}
   }
   if(req.method==="POST"&&["/cms/save","/cms/teaser","/cms/series","/cms/profile/publish"].includes(u.pathname)){
     if(!await auth(req,env))return login("Sign in again.",401);
     const origin=req.headers.get("Origin");if((origin&&origin!=="null"&&origin!==u.origin)||req.headers.get("Sec-Fetch-Site")==="cross-site")return reply("Invalid request origin",403);
     if(!(req.headers.get("Content-Type")||"").startsWith("application/x-www-form-urlencoded")||Number(req.headers.get("Content-Length")||0)>100000)return reply("Invalid form",400);
-    const body=await req.text();if(body.length>100000)return reply("Form too large",413);const form=new URLSearchParams(body);const submitted=form.get("csrf")||"",stored=readCsrf(req);
-    if(!/^[a-f0-9]{64}$/.test(submitted)||!await same(submitted,stored))return reply("Form expired. Reopen Studio.",403);
+    const body=await req.text();if(body.length>100000)return reply("Form too large",413);const form=new URLSearchParams(body);
+    if(!await validStudioCsrf(req,env,form.get("csrf")))return reply("Your session has changed. Refresh Studio and try again.",403);
     try{
       if(u.pathname==="/cms/profile/publish"){const series=await publishProfile(form,env);return reply(null,303,{"Location":"/?series="+encodeURIComponent(series)+"&profilePublished=1#series-settings"});}
       if(u.pathname==="/cms/teaser"){const series=await saveTeaser(form,env);return reply(null,303,{"Location":"/?series="+encodeURIComponent(series)+"&teaserSaved=1#teasers"});}
@@ -148,8 +157,11 @@ export default {async fetch(req,env){
     if(body.length>8192)return login("Sign-in request too large.",400);
     const form=new URLSearchParams(body);
     const submitted=form.get("csrf")||"", stored=readCsrf(req);
+    if(u.pathname==="/logout"){
+      if(!await auth(req,env)||!await validStudioCsrf(req,env,submitted))return login("Your session has changed. Sign in again if needed.",403);
+      return reply(null,303,{"Location":"/","Set-Cookie":cookie("",0)});
+    }
     if(!/^[a-f0-9]{64}$/.test(submitted)||!/^[a-f0-9]{64}$/.test(stored)||!await same(submitted,stored))return login("Your sign-in form expired or cookies were blocked. Please try again with cookies enabled.",403);
-    if(u.pathname==="/logout")return reply(null,303,{"Location":"/","Set-Cookie":cookie("",0)});
     const result=await env.LOGIN_LIMITER.limit({key:req.headers.get("CF-Connecting-IP")||"unknown"});
     if(!result.success)return login("Too many login attempts. Try again in one minute.",429,{"Retry-After":"60"});
     const username=form.get("username")||"",password=form.get("password")||"";
@@ -167,6 +179,6 @@ export default {async fetch(req,env){
     series?studioEpisodes(env,series):null,!series&&!creating?reactionSummary(env):null,series?teaserList(env,true):null
   ]);
   const val=r=>r.status==="fulfilled"?r.value:null;
-  const token=csrfToken();
-  return html(page({v:val(v),a:val(a),analytics:val(m),days,overrides:val(c),selected:u.searchParams.get("edit"),message:u.searchParams.get("saved")==="1"?"Episode changes saved.":"",reactions:val(rx),teasers:val(t),teaserMessage:u.searchParams.get("teaserSaved")==="1"?(settings?.[series]?.published?"Teaser saved. Visitors will see it on their next page load.":"Teaser saved privately in Studio."):"",settings,series,creating,seriesMessage:u.searchParams.get("profilePublished")==="1"?"Series profile published.":u.searchParams.get("created")==="1"?"Series created as a private draft.":u.searchParams.get("seriesSaved")==="1"?"Series changes saved.":""}),200,{"Set-Cookie":csrfCookie(token)});
+  const token=await studioCsrf(req,env);
+  return html(page({token,v:val(v),a:val(a),analytics:val(m),days,overrides:val(c),selected:u.searchParams.get("edit"),message:u.searchParams.get("saved")==="1"?"Episode changes saved.":"",reactions:val(rx),teasers:val(t),teaserMessage:u.searchParams.get("teaserSaved")==="1"?(settings?.[series]?.published?"Teaser saved. Visitors will see it on their next page load.":"Teaser saved privately in Studio."):"",settings,series,creating,seriesMessage:u.searchParams.get("profilePublished")==="1"?"Series profile published.":u.searchParams.get("created")==="1"?"Series created as a private draft.":u.searchParams.get("seriesSaved")==="1"?"Series changes saved.":""}),200);
 }};

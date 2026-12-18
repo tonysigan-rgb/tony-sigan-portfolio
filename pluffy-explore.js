@@ -7,16 +7,29 @@ const format=at=>new Date(at).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpu
 function renderAlerts(){const s=F.read(F.notificationKey,{seen:[],unread:[],enabled:false}),root=$("notificationList");root.replaceChildren();$("enableAlerts").textContent=s.enabled?"Disable browser alerts":"Enable browser alerts";$("markRead").disabled=!s.unread.length;$("alertStatus").textContent=s.unread.length?s.unread.length+" unread release(s)":"No unread releases.";for(const n of F.releases().slice().reverse().slice(0,8)){const r=el("div",undefined,"row"),b=el("div"),a=el("a","Watch","action");b.append(el("h3","P.S. I Think, I Like You · "+epName(n)),el("p",s.unread.includes(n)?"New · Now streaming":"Now streaming"));a.href="drama.html?ep="+n;r.append(b,a);root.append(r)}}
 $("enableAlerts").addEventListener("click",async()=>{const s=F.read(F.notificationKey,{seen:F.releases(),unread:[],enabled:false});if(s.enabled){F.write(F.notificationKey,{...s,enabled:false});renderAlerts();return}if(typeof Notification==="undefined"){$("alertStatus").textContent="Browser alerts are not supported here. The inbox still works.";return}try{if(await Notification.requestPermission()!=="granted"){$("alertStatus").textContent="Permission not granted. Your inbox still works.";return}if(!F.write(F.notificationKey,{...s,enabled:true}))throw Error("Browser storage unavailable");renderAlerts()}catch(e){$("alertStatus").textContent=e.message}});
 $("markRead").addEventListener("click",()=>{const s=F.read(F.notificationKey,null);if(s&&F.write(F.notificationKey,{...s,unread:[]}))renderAlerts()});function renderCharacters(){
- const root=$("characters"),profiles=P.seriesProfiles||{},keys=["ps","i-dont-want-to-live-yet"],rows=Array.from(root.querySelectorAll(":scope > .row")),cards=Array.from(root.querySelectorAll(":scope > .cards"));
- function draw(key,profile,row,grid){
-   if(!row){row=el("div",undefined,"row");row.style.marginTop="1.1rem";grid=el("div",undefined,"cards");root.append(row,grid);}
-   row.replaceChildren();const photo=el("img");photo.src=profile.poster||"drama-icon.png";photo.alt="";const info=el("div");info.append(el("h3",profile.title));row.append(photo,info);grid.replaceChildren();
-   for(const ch of profile.characters){const person=el("article",undefined,"person");if(ch.photo){const img=el("img");img.src=ch.photo;img.alt="";img.loading="lazy";Object.assign(img.style,{width:"100%",aspectRatio:"3/4",objectFit:"cover",borderRadius:".65rem",marginBottom:".5rem"});person.append(img);}person.append(el("h3",ch.name),el("p",ch.bio));grid.append(person);}
+ const root=$("characters"),profiles=P.seriesProfiles||{};
+ for(const [key,profile] of Object.entries(profiles)){
+   let row=Array.from(root.querySelectorAll("[data-character-heading]")).find(node=>node.dataset.characterHeading===key);
+   let grid=Array.from(root.querySelectorAll("[data-character-cards]")).find(node=>node.dataset.characterCards===key);
+   if(!row||!grid){row=el("div",undefined,"row");row.dataset.characterHeading=key;row.style.marginTop="1.1rem";grid=el("div",undefined,"cards");grid.dataset.characterCards=key;root.append(row,grid);}
+   row.replaceChildren();const poster=el("img");poster.src=profile.poster||"drama-icon.png";poster.alt="";const info=el("div");info.append(el("h3",profile.title));row.append(poster,info);grid.replaceChildren();
+   for(const ch of profile.characters){
+     const person=el("article",undefined,"person");
+     if(ch.photo){const img=el("img",undefined,"character-portrait");img.alt=ch.name;img.loading="lazy";img.decoding="async";img.addEventListener("error",()=>img.remove(),{once:true});img.src=ch.photo;person.append(img);}
+     person.append(el("h3",ch.name),el("p",ch.bio));grid.append(person);
+   }
    if(!profile.characters.length)grid.append(el("p","Characters will be announced.","muted"));
  }
- for(const [key,profile] of Object.entries(profiles)){const i=keys.indexOf(key);draw(key,profile,i>=0?rows[i]:null,i>=0?cards[i]:null);}
 }
-P.whenReady(()=>{F.scan();renderAlerts();renderCharacters()});
+let charactersReady=false,characterRefresh=null;
+function refreshCharacters(){
+ if(!charactersReady||document.hidden||location.hash!=="#characters"||characterRefresh)return;
+ characterRefresh=P.loadCMS().then(renderCharacters).finally(()=>{characterRefresh=null;});
+}
+document.addEventListener("visibilitychange",refreshCharacters);
+window.addEventListener("pageshow",e=>{if(e.persisted)refreshCharacters();});
+window.addEventListener("hashchange",refreshCharacters);
+P.whenReady(()=>{F.scan();renderAlerts();renderCharacters();charactersReady=true;});
 let token=null,busy=false;const status=t=>$("accountStatus").textContent=t;function signedIn(on){$("accountActions").hidden=!on;$("googleSignIn").hidden=on}
 async function task(action,snapshot){if(busy)return;busy=true;for(const b of $("accountActions").querySelectorAll("button"))b.disabled=true;try{return await F.request("viewer-sync",{action,snapshot},token)}catch(e){status(e.message);return null}finally{busy=false;for(const b of $("accountActions").querySelectorAll("button"))b.disabled=false}}
 function local(){return {watch:F.read("pluffy-watchlist-v1",[]),progress:F.read("pluffy-progress-v1",{eps:{}})}}
