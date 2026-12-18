@@ -15,7 +15,7 @@ const availableForPurchase=d=>!!d?.enabled&&(!live()||d.liveSupported===true);
 const sellable=d=>live()?(d?.sellableEpisodes||[]):premiums(d);
 const passAvailable=d=>!!d?.enabled&&(!live()||d.passAvailable===true);
 function modeCopy(){
- $("modeNotice").textContent=live()?"Stripe secure checkout · Real one-time payments. Pay only for released premium episodes. Previous test purchases are not real purchases.":"Stripe sandbox · Test checkout only. No real money is charged; test unlocks do not grant access to actual premium episodes.";
+ $("modeNotice").textContent=live()?"Stripe secure checkout · Real one-time payments. Pay only for released premium episodes.":"Stripe sandbox · Test checkout only. No real money is charged; test unlocks do not grant access to actual premium episodes.";
  $("oneTimeNotice").textContent=live()?"Pay once. Your purchase stays on your verified account. No subscription or recurring payments.":"Test a one-time purchase. Your test unlock stays on your account. No subscriptions or recurring payments.";
 }
 function changeSeries(k,n,writeURL=true){
