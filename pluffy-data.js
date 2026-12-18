@@ -230,12 +230,14 @@ window.PLUFFY.soundtrack = {
     try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), n, list })); localStorage.setItem(LAST, JSON.stringify(list)); } catch (_) {}
     return list;
   }
+  P.teasers = {ps:"3OxIWTSi5Rs","i-dont-want-to-live-yet":""};
   async function loadCMS(){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2500);
     try{
       const response=await fetch("https://pluffy-studio.tonysigan.workers.dev/api/cms",{cache:"no-store",signal:controller.signal,credentials:"omit"});
       if(!response.ok)return;
       const data=await response.json();
+      for(const key of Object.keys(P.teasers)){const id=data.teasers?.[key];if(typeof id==="string"&&(/^[A-Za-z0-9_-]{11}$/.test(id)||(key!=="ps"&&id==="")))P.teasers[key]=id;}
       for(const [key,value] of Object.entries(data.episodes||{})){
         const n=Number(key),ep=P.episodes[n-1];if(!Number.isInteger(n)||!ep||!value)continue;
         if(typeof value.name==="string")ep.name=value.name;
@@ -245,6 +247,7 @@ window.PLUFFY.soundtrack = {
       }
     }catch(_){}finally{clearTimeout(timer);}
   }
+  P.loadCMS = loadCMS;
   let done = null;
   P.whenReady = (fn) => {
     if (!done) {

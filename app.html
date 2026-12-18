@@ -108,7 +108,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=3"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-features"></script>
+    <script src="pluffy-data.js?v=20261218-teasers"></script>
     <script src="pluffy-features.js?v=1"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -136,6 +136,7 @@
         },
       ];
 
+      for(const s of SERIES){if(s.upcoming&&window.PLUFFY.teasers?.[s.key])s.teaser="teaser.html?series="+s.key;}
       const pad = (n) => String(n).padStart(2, "0");
       const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const rel = (e) => window.PLUFFY.releaseAt(e);
@@ -184,7 +185,7 @@
             <h2${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h2>
             <div class="tags">${esc(s.tags.join(" · "))}${s.player ? ` · ${total} EPISODES` : ""}</div>
             <p class="blurb">${esc(s.blurb)}</p>
-            ${s.teaser ? `<a class="btn" href="${s.teaser}?app=1">▶ Watch teaser</a>`
+            ${s.teaser ? `<a class="btn" href="${s.teaser}&app=1">▶ Watch teaser</a>`
               : !s.player ? `<p class="small">Release date to be announced.</p>` : rp ? `<a class="btn" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`
               : `<a class="btn" href="${s.player}?ep=1&app=1">▶ Start watching · EP01</a>`}
             ${s.trailer ? `<a class="btn ghost" href="${s.trailer}&app=1">Watch teaser</a>` : ""}

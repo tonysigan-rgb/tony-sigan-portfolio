@@ -87,17 +87,19 @@
     </div>
     <script src="pluffy-analytics.js?v=2"></script>
 
-    <script src="pluffy-data.js?v=20261217-serieshistory"></script>
+    <script src="pluffy-data.js?v=20261218-teasers"></script>
     <script>
-      /* Teaser player for P.S. I Think, I Like You */
+      /* Per-series teaser player using the live Studio CMS */
       const TEASERS = {
         ps: { id: "3OxIWTSi5Rs", title: "P.S. I Think, I Like You", poster: "assets/projects/ps-i-like-you-poster.jpg",
           kicker: "● NOW STREAMING · PLUFFY MINIS ORIGINAL", blurb: "Some feelings don't arrive all at once — they sneak in, one small moment at a time.",
           endKicker: "P.S. I THINK, I LIKE YOU · NOW STREAMING", endTitle: "Ready for the full story?", back: "drama.html", appBack: "app.html#/series/ps", watch: true },
+        "i-dont-want-to-live-yet": {id:"",title:"I Don\u0027t Want to Live (Yet)",poster:"assets/projects/i-dont-want-to-live-yet-poster.webp",kicker:"◷ COMING SOON · PLUFFY MINIS ORIGINAL",blurb:"A new original set in the pluffyminis universe.",endKicker:"COMING SOON · PLUFFY MINIS ORIGINAL",endTitle:"See you soon.",back:"pluffyminis.html",appBack:"app.html#/series/i-dont-want-to-live-yet",watch:false},
       };
-      const key = (location.search.match(/[?&]series=([\w-]+)/) || [])[1];
-      const T = TEASERS.ps;
-      const TEASER = T.id;
+      const requested = new URLSearchParams(location.search).get("series");
+      const key = Object.hasOwn(TEASERS,requested) ? requested : "ps";
+      const T = TEASERS[key];
+      let TEASER = T.id;
       const $ = (id) => document.getElementById(id);
       const P = $("P");
       const inApp = /[?&]app=1/.test(location.search);
@@ -149,6 +151,7 @@
           playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3, disablekb: 1 },
           events: {
             onReady: () => { ready = true; fit(); yt.playVideo(); },
+            onError: () => unavailable("This video cannot play here."),
             onStateChange: (e) => {
               const S = YT.PlayerState;
               if (e.data === S.PLAYING) { P.classList.add("started", "playing"); $("ic").innerHTML = PAUSE; reveal(); }
@@ -159,7 +162,20 @@
         });
       };
       setInterval(() => { if (ready && yt.getDuration) { const d = yt.getDuration(); if (d) $("fill").style.width = (yt.getCurrentTime() / d) * 100 + "%"; } }, 250);
-      const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+      function unavailable(message){
+        $("center").hidden=true;
+        let note=$("teaserNotice");
+        if(!note){note=document.createElement("p");note.id="teaserNotice";note.setAttribute("role","status");Object.assign(note.style,{position:"absolute",top:"40%",left:"12%",right:"12%",zIndex:"5",padding:"1rem",background:"rgba(0,0,0,.85)",borderRadius:"12px",textAlign:"center"});P.append(note);}
+        note.textContent=message;
+        if(TEASER){const link=document.createElement("a");link.href="https://www.youtube.com/watch?v="+TEASER;link.textContent="Watch on YouTube";link.target="_blank";link.rel="noopener noreferrer";link.style.display="block";link.style.marginTop=".7rem";note.append(link);}
+      }
+      (async()=>{
+        $("center").disabled=true;
+        try{await window.PLUFFY?.loadCMS?.();TEASER=window.PLUFFY?.teasers?.[key]??T.id;}catch(_){}
+        if(!/^[A-Za-z0-9_-]{11}$/.test(TEASER)){unavailable("Teaser coming soon.");return;}
+        $("center").disabled=false;
+        const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=()=>unavailable("The teaser could not be loaded.");document.head.appendChild(s);
+      })();
     </script>
   </body>
 </html>
