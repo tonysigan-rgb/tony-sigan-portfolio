@@ -1,3 +1,4 @@
+import { isPublicOrigin } from "./public-origin.js";
 import { DurableObject } from "cloudflare:workers";
 const ORIGIN="https://tonysigan-rgb.github.io";
 const CLIENT="537130988058-m8nk7l7ed010ioh3lbj83vr1vc40hti1.apps.googleusercontent.com";
@@ -49,7 +50,7 @@ function snapshot(x){
 }
 const stub=(env,name)=>env.VIEWER_DATA.get(env.VIEWER_DATA.idFromName(name));
 export async function viewerAPI(req,env){
- if(req.headers.get("Origin")!==ORIGIN)return new Response(null,{status:403});
+ if(!isPublicOrigin(req.headers.get("Origin")))return new Response(null,{status:403});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  if(!env.VIEWER_DATA||!env.FEATURE_LIMITER)return json({error:"Service unavailable"},503);

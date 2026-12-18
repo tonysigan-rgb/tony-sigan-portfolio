@@ -15,7 +15,7 @@
  *          POST /comments/:id/report    {me}
  *          POST /comments/:id/delete    {me}   own comment, or X-Admin-Key for any
  */
-const ORIGINS = ["https://tonysigan-rgb.github.io", "http://127.0.0.1:8767", "http://localhost:8767"];
+const ORIGINS = ["https://tonysigan-rgb.github.io", "https://pluffyminis.tonysiganlapok.com", "http://127.0.0.1:8767", "http://localhost:8767"];
 const MAX_TEXT = 300, MAX_NAME = 24, WAIT = 30, HIDE_AT = 3;
 const BAD = [
   "fuck", "fck", "fuk", "shit", "bitch", "cunt", "dick", "pussy", "asshole", "bastard", "slut", "whore", "nigger", "nigga",

@@ -1,3 +1,4 @@
+import { publicCors } from "./public-origin.js";
 import { paidAvailability, paymentsAPI, stripeWebhook, testVideo, freeVideo, liveMode, liveReady } from "./payments.js";
 import { livePaymentsAPI, stripeLiveWebhook, premiumVideo } from "./live-payments.js";
 import { PluffyViewerData, viewerAPI, reactionSummary } from "./viewer-features.js";
@@ -121,21 +122,22 @@ function page({v,a,token,analytics,days,overrides,selected,message,reactions,tea
 }
 export default {async fetch(req,env){
   const u=new URL(req.url);
-  if(u.pathname==="/api/paid-availability")return paidAvailability(req,env);
-  if(u.pathname==="/api/payments")return paymentsAPI(req,env);
-  if(u.pathname==="/api/live-payments")return livePaymentsAPI(req,env);
+  const viewer=async (handler,previewRead=false)=>publicCors(req,await handler(req,env),previewRead);
+  if(u.pathname==="/api/paid-availability")return viewer(paidAvailability,true);
+  if(u.pathname==="/api/payments")return viewer(paymentsAPI);
+  if(u.pathname==="/api/live-payments")return viewer(livePaymentsAPI);
   if(u.pathname==="/api/stripe-live-webhook")return stripeLiveWebhook(req,env);
-  if(u.pathname==="/api/premium-video")return premiumVideo(req,env);
+  if(u.pathname==="/api/premium-video")return viewer(premiumVideo);
   if(u.pathname==="/api/stripe-webhook")return stripeWebhook(req,env);
-  if(u.pathname==="/api/test-video")return testVideo(req,env);
-  if(u.pathname==="/api/free-video")return freeVideo(req,env);
-  if(["/api/reactions","/api/viewer-sync","/api/viewer-session"].includes(u.pathname))return viewerAPI(req,env);
-  if(u.pathname==="/analytics/event")return ingest(req,env);
-  if(u.pathname==="/api/cms")return publicCMS(req,env);
-  if(u.pathname==="/api/albums")return publicAlbumsAPI(req,env);
-  if(u.pathname==="/api/album-comments")return albumCommentsAPI(req,env);
+  if(u.pathname==="/api/test-video")return viewer(testVideo);
+  if(u.pathname==="/api/free-video")return viewer(freeVideo,true);
+  if(["/api/reactions","/api/viewer-sync","/api/viewer-session"].includes(u.pathname))return viewer(viewerAPI);
+  if(u.pathname==="/analytics/event")return viewer(ingest);
+  if(u.pathname==="/api/cms")return viewer(publicCMS,true);
+  if(u.pathname==="/api/albums")return viewer(publicAlbumsAPI,true);
+  if(u.pathname==="/api/album-comments")return viewer(albumCommentsAPI,true);
   if(u.pathname==="/studio-album.js"&&req.method==="GET")return reply(albumScript,200,{"Content-Type":"application/javascript; charset=utf-8"});
-  if(u.pathname.startsWith("/api/media/")&&req.method==="GET")return seriesMedia(env,u.pathname.slice("/api/media/".length),true);
+  if(u.pathname.startsWith("/api/media/")&&req.method==="GET")return publicCors(req,await seriesMedia(env,u.pathname.slice("/api/media/".length),true),true);
   if(u.pathname==="/studio-profile.js"&&req.method==="GET")return reply(profileScript,200,{"Content-Type":"application/javascript; charset=utf-8"});
   if(u.pathname==="/cms-form.js"&&req.method==="GET")return reply(cmsFormScript,200,{"Content-Type":"application/javascript; charset=utf-8"});
   if(!env.ADMIN_USER||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16||!env.LOGIN_LIMITER||!env.VIDEOS)return reply("Studio not configured. Check the deployment secrets and bindings.",503);

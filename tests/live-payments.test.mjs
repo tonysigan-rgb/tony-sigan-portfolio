@@ -26,7 +26,7 @@ async function environment(){
  await viewer.get("account:"+uid).fetch("https://viewer.internal/session",{method:"POST",body:JSON.stringify({action:"create",hash,email:"viewer@example.test"})});
  return env;
 }
-const api=(env,b)=>livePaymentsAPI(new Request("https://worker/api/live-payments",{method:"POST",headers:{Origin:"https://tonysigan-rgb.github.io",Authorization:"Bearer pv1."+uid+"."+session},body:JSON.stringify(b)}),env);
+const api=(env,b,origin="https://tonysigan-rgb.github.io")=>livePaymentsAPI(new Request("https://worker/api/live-payments",{method:"POST",headers:{Origin:origin,Authorization:"Bearer pv1."+uid+"."+session},body:JSON.stringify(b)}),env);
 async function eventRequest(type,obj,env){
  const raw=JSON.stringify({type,livemode:true,data:{object:obj}}),ts=Math.floor(Date.now()/1000);
  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.STRIPE_LIVE_WEBHOOK_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -76,8 +76,9 @@ test("mock live checkout, webhook, entitlement, range playback, duplicate preven
   const ord=await call({action:"reserve",plan:"episode",ep:9,customer});const tid="cs_test_12345678901234567890";
   await call({action:"record",plan:"episode",ep:9,order:ord.order,id:tid});await call({action:"fulfill",plan:"episode",ep:9,id:tid,amount:99,customer});
   assert.equal((await api(env,{action:"watch",seriesKey:"ps",ep:9})).status,403);
-  const start=await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:9});
+  const start=await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:9},"https://pluffyminis.tonysiganlapok.com");
   assert.equal(start.status,200);assert.equal(created,1);assert.equal(customerCreated,1);
+  assert.ok(createParams.get("success_url").startsWith("https://pluffyminis.tonysiganlapok.com/pluffy-unlock.html?"));assert.ok(createParams.get("cancel_url").startsWith("https://pluffyminis.tonysiganlapok.com/pluffy-unlock.html?"));
   assert.equal(createParams.get("line_items[0][price_data][unit_amount]"),"99");assert.equal(createParams.get("payment_intent_data[metadata][uid]"),uid);
   assert.equal((await eventRequest("checkout.session.completed",stripeSession,env)).status,200);
   assert.equal((await eventRequest("checkout.session.completed",stripeSession,env)).status,200);
@@ -91,4 +92,27 @@ test("mock live checkout, webhook, entitlement, range playback, duplicate preven
   assert.equal((await api(env,{action:"watch",seriesKey:"ps",ep:9})).status,403);
   assert.deepEqual((await livePurchase(env,uid,{action:"status"})).episodes,[]);
  }finally{globalThis.fetch=original;}
+});
+
+test("custom domain CORS is exact, keeps legacy origin, and excludes preview from authenticated APIs",async()=>{
+ const {default:worker}=await import("../cloudflare/studio-worker.js");
+ const {siteForOrigin,LEGACY_ORIGIN,CUSTOM_ORIGIN,PREVIEW_ORIGIN}=await import("../cloudflare/public-origin.js");
+ assert.equal(siteForOrigin(LEGACY_ORIGIN),LEGACY_ORIGIN+"/tony-sigan-portfolio/");
+ assert.equal(siteForOrigin(CUSTOM_ORIGIN),CUSTOM_ORIGIN+"/");
+ assert.throws(()=>siteForOrigin(CUSTOM_ORIGIN+".evil.test"));
+ for (const path of ["/api/viewer-session","/api/viewer-sync","/api/reactions","/api/payments","/api/live-payments","/api/album-comments","/analytics/event"]){
+   for (const origin of [LEGACY_ORIGIN,CUSTOM_ORIGIN]){
+    const response=await worker.fetch(new Request("https://worker.test"+path,{method:"OPTIONS",headers:{Origin:origin}}),{});
+    assert.equal(response.status,204,path);assert.equal(response.headers.get("Access-Control-Allow-Origin"),origin,path);
+    assert.match(response.headers.get("Vary"),/Origin/i);
+   }
+   for (const origin of [PREVIEW_ORIGIN,CUSTOM_ORIGIN+".evil.test","http://pluffyminis.tonysiganlapok.com"]){
+    const response=await worker.fetch(new Request("https://worker.test"+path,{method:"OPTIONS",headers:{Origin:origin}}),{});
+    assert.equal(response.status,403,path);assert.equal(response.headers.get("Access-Control-Allow-Origin"),null,path);
+   }
+ }
+ for(const origin of [LEGACY_ORIGIN,CUSTOM_ORIGIN,PREVIEW_ORIGIN]){
+   const response=await worker.fetch(new Request("https://worker.test/api/albums",{headers:{Origin:origin}}),{});
+   assert.equal(response.headers.get("Access-Control-Allow-Origin"),origin);
+ }
 });

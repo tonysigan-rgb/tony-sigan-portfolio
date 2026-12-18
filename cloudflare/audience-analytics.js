@@ -1,3 +1,4 @@
+import { isPublicOrigin } from "./public-origin.js";
 import { DurableObject } from "cloudflare:workers";
 const ORIGIN="https://tonysigan-rgb.github.io";
 const SOURCES=["direct","tiktok","instagram","facebook","youtube","qr","whatsapp","telegram","search","other"];
@@ -18,7 +19,7 @@ function networkPrefix(ip){
 }
 export async function ingest(req,env){
   const reply=(status)=>new Response(null,{status,headers:cors});
-  if(req.headers.get("Origin")!==ORIGIN)return new Response(null,{status:403});
+  if(!isPublicOrigin(req.headers.get("Origin")))return new Response(null,{status:403});
   if(req.method==="OPTIONS")return reply(204);
   if(req.method!=="POST")return reply(405);
   if(!env.AUDIENCE||!env.ANALYTICS_LIMITER||!env.ADMIN_PASSWORD)return reply(503);

@@ -1,3 +1,4 @@
+import { isPublicOrigin } from "./public-origin.js";
 import { DurableObject } from "cloudflare:workers";
 import { authenticatedViewer } from "./viewer-features.js";
 const ORIGIN="https://tonysigan-rgb.github.io";
@@ -416,9 +417,9 @@ const commentHeaders={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow
 const commentJSON=(body,status=200)=>Response.json(body,{status,headers:commentHeaders});
 async function albumCommentCall(env,body){return stub(env).fetch("https://cms.internal/album/comments",{method:"POST",body:JSON.stringify(body)});}
 export async function albumCommentsAPI(req,env){
-  if(req.method==="OPTIONS")return req.headers.get("Origin")===ORIGIN?new Response(null,{status:204,headers:commentHeaders}):commentJSON({error:"Forbidden"},403);
+  if(req.method==="OPTIONS")return isPublicOrigin(req.headers.get("Origin"))?new Response(null,{status:204,headers:commentHeaders}):commentJSON({error:"Forbidden"},403);
   if(!["GET","POST"].includes(req.method))return commentJSON({error:"Method not allowed"},405);
-  if(req.method==="POST"&&req.headers.get("Origin")!==ORIGIN)return commentJSON({error:"Forbidden"},403);
+  if(req.method==="POST"&&!isPublicOrigin(req.headers.get("Origin")))return commentJSON({error:"Forbidden"},403);
   if(!env.FEATURE_LIMITER||!env.CMS)return commentJSON({error:"Comments temporarily unavailable."},503);
   try{
     if(!(await env.FEATURE_LIMITER.limit({key:"album-comments:"+(req.headers.get("CF-Connecting-IP")||"unknown")})).success)return commentJSON({error:"Try again shortly."},429);

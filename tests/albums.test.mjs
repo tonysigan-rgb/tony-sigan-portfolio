@@ -57,7 +57,7 @@ test('only verified viewer comments can be posted; public responses do not revea
  const f=new URLSearchParams({album:id,comment:mine2.id});await removeAlbumComment(f,env);assert.equal((await studioAlbumComments(env,id)).comments.length,0);
 });
 
-test('home carousel appears before the series grid; public photo caption and comment sign-in UI are wired',()=>{
+test('home carousel appears after Browse series; public photo caption and comment sign-in UI are wired',()=>{
  const app=readFileSync(new URL('../app.html',import.meta.url),'utf8'),web=readFileSync(new URL('../pluffyminis.html',import.meta.url),'utf8'),album=readFileSync(new URL('../pluffy-albums.html',import.meta.url),'utf8');
- assert.ok(app.indexOf('id="home-album-carousel"')<app.indexOf('<h1>All Series</h1>'));assert.doesNotMatch(app,/href="pluffy-albums.html">Albums<\/a>/);assert.ok(web.indexOf('id="web-album-carousel"')<web.indexOf('id="gallery"'));assert.match(album,/id="large-caption"/);assert.match(album,/id="comment-form"/);assert.match(album,/pluffy-auth.js/);
+ assert.ok(app.indexOf('id="home-album-carousel"')>app.indexOf('Browse series')&&app.indexOf('Browse series')>=0);assert.doesNotMatch(app,/href="pluffy-albums.html">Albums<\/a>/);assert.ok(web.indexOf('id="web-album-carousel"')<web.indexOf('id="gallery"'));assert.match(album,/id="large-caption"/);assert.match(album,/id="comment-form"/);assert.match(album,/pluffy-auth.js/);
 });

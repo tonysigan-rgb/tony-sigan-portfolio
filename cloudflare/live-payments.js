@@ -1,8 +1,9 @@
+import { isPublicOrigin, siteForOrigin } from "./public-origin.js";
 // Live Stripe checkout. Sandbox data, API keys, customers and webhook are isolated.
 import {authenticatedViewer} from "./viewer-features.js";
 import {cmsList,purchaseCatalog} from "./studio-cms.js";
 import {verifyStripeSignature,validPaidEp,isPremium,releaseAt,episodeObject,streamObject,liveMode,liveReady} from "./payments.js";
-const ORIGIN="https://tonysigan-rgb.github.io",SITE=ORIGIN+"/tony-sigan-portfolio/",WORKER="https://pluffy-studio.tonysigan.workers.dev";
+const ORIGIN="https://tonysigan-rgb.github.io",WORKER="https://pluffy-studio.tonysigan.workers.dev";
 const APP="pluffyminis-live-v1",STRIPE="https://api.stripe.com/v1/";
 const CORS={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
 const json=(b,status=200)=>Response.json(b,{status,headers:CORS});
@@ -92,7 +93,7 @@ export async function premiumVideo(req,env){
  }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});}
 }
 export async function livePaymentsAPI(req,env){
- if(req.headers.get("Origin")!==ORIGIN)return json({error:"Forbidden"},403);
+ if(!isPublicOrigin(req.headers.get("Origin")))return json({error:"Forbidden"},403);
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  if(!env.VIEWER_DATA||!env.FEATURE_LIMITER)return json({error:"Unavailable"},503);
@@ -138,7 +139,7 @@ export async function livePaymentsAPI(req,env){
    if(s.status==="expired")await livePurchase(env,uid,{action:"expire",...body,id:s.id});
    return json({error:"Checkout is expired or pending. Restore purchases or try again."},409);
   }
-  const returnURL=SITE+"pluffy-unlock.html?series=ps&ep="+(plan.ep||episodes[0])+"&mode=live";
+  const returnURL=siteForOrigin(req.headers.get("Origin"))+"pluffy-unlock.html?series=ps&ep="+(plan.ep||episodes[0])+"&mode=live";
   const title=cfg.title+(plan.plan==="series"?" – Full Series Pass":" – Episode "+plan.ep);
   const form=new URLSearchParams({mode:"payment",customer,success_url:returnURL+"&session_id={CHECKOUT_SESSION_ID}",cancel_url:returnURL,"line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(plan.amount),"line_items[0][price_data][product_data][name]":title,"line_items[0][quantity]":"1","payment_method_types[0]":"card",client_reference_id:uid});
   if(plan.plan==="series")form.set("line_items[0][price_data][product_data][description]","One-time access to premium episodes of this series as they are released. No recurring payment.");

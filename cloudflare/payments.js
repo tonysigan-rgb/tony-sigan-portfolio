@@ -1,9 +1,9 @@
+import { isPublicOrigin, siteForOrigin } from "./public-origin.js";
 // Stripe Checkout sandbox integration. Never store keys in public JS or git.
 // Sandbox credentials and grants remain independent of the live integration.
 import { authenticatedViewer } from "./viewer-features.js";
 import { cmsList, purchaseCatalog, seriesKey } from "./studio-cms.js";
 const ORIGIN="https://tonysigan-rgb.github.io";
-const SITE=ORIGIN+"/tony-sigan-portfolio/";
 const PREFIX="P.S. I Think, I Like You/";
 const STRIPE="https://api.stripe.com/v1/";
 const CORS={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
@@ -130,7 +130,7 @@ export async function paidAvailability(req,env){
  }catch{return json({error:"Availability unavailable",testMode:true,checkoutReady:false},503);}
 }
 export async function paymentsAPI(req,env){
- if(req.headers.get("Origin")!==ORIGIN)return json({error:"Forbidden"},403);
+ if(!isPublicOrigin(req.headers.get("Origin")))return json({error:"Forbidden"},403);
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  if(!env.VIEWER_DATA||!env.FEATURE_LIMITER)return json({error:"Unavailable"},503);
@@ -186,7 +186,7 @@ export async function paymentsAPI(req,env){
     await purchase(env,uid,{action:"expire",seriesKey:key,plan:plan.plan,ep:plan.ep,id:s.id});
     return json({error:"Checkout expired. Please try again."},409);
    }
-   const returnURL=SITE+"pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+(plan.ep||cfg.premiumEpisodes?.[0]||cfg.free+1);
+   const returnURL=siteForOrigin(req.headers.get("Origin"))+"pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+(plan.ep||cfg.premiumEpisodes?.[0]||cfg.free+1);
    const form=new URLSearchParams({mode:"payment",customer,success_url:returnURL+"&session_id={CHECKOUT_SESSION_ID}",cancel_url:returnURL,"line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(plan.price),"line_items[0][price_data][product_data][name]":plan.title+" (TEST)","line_items[0][quantity]":"1","payment_method_types[0]":"card",client_reference_id:uid,"metadata[app]":"pluffyminis-sandbox-v4","metadata[uid]":uid,"metadata[series]":key,"metadata[plan]":plan.plan,"metadata[ep]":String(plan.ep)});
    const s=await stripe(env,"checkout/sessions",form,"pluffy-test-"+reserve.order);
    if(!sidOK(s.id)||s.livemode!==false||s.customer!==customer||typeof s.url!=="string"||!s.url.startsWith("https://checkout.stripe.com/"))throw Error("Invalid Stripe response");

@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/studio-worker.js'
+      - 'cloudflare/public-origin.js'
       - 'cloudflare/studio-cms.js'
       - 'cloudflare/audience-analytics.js'
       - 'cloudflare/viewer-features.js'

@@ -246,7 +246,7 @@ window.PLUFFY.soundtrack = {
     return series;
   };
   async function loadCMS(){
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),location.pathname.endsWith("/pluffy-explore.html")?8000:2500);
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),/\/pluffy-explore(?:\.html)?$/.test(location.pathname)?8000:2500);
     try{
       const response=await fetch("https://pluffy-studio.tonysigan.workers.dev/api/cms",{cache:"no-store",signal:controller.signal,credentials:"omit"});
       if(!response.ok)return;

@@ -36,7 +36,7 @@
   function start(){
     if(document.visibilityState==="hidden")return;
     emit("visit");
-    if(location.pathname.endsWith("/drama.html"))emit("player");
+    if(/\/drama(?:\.html)?$/.test(location.pathname))emit("player");
   }
   window.PLUFFY_ANALYTICS={watch:episode=>emit("watch",episode)};
   start();
