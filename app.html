@@ -171,12 +171,12 @@
       function library() {
         return `<div class="page">
           <div class="topbar"><div class="header"><span class="dot"></span><span class="logo">pluffy<span>minis</span></span></div><div id="libraryMenu"></div></div>
-          <section class="album-carousel" id="home-album-carousel" aria-label="Albums"></section>
           <p class="kicker">PLUFFY MINIS ORIGINALS</p>
           <h1>All Series</h1>
           
           <div class="watch-title"><h2>Browse series</h2><div class="pluffy-feature-links"><a class="pluffy-explore-link" href="pluffy-explore.html">Explore</a></div></div>
           <div class="grid2">${SERIES.map(seriesCard).join("")}</div>
+          <section class="album-carousel" id="home-album-carousel" aria-label="Albums"></section>
           ${FOOTER}
         </div>`;
       }
