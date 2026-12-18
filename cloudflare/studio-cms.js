@@ -3,13 +3,33 @@ const ORIGIN="https://tonysigan-rgb.github.io";
 const DEFAULTS=[{"name":"","plot":"A drunken mistake involving secret love letters and an unexpected kiss turns Theo's academic rivalry with Raymond into something far more complicated.","release":"","tracks":[{"title":"Shut Your Mouth (and Kiss Me)","link":"https://www.epidemicsound.com/music/tracks/648d695c-02ac-4e99-b59b-52c7a2bc8efb/","by":[["Loving Caliber","https://www.epidemicsound.com/artists/loving-caliber/"]]},{"title":"Like It Like That","link":"https://www.epidemicsound.com/music/tracks/f942b50a-f928-46e7-afb3-78fe41186b85/","by":[["Mindme","https://www.epidemicsound.com/artists/mindme/"]],"feat":[["Le June","https://www.epidemicsound.com/artists/le-june/"]]}]},{"name":"","plot":"Theo struggles with the consequences of his confession as his longtime crush, Owen, and his academic rival, Raymond, begin competing for his affection.","release":"","tracks":[{"title":"A Letter to Buddy","link":"https://www.epidemicsound.com/music/tracks/c00df26c-a8eb-437a-917f-a3a575d00a47/","by":[["Holy See","https://www.epidemicsound.com/artists/holy-see/"]]},{"title":"In Love","link":"https://www.epidemicsound.com/music/tracks/6fa0f12c-9285-3148-80c3-e3c629b16ac3/","by":[["Gamma Skies","https://www.epidemicsound.com/artists/gamma-skies/"]]}]},{"name":"","plot":"As Owen and Raymond grow closer to Theo, their increasingly romantic gestures leave him questioning his true feelings.","release":"","tracks":[{"title":"Why I Try","link":"https://www.epidemicsound.com/music/tracks/42c886c7-0545-3c98-9e83-9785dd6c8f15/","by":[["Loving Caliber","https://www.epidemicsound.com/artists/loving-caliber/"]]},{"title":"Skip the Small Talk","link":"https://www.epidemicsound.com/music/tracks/87fe8bef-def0-457b-9907-788016c7f86d/","by":[["Gamma Skies","https://www.epidemicsound.com/artists/gamma-skies/"]]}]},{"name":"","plot":"Kristovian's unexpected affection complicates Theo's already tangled love life, turning a love triangle into a competition between three hearts.","release":"2026-11-09","tracks":[{"title":"Fire","link":"https://www.epidemicsound.com/music/tracks/ca5077b3-661b-46ab-b0f2-bd7cb12a9b24/","by":[["Tilden Parc","https://www.epidemicsound.com/artists/tilden-parc/"]]},{"title":"Life of the Party","link":"https://www.epidemicsound.com/music/tracks/ad98eae7-2705-4190-bdff-b2fe50b455c8/","by":[["Maybe","https://www.epidemicsound.com/artists/maybe-2/"]]},{"title":"Number One","link":"https://www.epidemicsound.com/music/tracks/5b7d1e23-e612-37f5-92c4-bf8f923fbc14/","by":[["Romaro","https://www.epidemicsound.com/artists/romaro/"]],"feat":[["Elena Persson","https://www.epidemicsound.com/artists/elena-persson/"]]}]},{"name":"","plot":"Jealousy and misunderstandings push Raymond away as Theo's growing closeness with Kristovian threatens their fragile relationship.","release":"2026-11-23","tracks":[{"title":"I Do Believe","link":"https://www.epidemicsound.com/music/tracks/6e34314d-2bbf-3115-8d35-31f5ac1c6db6/","by":[["Craig Reever","https://www.epidemicsound.com/artists/craig-reever/"]],"feat":[["Mia Niles","https://www.epidemicsound.com/artists/mia-niles/"]]},{"title":"Stay with Me","link":"https://www.epidemicsound.com/music/tracks/34ed1964-6c8c-4bb6-9633-d405f2b55e09/","by":[["IFCHAN","https://www.epidemicsound.com/artists/ifchan/"],["SCENE","https://www.epidemicsound.com/artists/scene/"]]}]},{"name":"The Wrong Person to Love","plot":"A seemingly innocent house party turns into an emotional confrontation when Raymond forces Theo to face the hearts he has unknowingly hurt.","release":"2026-11-30","tracks":[{"title":"Bad for You","link":"https://www.epidemicsound.com/music/tracks/73f51609-8331-4e98-a43f-e2ed49241b89/","by":[["Vicki Vox","https://www.epidemicsound.com/artists/vicki-vox/"]]},{"title":"Not Gonna Wake Up","link":"https://www.epidemicsound.com/music/tracks/1b4dcdcb-62e9-4d59-9103-f762b718fce6/","by":[["Mindme","https://www.epidemicsound.com/artists/mindme/"]],"feat":[["Mia Pfirrman","https://www.epidemicsound.com/artists/mia-pfirrman/"]]},{"title":"Safe and Sound","link":"https://www.epidemicsound.com/music/tracks/ec0a9f93-8587-3314-98fe-f9b9844f323d/","by":[["CLNGR","https://www.epidemicsound.com/artists/clngr/"]]}]},{"name":"","plot":"Owen feels like kissing Theo isn’t right.","release":"2026-12-07","tracks":[{"title":"Pandemonium (Tribute Version)","link":"https://www.epidemicsound.com/music/tracks/fc3c3991-66b1-3144-8790-a5fca2e75481/","by":[["Mondays","https://www.epidemicsound.com/artists/mondays/"]],"feat":[["Hanna Stone","https://www.epidemicsound.com/artists/hanna-stone/"]]},{"title":"I’ll Do It All over Again","link":"https://www.epidemicsound.com/music/tracks/a7fe5f30-0723-4181-a74a-db3d344c3ee3/","by":[["Mindme","https://www.epidemicsound.com/artists/mindme/"]]}]},{"name":"","plot":"","release":"2026-12-14","tracks":[]},{"name":"","plot":"","release":"2026-12-21","tracks":[]},{"name":"","plot":"","release":"2026-12-28","tracks":[]},{"name":"","plot":"","release":"2027-01-04","tracks":[]},{"name":"","plot":"","release":"2027-01-11","tracks":[]},{"name":"","plot":"","release":"2027-01-18","tracks":[]},{"name":"","plot":"","release":"2027-01-25","tracks":[]},{"name":"","plot":"","release":"2027-02-01","tracks":[]},{"name":"","plot":"","release":"2027-02-08","tracks":[]},{"name":"","plot":"","release":"2027-02-15","tracks":[]},{"name":"","plot":"","release":"2027-02-22","tracks":[]},{"name":"","plot":"","release":"2027-03-01","tracks":[]},{"name":"","plot":"","release":"2027-03-08","tracks":[]},{"name":"","plot":"","release":"2027-03-15","tracks":[]},{"name":"","plot":"","release":"2027-03-22","tracks":[]},{"name":"","plot":"","release":"2027-03-29","tracks":[]},{"name":"","plot":"","release":"2027-04-05","tracks":[]},{"name":"","plot":"","release":"2027-04-12","tracks":[]},{"name":"","plot":"","release":"2027-04-19","tracks":[]},{"name":"","plot":"","release":"2027-04-26","tracks":[]},{"name":"","plot":"","release":"2027-05-03","tracks":[]},{"name":"","plot":"","release":"2027-05-10","tracks":[]},{"name":"","plot":"","release":"2027-05-17","tracks":[]},{"name":"","plot":"","release":"2027-05-24","tracks":[]},{"name":"","plot":"","release":"2027-05-31","tracks":[]},{"name":"","plot":"","release":"2027-06-07","tracks":[]},{"name":"","plot":"","release":"2027-06-14","tracks":[]},{"name":"","plot":"","release":"2027-06-21","tracks":[]},{"name":"","plot":"","release":"2027-06-28","tracks":[]},{"name":"","plot":"","release":"2027-07-05","tracks":[]},{"name":"","plot":"","release":"2027-07-12","tracks":[]},{"name":"","plot":"","release":"2027-07-19","tracks":[]},{"name":"","plot":"","release":"2027-07-26","tracks":[]}];
 const TEASER_DEFAULTS={ps:{title:"P.S. I Think, I Like You",id:"3OxIWTSi5Rs"},"i-dont-want-to-live-yet":{title:"I Don't Want to Live (Yet)",id:""}};
 export const SERIES={
-  ps:{title:TEASER_DEFAULTS.ps.title,poster:"assets/projects/ps-i-like-you-poster.jpg",count:40,status:"ongoing"},
-  "i-dont-want-to-live-yet":{title:TEASER_DEFAULTS["i-dont-want-to-live-yet"].title,poster:"assets/projects/i-dont-want-to-live-yet-poster.webp",count:0,status:"upcoming"}
+  ps:{title:TEASER_DEFAULTS.ps.title,poster:"assets/projects/ps-i-like-you-poster.jpg",synopsis:"Some feelings don't arrive all at once — they sneak in, one small moment at a time. A slow-burn romance told in bite-sized episodes.",count:40,status:"ongoing",characters:[{id:"theo",name:"Theophilus Lim (Theo)",bio:"International University student president. An academic achiever whose private feelings become unexpectedly complicated."},{id:"raymond",name:"Raymond Yeo",bio:"Theo's academic rival. Competition gives way to feelings neither finds easy to express."},{id:"owen",name:"Owen Chen",bio:"Theo's longtime crush. He pursues Theo while learning to respect his boundaries."},{id:"kristovian",name:"Kristovian",bio:"An exchange student and gentle friend caught in Theo's complicated love life."}]},
+  "i-dont-want-to-live-yet":{title:TEASER_DEFAULTS["i-dont-want-to-live-yet"].title,poster:"assets/projects/i-dont-want-to-live-yet-poster.webp",synopsis:"An upcoming pluffyminis original set in the universe of P.S. I Think, I Like You. Featuring Antonio Lopez and Dustin Tao.",count:0,status:"upcoming",characters:[{id:"antonio",name:"Antonio Lopez",bio:"27 · Film producer"},{id:"dustin",name:"Dustin Tao",bio:"27 · Doctor"}]}
 };
 export const MAX_EPISODES=999;
 const STATUSES={publish:"Publish",ongoing:"Ongoing",upcoming:"Upcoming",completed:"Completed"};
-export const seriesKey=k=>typeof k==="string"&&Object.hasOwn(SERIES,k);
-const teaserKey=seriesKey;
+const builtin=k=>typeof k==="string"&&Object.hasOwn(SERIES,k);
+export const seriesKey=k=>typeof k==="string"&&(builtin(k)||/^s-[a-f0-9]{32}$/.test(k));
+const mediaKey=k=>typeof k==="string"&&/^m-[a-f0-9]{32}$/.test(k);
+const uuid=prefix=>prefix+crypto.randomUUID().replace(/-/g,"");
+const MAX_IMAGE=750000,MAX_CHARACTERS=24;
+const hasProfile=(settings,k)=>seriesKey(k)&&Object.hasOwn(settings,k);
+const baseProfile=k=>builtin(k)?{title:SERIES[k].title,synopsis:SERIES[k].synopsis,poster:SERIES[k].poster,characters:SERIES[k].characters.map(c=>({...c}))}:null;
+const cleanProfile=p=>({title:p.title,synopsis:p.synopsis,poster:p.poster||"",characters:p.characters.map(c=>({id:c.id,name:c.name,bio:c.bio,photo:c.photo||""}))});
+const publishedMedia=p=>[p?.poster,...(p?.characters||[]).map(c=>c.photo)].filter(mediaKey);
+const mediaURL=(v,pub=false)=>mediaKey(v)?(pub?"https://pluffy-studio.tonysigan.workers.dev/api/media/":"/media/")+v:typeof v==="string"&&/^assets\/projects\/[a-zA-Z0-9_.%-]+$/.test(v)?"https://tonysigan-rgb.github.io/tony-sigan-portfolio/"+v:"";
+export const seriesArtwork=(profile,cls="series-cover")=>{const src=mediaURL(profile?.poster);return src?'<img class="'+cls+'" src="'+esc(src)+'" alt="">':'<span class="'+cls+' artwork-placeholder" aria-hidden="true">▶</span>';};
+async function readImage(file){
+  if(!file||typeof file==="string"||file.size===0)return null;
+  if(file.size>MAX_IMAGE)throw Error("Image is too large. Please use JPEG, PNG or WebP under 750 KB, or allow the form to compress it.");
+  const data=await file.arrayBuffer(),b=new Uint8Array(data);let mime="";
+  if(b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255)mime="image/jpeg";
+  else if(b.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v))mime="image/png";
+  else if(b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP")mime="image/webp";
+  if(!mime)throw Error("Only JPEG, PNG and WebP images are supported.");
+  return {data,mime};
+}
+function readPublicProfile(profile){const p=cleanProfile(profile);return {...p,poster:mediaURL(p.poster,true)||"drama-icon.png",characters:p.characters.map(c=>({...c,photo:mediaURL(c.photo,true)}))};}
 const validStatus=k=>typeof k==="string"&&Object.hasOwn(STATUSES,k);
 const statusBadge=k=>'<span class="production-status st-'+k+'">'+STATUSES[k]+'</span>';
 const statusOptions=(current,automatic="")=>(automatic?'<option value=""'+(!current?' selected':'')+'>Automatic ('+STATUSES[automatic]+')</option>':'')+Object.entries(STATUSES).map(([k,v])=>'<option value="'+k+'"'+(current===k?' selected':'')+'>'+v+'</option>').join("");
@@ -73,10 +93,55 @@ function songRow(t={}){
 }
 export const cmsFormScript = '(()=>{const list=document.getElementById("songs"),add=document.getElementById("add-song"),template=document.getElementById("song-template");if(!list||!add||!template)return;const sync=()=>{add.disabled=list.children.length>=25;};add.addEventListener("click",()=>{if(list.children.length>=25)return;list.append(template.content.cloneNode(true));list.lastElementChild.querySelector("input").focus();sync();});list.addEventListener("click",e=>{const b=e.target.closest(".remove-song");if(b){b.closest(".song-row").remove();sync();add.focus();}});sync();})();';
 export class PluffyCMS extends DurableObject{
-  constructor(ctx,env){super(ctx,env);this.sql=ctx.storage.sql;this.sql.exec("CREATE TABLE IF NOT EXISTS episode_overrides (ep INTEGER PRIMARY KEY, value TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_teasers (series TEXT PRIMARY KEY, video_id TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_settings (series TEXT PRIMARY KEY, episode_count INTEGER NOT NULL, status TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_episode_overrides (series TEXT NOT NULL, ep INTEGER NOT NULL, value TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY(series,ep))");}
+  constructor(ctx,env){super(ctx,env);this.ctx=ctx;this.sql=ctx.storage.sql;this.sql.exec("CREATE TABLE IF NOT EXISTS episode_overrides (ep INTEGER PRIMARY KEY, value TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_teasers (series TEXT PRIMARY KEY, video_id TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_settings (series TEXT PRIMARY KEY, episode_count INTEGER NOT NULL, status TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_episode_overrides (series TEXT NOT NULL, ep INTEGER NOT NULL, value TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY(series,ep))");this.sql.exec("CREATE TABLE IF NOT EXISTS series_profiles (series TEXT PRIMARY KEY, draft TEXT NOT NULL, published TEXT, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS studio_media (id TEXT PRIMARY KEY, series TEXT NOT NULL, mime TEXT NOT NULL, bytes BLOB NOT NULL, created TEXT NOT NULL)");}
+  profileRows(){return this.sql.exec("SELECT series,draft,published FROM series_profiles ORDER BY rowid").toArray();}
+  profile(k){const r=this.sql.exec("SELECT draft,published FROM series_profiles WHERE series=?",k).toArray()[0];return r?{draft:JSON.parse(r.draft),published:r.published?JSON.parse(r.published):null}:{draft:baseProfile(k),published:null};}
+  publicProfiles(){
+    return Object.fromEntries(this.profileRows().filter(r=>seriesKey(r.series)&&r.published).map(r=>[r.series,readPublicProfile(JSON.parse(r.published))]));
+  }
+  async saveProfile(form){
+    let key=String(form.get("series")||""),creating=!key;const settings=this.settings();
+    if(!creating&&!hasProfile(settings,key))throw Error("Unknown series.");
+    if(creating){if(Object.keys(settings).length>=102)throw Error("Series limit reached.");key=uuid("s-");}
+    const title=text(form.get("title")||"",160),synopsis=text(form.get("synopsis")||"",3000),count=readCount(form.get("episode_count")),status=form.get("production_status");
+    if(!title||count===null||!validStatus(status))throw Error("Enter a title, valid episode count and status.");
+    if(Object.entries(settings).some(([k,v])=>k!==key&&v.title.toLowerCase()===title.toLowerCase()))throw Error("A series with that title already exists.");
+    const current=creating?{title:"",synopsis:"",poster:"",characters:[]}:this.profile(key).draft;
+    const uploads=[];
+    const stage=async(file,old,remove)=>{
+      const img=await readImage(file);
+      if(img){const id=uuid("m-");uploads.push({id,...img});return id;}
+      return remove?"":old||"";
+    };
+    const poster=await stage(form.get("poster_file"),current.poster,form.get("remove_poster")==="1");
+    const ids=form.getAll("character_id"),names=form.getAll("character_name"),bios=form.getAll("character_bio"),photos=form.getAll("character_photo");
+    if(ids.length!==names.length||ids.length!==bios.length||ids.length!==photos.length||ids.length>MAX_CHARACTERS)throw Error("Invalid character form (maximum 24 characters).");
+    const characters=[],seen=new Set();
+    for(let i=0;i<ids.length;i++){
+      const name=text(names[i],120),bio=text(bios[i],1500),old=current.characters.find(c=>c.id===ids[i]);
+      if(!name&&!bio&&(!photos[i]||!photos[i].size))continue;
+      if(!name)throw Error("Enter a name for character "+(i+1)+".");
+      if(ids[i]&&!old)throw Error("Character list has changed. Reopen the series editor.");
+      const id=old?old.id:uuid("c-");if(seen.has(id))throw Error("Duplicate character entry.");seen.add(id);
+      const photo=await stage(photos[i],old?.photo,old&&form.get("remove_photo_"+id)==="1");
+      characters.push({id,name,bio,photo});
+    }
+    const draft={title,synopsis,poster,characters},updated=new Date().toISOString();
+    const write=()=>{
+      for(const img of uploads)this.sql.exec("INSERT INTO studio_media VALUES(?,?,?,?,?)",img.id,key,img.mime,img.data,updated);
+      this.sql.exec("INSERT INTO series_profiles VALUES(?,?,NULL,?) ON CONFLICT(series) DO UPDATE SET draft=excluded.draft,updated=excluded.updated",key,JSON.stringify(draft),updated);
+      this.sql.exec("INSERT INTO series_settings VALUES(?,?,?,?) ON CONFLICT(series) DO UPDATE SET episode_count=excluded.episode_count,status=excluded.status,updated=excluded.updated",key,count,status,updated);
+    };
+    if(this.ctx?.storage?.transactionSync)this.ctx.storage.transactionSync(write);else write();
+    return {series:key,created:creating};
+  }
   settings(){
-    const settings=Object.fromEntries(Object.entries(SERIES).map(([key,v])=>[key,{count:v.count,status:v.status}]));
-    for(const row of this.sql.exec("SELECT series,episode_count,status FROM series_settings").toArray())if(seriesKey(row.series)&&validCount(row.episode_count)&&validStatus(row.status))settings[row.series]={count:row.episode_count,status:row.status};
+    const settings=Object.fromEntries(Object.entries(SERIES).map(([key,v])=>[key,{...baseProfile(key),count:v.count,status:v.status,builtin:true,published:true,draftChanged:false}]));
+    for(const row of this.profileRows())if(seriesKey(row.series)){
+      const draft=JSON.parse(row.draft),published=row.published?JSON.parse(row.published):null;
+      settings[row.series]={...draft,count:settings[row.series]?.count??0,status:settings[row.series]?.status??"upcoming",builtin:builtin(row.series),published:builtin(row.series)||!!published,draftChanged:JSON.stringify(draft)!==JSON.stringify(published||baseProfile(row.series))};
+    }
+    for(const row of this.sql.exec("SELECT series,episode_count,status FROM series_settings").toArray())if(hasProfile(settings,row.series)&&validCount(row.episode_count)&&validStatus(row.status))Object.assign(settings[row.series],{count:row.episode_count,status:row.status});
     return settings;
   }
   episodes(series){
@@ -86,24 +151,43 @@ export class PluffyCMS extends DurableObject{
   async fetch(req){
     const p=new URL(req.url).pathname;
     if(p==="/teasers"&&req.method==="GET"){
-      const ids=Object.fromEntries(Object.entries(TEASER_DEFAULTS).map(([key,v])=>[key,v.id]));
-      for(const r of this.sql.exec("SELECT series,video_id FROM series_teasers").toArray())if(teaserKey(r.series)&&(r.video_id===""||videoId.test(r.video_id)))ids[r.series]=r.video_id;
+      const forStudio=new URL(req.url).searchParams.get("studio")==="1";
+      const keys=forStudio?Object.keys(this.settings()):[...Object.keys(SERIES),...Object.keys(this.publicProfiles()).filter(k=>!builtin(k))];
+      const ids=Object.fromEntries(keys.map(key=>[key,TEASER_DEFAULTS[key]?.id||""]));
+      for(const r of this.sql.exec("SELECT series,video_id FROM series_teasers").toArray())if(Object.hasOwn(ids,r.series)&&(r.video_id===""||videoId.test(r.video_id)))ids[r.series]=r.video_id;
       return Response.json(ids);
+    }
+    if(p==="/public-series"&&req.method==="GET")return Response.json(this.publicProfiles());
+    if(p==="/profile/save"&&req.method==="POST"){
+      try{return Response.json(await this.saveProfile(await req.formData()));}catch(e){return Response.json({error:e.message},{status:400});}
+    }
+    if(p==="/profile/publish"&&req.method==="POST"){
+      const {series}=await req.json();if(!hasProfile(this.settings(),series))return Response.json({error:"Unknown series"},{status:400});
+      const profile=this.profile(series).draft,now=new Date().toISOString();
+      this.sql.exec("INSERT INTO series_profiles VALUES(?,?,?,?) ON CONFLICT(series) DO UPDATE SET published=excluded.published,updated=excluded.updated",series,JSON.stringify(profile),JSON.stringify(profile),now);
+      return Response.json({ok:true});
+    }
+    if((p==="/media"||p==="/public-media")&&req.method==="GET"){
+      const id=new URL(req.url).searchParams.get("id");
+      if(!mediaKey(id))return new Response(null,{status:404});
+      if(p==="/public-media"&&!this.profileRows().some(r=>r.published&&publishedMedia(JSON.parse(r.published)).includes(id)))return new Response(null,{status:404});
+      const r=this.sql.exec("SELECT mime,bytes FROM studio_media WHERE id=?",id).toArray()[0];
+      return r?new Response(r.bytes,{headers:{"Content-Type":r.mime,"X-Content-Type-Options":"nosniff","Cache-Control":p==="/public-media"?"public, max-age=300":"private, no-store"}}):new Response(null,{status:404});
     }
     if(p==="/teaser"&&req.method==="POST"){
       const b=await req.json();
-      if(!teaserKey(b.series)||typeof b.id!=="string"||(!videoId.test(b.id)&&(b.id!==""||b.series==="ps")))return Response.json({error:"Invalid teaser"}, {status:400});
+      if(!hasProfile(this.settings(),b.series)||typeof b.id!=="string"||(!videoId.test(b.id)&&(b.id!==""||b.series==="ps")))return Response.json({error:"Invalid teaser"}, {status:400});
       this.sql.exec("INSERT INTO series_teasers VALUES(?,?,?) ON CONFLICT(series) DO UPDATE SET video_id=excluded.video_id,updated=excluded.updated",b.series,b.id,new Date().toISOString());
       return Response.json({ok:true});
     }
     if(p==="/series"&&req.method==="GET")return Response.json(this.settings());
     if(p==="/series/save"&&req.method==="POST"){
-      const b=await req.json();if(!seriesKey(b.series)||!validCount(b.count)||!validStatus(b.status))return Response.json({error:"Invalid series settings"},{status:400});
+      const b=await req.json();if(!hasProfile(this.settings(),b.series)||!validCount(b.count)||!validStatus(b.status))return Response.json({error:"Invalid series settings"},{status:400});
       this.sql.exec("INSERT INTO series_settings VALUES(?,?,?,?) ON CONFLICT(series) DO UPDATE SET episode_count=excluded.episode_count,status=excluded.status,updated=excluded.updated",b.series,b.count,b.status,new Date().toISOString());
       return Response.json({ok:true});
     }
     if(p==="/episodes"&&req.method==="GET"){
-      const series=new URL(req.url).searchParams.get("series");if(!seriesKey(series))return Response.json({error:"Unknown series"},{status:400});
+      const series=new URL(req.url).searchParams.get("series");if(!hasProfile(this.settings(),series))return Response.json({error:"Unknown series"},{status:400});
       return Response.json(this.episodes(series));
     }
     if(p==="/list"&&req.method==="GET"){
@@ -112,7 +196,7 @@ export class PluffyCMS extends DurableObject{
     }
     if((p==="/save"||p==="/reset")&&req.method==="POST"){
       const b=await req.json(),series=b.series||"ps";
-      if(!seriesKey(series)||!episode(b.n)||b.n>this.settings()[series].count)return Response.json({error:"Invalid episode"},{status:400});
+      if(!hasProfile(this.settings(),series)||!episode(b.n)||b.n>this.settings()[series].count)return Response.json({error:"Invalid episode"},{status:400});
       if(p==="/reset"){
         if(series==="ps")this.sql.exec("DELETE FROM episode_overrides WHERE ep=?",b.n);
         else this.sql.exec("DELETE FROM series_episode_overrides WHERE series=? AND ep=?",series,b.n);
@@ -128,23 +212,29 @@ export class PluffyCMS extends DurableObject{
   }
 }
 export async function cmsList(env){const r=await stub(env).fetch("https://cms.internal/list");if(!r.ok)throw Error("CMS storage unavailable");return r.json();}
-export async function teaserList(env){const r=await stub(env).fetch("https://cms.internal/teasers");if(!r.ok)throw Error("Teaser storage unavailable.");return r.json();}
+export async function teaserList(env,studio=false){const r=await stub(env).fetch("https://cms.internal/teasers"+(studio?"?studio=1":""));if(!r.ok)throw Error("Teaser storage unavailable.");return r.json();}
 export async function saveTeaser(form,env){
-  const series=form.get("series");if(!teaserKey(series))throw Error("Unknown series.");
+  const series=form.get("series");if(!hasProfile(await seriesList(env),series))throw Error("Unknown series.");
   const id=parseTeaser(form.get("teaser")||"");
   if(series==="ps"&&!id)throw Error("Please provide a teaser for the streaming series.");
   const r=await stub(env).fetch("https://cms.internal/teaser",{method:"POST",body:JSON.stringify({series,id})});
   if(!r.ok)throw Error("Teaser could not be saved.");
   return series;
 }
-export function teaserPanel(ids,token,message="",selected=""){
+export function teaserPanel(ids,token,message="",selected="",settings={}){
   if(!ids)return '<section id="teasers" class="panel cms"><h2>Teaser manager</h2><p class="notice">Teaser storage unavailable. Refresh and try again.</p></section>';
-  return '<section id="teasers" class="panel cms"><h2>Teaser manager</h2><p class="muted">Replace the YouTube teaser for each series. Paste a public or unlisted video link with embedding enabled, then save to publish it on pluffyminis.</p>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+Object.entries(TEASER_DEFAULTS).filter(([key])=>!selected||selected===key).map(([key,series])=>{
+  return '<section id="teasers" class="panel cms"><h2>Teaser manager</h2><p class="muted">Paste a public or unlisted YouTube link with embedding enabled. Teaser changes appear on the public platform only for published series.</p>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+Object.entries(settings).filter(([key])=>!selected||selected===key).map(([key,series])=>{
     const id=ids[key]||"";
-    return '<form class="song-row" method="post" action="/cms/teaser"><h3>'+esc(series.title)+'</h3><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="series" value="'+esc(key)+'"><label for="teaser-'+esc(key)+'">YouTube teaser link</label><input id="teaser-'+esc(key)+'" name="teaser" type="text" maxlength="2000" placeholder="https://www.youtube.com/shorts/..." value="'+(id?'https://www.youtube.com/watch?v='+esc(id):'')+'"'+(key==="ps"?' required':'')+'><p class="muted">'+(id?'Published · '+esc(id):'No teaser published yet')+(key!=="ps"?' · Leave empty to remove the teaser.':'')+'</p><div class="actions"><button type="submit">Save &amp; publish teaser</button>'+(id?'<a href="https://tonysigan-rgb.github.io/tony-sigan-portfolio/teaser.html?series='+esc(key)+'" target="_blank" rel="noopener">Preview current teaser ↗</a>':'')+'</div></form>';
+    return '<form class="song-row" method="post" action="/cms/teaser"><h3>'+esc(series.title)+'</h3><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="series" value="'+esc(key)+'"><label for="teaser-'+esc(key)+'">YouTube teaser link</label><input id="teaser-'+esc(key)+'" name="teaser" type="text" maxlength="2000" placeholder="https://www.youtube.com/shorts/..." value="'+(id?'https://www.youtube.com/watch?v='+esc(id):'')+'"'+(key==="ps"?' required':'')+'><p class="muted">'+(id?(series.published?"Published · ":"Saved in Studio · ")+esc(id):"No teaser saved yet")+(key!=="ps"?' · Leave empty to remove the teaser.':'')+'</p><div class="actions"><button type="submit">'+(series.published?"Save &amp; publish teaser":"Save teaser")+'</button>'+(id?'<a href="'+(series.published?"https://tonysigan-rgb.github.io/tony-sigan-portfolio/teaser.html?series="+esc(key):"https://www.youtube.com/watch?v="+esc(id))+'" target="_blank" rel="noopener">Preview current teaser ↗</a>':'')+'</div></form>';
   }).join("")+'</section>';
 }
-export async function publicCMS(req,env){const headers={"Access-Control-Allow-Origin":ORIGIN,"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff"};if(req.method!=="GET")return new Response(null,{status:405,headers});try{return new Response(JSON.stringify({episodes:await cmsList(env),teasers:await teaserList(env)}),{headers});}catch{return new Response("{}",{status:503,headers});}}
+export async function publicCMS(req,env){const headers={"Access-Control-Allow-Origin":ORIGIN,"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff"};if(req.method!=="GET")return new Response(null,{status:405,headers});try{return new Response(JSON.stringify({episodes:await cmsList(env),teasers:await teaserList(env),series:await publicSeries(env)}),{headers});}catch{return new Response("{}",{status:503,headers});}}
+export async function publicSeries(env){const r=await stub(env).fetch("https://cms.internal/public-series");if(!r.ok)throw Error("Public series unavailable.");return r.json();}
+export async function saveProfile(form,env){
+  const r=await stub(env).fetch("https://cms.internal/profile/save",{method:"POST",body:form});const b=await r.json();if(!r.ok)throw Error(b.error||"Series could not be saved.");return b;
+}
+export async function publishProfile(form,env){const series=form.get("series");if(!hasProfile(await seriesList(env),series))throw Error("Unknown series.");const r=await stub(env).fetch("https://cms.internal/profile/publish",{method:"POST",body:JSON.stringify({series})});if(!r.ok)throw Error("Publication failed.");return series;}
+export async function seriesMedia(env,id,pub){if(!mediaKey(id))return new Response(null,{status:404});return stub(env).fetch("https://cms.internal/"+(pub?"public-media":"media")+"?id="+encodeURIComponent(id));}
 export async function seriesList(env){const r=await stub(env).fetch("https://cms.internal/series");if(!r.ok)throw Error("Series storage unavailable.");return r.json();}
 export async function studioEpisodes(env,series){if(!seriesKey(series))throw Error("Unknown series.");const r=await stub(env).fetch("https://cms.internal/episodes?series="+encodeURIComponent(series));if(!r.ok)throw Error("Episode storage unavailable.");return r.json();}
 export async function saveSeries(form,env){
@@ -155,7 +245,7 @@ export async function saveSeries(form,env){
 }
 export async function saveCMS(form,env){
   const series=form.get("series")||"ps",n=episode(form.get("episode"));if(!seriesKey(series)||!n)throw Error("Invalid episode.");
-  const settings=await seriesList(env);if(n>settings[series].count)throw Error("This episode is outside the planned episode count. Update your series first.");
+  const settings=await seriesList(env);if(!hasProfile(settings,series)||n>settings[series].count)throw Error("This episode is outside the planned episode count. Update your series first.");
   const reset=form.get("action")==="reset";
   const b=reset?{n,series}:{...validate(form,((await studioEpisodes(env,series))[n]||defaultEpisode(series,n)).tracks),series};
   const r=await stub(env).fetch("https://cms.internal/"+(reset?"reset":"save"),{method:"POST",body:JSON.stringify(b)});if(!r.ok)throw Error("Storage write failed.");return {series,n};
@@ -164,16 +254,23 @@ const seriesURL=series=>"/?series="+encodeURIComponent(series);
 const episodeURL=(series,n)=>seriesURL(series)+"&edit="+n+"#cms";
 export function seriesCards(settings){
   if(!settings)return '<section id="series" class="panel"><h2>Series update</h2><p class="notice">Series settings unavailable. Refresh to try again.</p></section>';
-  return '<section id="series"><h2>Series update</h2><div class="series-grid">'+Object.entries(SERIES).map(([key,series])=>{
-    const d=settings[key]||series;
-    return '<a class="series-card" href="'+seriesURL(key)+'"><img src="'+ORIGIN+'/tony-sigan-portfolio/'+esc(series.poster)+'" alt=""><div><h3>'+esc(series.title)+'</h3><p class="muted">'+d.count+' planned episode'+(d.count===1?'':'s')+'</p>'+statusBadge(d.status)+'</div><span class="series-arrow" aria-hidden="true">›</span></a>';
+  return '<section id="series"><div class="section-head"><h2>Series update</h2><a class="new-series-button" href="/?new=1#series-settings">+ New series</a></div><div class="series-grid">'+Object.entries(settings).map(([key,d])=>{
+    return '<a class="series-card" href="'+seriesURL(key)+'">'+seriesArtwork(d)+'<div><h3>'+esc(d.title)+'</h3><p class="muted">'+d.count+' planned episode'+(d.count===1?'':'s')+'</p>'+statusBadge(d.status)+(!d.published?'<span class="draft-note">Private draft</span>':d.draftChanged?'<span class="draft-note">Unpublished edits</span>':'')+'</div><span class="series-arrow" aria-hidden="true">›</span></a>';
   }).join("")+'</div></section>';
 }
-export function seriesSettingsPanel(series,settings,token,message=""){
-  if(!settings)return '<section id="series-settings" class="panel cms"><h2>Series settings</h2><p class="notice">Series settings unavailable. Refresh to try again.</p></section>';
-  const d=settings[series]||SERIES[series];
-  return '<section id="series-settings" class="panel cms"><div class="section-head"><h2>Series settings</h2>'+statusBadge(d.status)+'</div>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+'<form method="post" action="/cms/series"><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="series" value="'+esc(series)+'"><div class="settings-grid"><div><label for="episode-count">Planned number of episodes</label><input id="episode-count" name="episode_count" type="number" min="0" max="'+MAX_EPISODES+'" step="1" value="'+d.count+'" required></div><div><label for="series-status">Series status</label><select id="series-status" name="production_status">'+statusOptions(d.status)+'</select></div></div><p class="muted">The count controls the number of episodes in Studio. Reducing it hides items from this list without deleting saved details. Status is a creator note; it does not release or hide videos on the public platform.</p><button type="submit">Save series settings</button></form></section>';
+function characterRow(c={}){
+  const photo=mediaURL(c.photo);
+  return '<fieldset class="character-row"><legend>Character</legend><input type="hidden" name="character_id" value="'+esc(c.id||"")+'"><div class="character-fields"><div class="character-photo">'+(photo?'<img src="'+esc(photo)+'" alt="">':'<span aria-hidden="true">＋</span>')+'</div><div class="character-inputs"><label>Character name<input name="character_name" maxlength="120" value="'+esc(c.name||"")+'" placeholder="Name"></label><label>Character description<textarea name="character_bio" rows="3" maxlength="1500" placeholder="Role, personality or background">'+esc(c.bio||"")+'</textarea></label><label>Character photo (optional)<input type="file" name="character_photo" accept="image/jpeg,image/png,image/webp"></label>'+(photo?'<label class="check-label"><input type="checkbox" name="remove_photo_'+esc(c.id)+'" value="1"> Remove current photo</label>':'')+'<button type="button" class="remove-character">Remove character</button></div></div></fieldset>';
 }
+export function seriesSettingsPanel(series,settings,token,message="",creating=false){
+  if(!creating&&(!settings||!settings[series]))return '<section id="series-settings" class="panel cms"><h2>Series settings</h2><p class="notice">Series settings unavailable. Refresh to try again.</p></section>';
+  const d=creating?{title:"",synopsis:"",poster:"",characters:[],count:0,status:"upcoming",published:false}:settings[series];
+  return '<section id="series-settings" class="panel cms"><div class="section-head"><h2>'+(creating?'New series':'Series settings')+'</h2>'+statusBadge(d.status)+'</div>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+
+  '<form id="series-profile" method="post" action="/cms/profile" enctype="multipart/form-data"><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="series" value="'+esc(series||"")+'"><div class="profile-main"><div class="poster-upload">'+seriesArtwork(d,"profile-poster")+'<label>Upload poster<input type="file" name="poster_file" accept="image/jpeg,image/png,image/webp"></label><p class="muted">JPG, PNG or WebP. Large images are resized automatically.</p>'+(d.poster?'<label class="check-label"><input type="checkbox" name="remove_poster" value="1"> Remove current poster</label>':'')+'</div><div><label for="series-title">Title</label><input id="series-title" name="title" maxlength="160" value="'+esc(d.title)+'" required placeholder="Series title"><label for="series-synopsis">Synopsis</label><textarea id="series-synopsis" name="synopsis" rows="5" maxlength="3000" placeholder="What is the story about?">'+esc(d.synopsis||"")+'</textarea><div class="settings-grid"><div><label for="episode-count">Planned number of episodes</label><input id="episode-count" name="episode_count" type="number" min="0" max="'+MAX_EPISODES+'" step="1" value="'+d.count+'" required></div><div><label for="series-status">Series status</label><select id="series-status" name="production_status">'+statusOptions(d.status)+'</select></div></div></div></div>'+
+  '<h3>Characters</h3><div id="characters-list">'+(d.characters||[]).map(characterRow).join("")+'</div><template id="character-template">'+characterRow()+'</template><div class="actions"><button type="button" id="add-character">+ Add character</button></div><p class="muted">Names, descriptions and photos are saved with the series. Episode count and status are production notes.</p><p id="profile-status" role="status" class="notice"></p><div class="actions"><button type="submit">'+(creating?'Create series':'Save series changes')+'</button><a href="/#series">Back to all series</a></div><script src="/studio-profile.js" defer></script></form>'+
+  (!creating?'<div class="publish-profile"><h3>Public catalogue</h3><p class="muted">'+(d.published?(d.draftChanged?'You have unpublished changes.':'The series is on the public catalogue.'):'This is a private draft. Publishing adds its title, synopsis, poster, characters and teaser to the public catalogue, not episode playback.')+'</p><form method="post" action="/cms/profile/publish"><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="series" value="'+esc(series)+'"><button type="submit">Publish to platform</button></form></div>':'<p class="muted">New series begin as private drafts. You can publish when ready.</p>')+'</section>';
+}
+export const profileScript="(()=>{\nconst form=document.getElementById(\"series-profile\");if(!form)return;const list=document.getElementById(\"characters-list\"),add=document.getElementById(\"add-character\"),template=document.getElementById(\"character-template\"),notice=document.getElementById(\"profile-status\");\nconst sync=()=>{add.disabled=list.children.length>=24;};add.addEventListener(\"click\",()=>{if(list.children.length<24){list.append(template.content.cloneNode(true));list.lastElementChild.querySelector('input[name=\"character_name\"]').focus();sync();}});list.addEventListener(\"click\",e=>{const b=e.target.closest(\".remove-character\");if(b){b.closest(\".character-row\").remove();sync();add.focus();}});sync();\nasync function compress(file){\n if(![\"image/png\",\"image/jpeg\",\"image/webp\"].includes(file.type))throw Error(\"Use JPEG, PNG or WebP.\");\n if(file.size>20*1024*1024)throw Error(\"Images must be under 20 MB before resizing.\");\n const bitmap=await createImageBitmap(file);try{const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement(\"canvas\");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext(\"2d\");ctx.fillStyle=\"#fff\";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);let blob;for(const q of [.86,.75,.62,.48,.34]){blob=await new Promise(ok=>canvas.toBlob(ok,\"image/jpeg\",q));if(blob&&blob.size<=750000)break;}if(!blob||blob.size>750000)throw Error(\"Could not resize one image. Choose a smaller file.\");return new File([blob],\"image.jpg\",{type:\"image/jpeg\"});}finally{bitmap.close();}\n}\nlet busy=false;form.addEventListener(\"submit\",async e=>{if(busy){e.preventDefault();return;}e.preventDefault();busy=true;const button=form.querySelector('button[type=\"submit\"]');button.disabled=true;notice.textContent=\"Preparing images…\";try{for(const input of form.querySelectorAll('input[type=\"file\"]')){if(!input.files.length)continue;const img=await compress(input.files[0]),dt=new DataTransfer();dt.items.add(img);input.files=dt.files;}notice.textContent=\"Saving series…\";HTMLFormElement.prototype.submit.call(form);}catch(err){notice.textContent=err.message||\"Upload failed.\";busy=false;button.disabled=false;}});\n})();";
 function autoEpisodeStatus(series,n,d,videos){
   if(series!=="ps"||!videos)return "upcoming";
   const available=videos.has("P.S. I Think, I Like You/ps-ep"+String(n).padStart(2,"0")+".mp4");

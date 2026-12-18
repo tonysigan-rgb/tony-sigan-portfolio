@@ -108,7 +108,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=3"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-teasers"></script>
+    <script src="pluffy-data.js?v=20261218-series-editor"></script>
     <script src="pluffy-features.js?v=1"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -136,6 +136,7 @@
         },
       ];
 
+      window.PLUFFY.applyCatalogue?.(SERIES);
       for(const s of SERIES){if(s.upcoming&&window.PLUFFY.teasers?.[s.key])s.teaser="teaser.html?series="+s.key;}
       const pad = (n) => String(n).padStart(2, "0");
       const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

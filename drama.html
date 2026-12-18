@@ -526,7 +526,7 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-features"></script>
+    <script src="pluffy-data.js?v=20261218-series-editor"></script>
     <script src="pluffy-features.js?v=1"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -538,7 +538,7 @@
          Add more lines for more episodes. Over 30 episodes, the list
          splits into 1–30, 31–60 ... tabs automatically.
          ================================================================ */
-      const SYNOPSIS = "Some feelings don't arrive all at once — they sneak in, one small moment at a time. A slow-burn romance told in bite-sized episodes, made for watching on your phone.";
+      const SYNOPSIS = window.PLUFFY.seriesProfiles?.ps?.synopsis ?? "Some feelings don't arrive all at once — they sneak in, one small moment at a time. A slow-burn romance told in bite-sized episodes, made for watching on your phone.";
       // Episode list lives in pluffy-data.js (one place for all pages)
       const EPISODES = window.PLUFFY.episodes.map((e) => ({ ...e }));
       const SUBSCRIBE = window.PLUFFY.subscribe;
@@ -563,7 +563,8 @@
       if (IN_APP) { document.getElementById("earlyNote").textContent = "OPENS YOUTUBE TO SUBSCRIBE TO @ITSMETSLFILMS · THEN IT PLAYS HERE"; document.getElementById("earlyLabel").textContent = "CONTINUE WITH YOUTUBE"; document.querySelector("#earlySub .g-ic").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8z"/><path fill="#fff" d="M10 15V9l5.2 3z"/></svg>'; document.getElementById("earlyPriv").style.display = "none"; }
       document.getElementById("earlySub").addEventListener("click", (ev) => { ev.preventDefault(); unlockFlow(current); });
       document.getElementById("earlyCheck").onclick = () => checkSubscription();
-      const SERIES = "P.S. I Think, I Like You";
+      const SERIES = window.PLUFFY.seriesProfiles?.ps?.title || "P.S. I Think, I Like You";
+      for(const n of document.querySelectorAll(".bar .series,.meta h2,.sheet-head h3"))n.textContent=SERIES;
       /* SOUNDTRACK
          - PLAYLIST_URL: the Epidemic Sound playlist (opens on Epidemic Sound; they don't offer a player to put on other websites).
          - SPOTIFY_URL: optional. Paste a Spotify playlist link with the same tracks and a full music player appears on the page. */

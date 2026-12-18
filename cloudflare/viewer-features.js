@@ -22,7 +22,7 @@ async function identity(token){
  return sha("pluffy-viewer-v1:"+claims.sub);
 }
 function snapshot(x){
- const watch=Array.isArray(x?.watch)?[...new Set(x.watch.filter(v=>["ps","i-dont-want-to-live-yet"].includes(v)))]:[];
+ const watch=Array.isArray(x?.watch)?[...new Set(x.watch.filter(v=>typeof v==="string"&&(["ps","i-dont-want-to-live-yet"].includes(v)||/^s-[a-f0-9]{32}$/.test(v))).slice(0,102))]:[];
  const progress={eps:{}},p=x?.progress||{},num=(v,max)=>Number.isFinite(v)?Math.min(max,Math.max(0,Math.floor(v))):0;
  for(const [k,v] of Object.entries(p.eps||{})){
   const n=Number(k);if(!validEP(n)||!v||typeof v!=="object"||!Number.isFinite(v.dur)||v.dur<=0)continue;

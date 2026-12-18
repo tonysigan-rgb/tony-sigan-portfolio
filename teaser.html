@@ -87,7 +87,7 @@
     </div>
     <script src="pluffy-analytics.js?v=2"></script>
 
-    <script src="pluffy-data.js?v=20261218-teasers"></script>
+    <script src="pluffy-data.js?v=20261218-series-editor"></script>
     <script>
       /* Per-series teaser player using the live Studio CMS */
       const TEASERS = {
@@ -97,8 +97,8 @@
         "i-dont-want-to-live-yet": {id:"",title:"I Don\u0027t Want to Live (Yet)",poster:"assets/projects/i-dont-want-to-live-yet-poster.webp",kicker:"◷ COMING SOON · PLUFFY MINIS ORIGINAL",blurb:"A new original set in the pluffyminis universe.",endKicker:"COMING SOON · PLUFFY MINIS ORIGINAL",endTitle:"See you soon.",back:"pluffyminis.html",appBack:"app.html#/series/i-dont-want-to-live-yet",watch:false},
       };
       const requested = new URLSearchParams(location.search).get("series");
-      const key = Object.hasOwn(TEASERS,requested) ? requested : "ps";
-      const T = TEASERS[key];
+      const key = Object.hasOwn(TEASERS,requested)||/^s-[a-f0-9]{32}$/.test(requested||"") ? requested : "ps";
+      const T = TEASERS[key]||{id:"",title:"pluffyminis original",poster:"drama-icon.png",kicker:"◷ COMING SOON · PLUFFY MINIS ORIGINAL",blurb:"",endKicker:"COMING SOON",endTitle:"See you soon.",back:"pluffyminis.html",appBack:"app.html#/series/"+key,watch:false};
       let TEASER = T.id;
       const $ = (id) => document.getElementById(id);
       const P = $("P");
@@ -171,7 +171,11 @@
       }
       (async()=>{
         $("center").disabled=true;
-        try{await window.PLUFFY?.loadCMS?.();TEASER=window.PLUFFY?.teasers?.[key]??T.id;}catch(_){}
+        try{
+          await window.PLUFFY?.loadCMS?.();TEASER=window.PLUFFY?.teasers?.[key]??T.id;
+          const profile=window.PLUFFY?.seriesProfiles?.[key];
+          if(profile){document.title=profile.title+" — Teaser · pluffy minis";$("tSeries").textContent=$("tTitle").textContent=profile.title;$("tBlurb").textContent=profile.synopsis;$("eKicker").textContent=profile.title.toUpperCase()+" · "+(T.watch?"NOW STREAMING":"COMING SOON");if(profile.poster)document.querySelector(".poster").style.backgroundImage='url("'+profile.poster+'")';}
+        }catch(_){}
         if(!/^[A-Za-z0-9_-]{11}$/.test(TEASER)){unavailable("Teaser coming soon.");return;}
         $("center").disabled=false;
         const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=()=>unavailable("The teaser could not be loaded.");document.head.appendChild(s);
