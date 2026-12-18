@@ -31,3 +31,7 @@
 @media(max-width:540px){.nav .sub{margin-left:auto;font-size:0;padding:.5rem}.nav .sub svg{width:1.15rem;height:1.15rem}.nav .pluffy-library-menu{gap:.25rem}.nav .pluffy-viewer-icon,.nav .pluffy-library-toggle{width:2.25rem;height:2.25rem}}
 @media(max-width:350px){.nav .wrap{gap:.3rem}.nav .sub{display:none}.nav .pluffy-library-menu{margin-left:auto}.topbar{gap:.35rem}}
 .pluffy-feature-links{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;justify-content:flex-end}
+
+.pluffy-support-icon{color:#f29ba7}.pluffy-support-icon:hover{color:#fff;background:#763747;border-color:#e38a99}
+@media(max-width:900px) and (min-width:761px){.nav .links a:last-child{display:none}}
+@media(max-width:400px){.topbar .pluffy-library-menu{gap:.25rem}.topbar .pluffy-viewer-icon,.topbar .pluffy-library-toggle{width:2.1rem;height:2.1rem}.topbar{gap:.35rem}}

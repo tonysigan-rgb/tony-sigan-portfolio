@@ -40,10 +40,12 @@
   const bell=icon("pluffy-notifications.html","Notifications",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10M10 21h4"/></svg>');
   const badge=make("span","pluffy-notification-badge");badge.dataset.releaseBadge="";badge.setAttribute("aria-hidden","true");bell.append(badge);
   const account=icon("pluffy-account.html","Account",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.7"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg>');
-  root.replaceChildren(toggle,bell,account,p);window.PLUFFY_FEATURES?.badges();
+  const support=icon("pluffy-explore.html","Support the Creator",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>');
+  support.href="pluffy-explore.html"+(app?"":"?from=web")+"#support";support.classList.add("pluffy-support-icon");
+  root.replaceChildren(toggle,bell,account,support,p);window.PLUFFY_FEATURES?.badges();
   toggle.addEventListener("click",()=>{pinned=!pinned;open(pinned);});
   toggle.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){hovered=true;open(true);}});p.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")hovered=true;});
-  root.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){hovered=false;if(!pinned&&!root.contains(document.activeElement))open(false);}});for(const icon of [bell,account])icon.addEventListener("pointerenter",()=>{if(!pinned){hovered=false;open(false);}});
+  root.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){hovered=false;if(!pinned&&!root.contains(document.activeElement))open(false);}});for(const icon of [bell,account,support])icon.addEventListener("pointerenter",()=>{if(!pinned){hovered=false;open(false);}});
   root.addEventListener("focusout",e=>{if(!root.contains(e.relatedTarget)&&!hovered&&!pinned)open(false);});
   p.addEventListener("click",e=>{if(e.target.closest("a")){pinned=false;open(false);}});
  };
