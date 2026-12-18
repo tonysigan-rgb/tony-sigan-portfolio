@@ -59,6 +59,12 @@ jobs:
           trap 'rm -f "$secret_file"' EXIT
           node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ADMIN_USER:process.env.ADMIN_USER,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD}))' "$secret_file"
           unset ADMIN_USER ADMIN_PASSWORD
-          npx --yes wrangler@4 deploy --config cloudflare/wrangler.studio.json --secrets-file "$secret_file"
+          # Recover the previously enabled dashboard flag on this repair commit only.
+          # Future deployments preserve dashboard-managed values (including a manual pause).
+          restore_args=()
+          if [[ "$(git log -1 --format=%s)" == "Preserve dashboard variables and restore live checkout" ]]; then
+            restore_args+=(--var LIVE_PAYMENTS_ENABLED:1)
+          fi
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.studio.json --secrets-file "$secret_file" "${restore_args[@]}"
           printf '### Pluffy Studio deployment complete\nOpen your Worker URL in the deployment log or in Cloudflare Workers & Pages. Test the login before using the dashboard.\n' >> "$GITHUB_STEP_SUMMARY"
 
