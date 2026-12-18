@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#000000" />
     <meta property="og:title" content="P.S. I Think, I Like You — official teaser" />
     <meta property="og:image" content="https://tonysigan-rgb.github.io/tony-sigan-portfolio/assets/projects/ps-i-like-you-poster.jpg" />
-    <title>P.S. I Think, I Like You — Teaser · pluffy minis</title>
+    <title>P.S. I Think, I Like You — Teaser · pluffyminis</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet" />
@@ -103,7 +103,7 @@
       const $ = (id) => document.getElementById(id);
       const P = $("P");
       const inApp = /[?&]app=1/.test(location.search);
-      document.title = `${T.title} — Teaser · pluffy minis`;
+      document.title = `${T.title} — Teaser · pluffyminis`;
       document.querySelector(".poster").style.backgroundImage = `url("${T.poster}")`;
       $("tSeries").textContent = $("tTitle").textContent = T.title;
       $("tKicker").textContent = T.kicker; $("tBlurb").textContent = T.blurb;
@@ -174,7 +174,7 @@
         try{
           await window.PLUFFY?.loadCMS?.();TEASER=window.PLUFFY?.teasers?.[key]??T.id;
           const profile=window.PLUFFY?.seriesProfiles?.[key];
-          if(profile){document.title=profile.title+" — Teaser · pluffy minis";$("tSeries").textContent=$("tTitle").textContent=profile.title;$("tBlurb").textContent=profile.synopsis;$("eKicker").textContent=profile.title.toUpperCase()+" · "+(T.watch?"NOW STREAMING":"COMING SOON");if(profile.poster)document.querySelector(".poster").style.backgroundImage='url("'+profile.poster+'")';}
+          if(profile){document.title=profile.title+" — Teaser · pluffyminis";$("tSeries").textContent=$("tTitle").textContent=profile.title;$("tBlurb").textContent=profile.synopsis;$("eKicker").textContent=profile.title.toUpperCase()+" · "+(T.watch?"NOW STREAMING":"COMING SOON");if(profile.poster)document.querySelector(".poster").style.backgroundImage='url("'+profile.poster+'")';}
         }catch(_){}
         if(!/^[A-Za-z0-9_-]{11}$/.test(TEASER)){unavailable("Teaser coming soon.");return;}
         $("center").disabled=false;

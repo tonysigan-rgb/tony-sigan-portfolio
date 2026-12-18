@@ -1,6 +1,6 @@
 {
-  "name": "pluffy minis",
-  "short_name": "pluffy minis",
+  "name": "pluffyminis",
+  "short_name": "pluffyminis",
   "start_url": "app.html",
   "scope": "./",
   "display": "standalone",
