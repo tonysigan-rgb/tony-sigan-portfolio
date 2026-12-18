@@ -14,6 +14,7 @@ on:
       - 'tests/live-payments.test.mjs'
       - 'cloudflare/wrangler.studio.json'
       - 'tests/episode-access.test.mjs'
+      - 'tests/albums.test.mjs'
 
 permissions:
   contents: read
@@ -31,8 +32,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - name: Verify episode access and sandbox grants
-        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs
+      - name: Verify episode access, payment grants and albums
+        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs
       - name: Validate credentials and deploy private Worker
         shell: bash
         env:
