@@ -10,6 +10,8 @@ export const MAX_EPISODES=999;
 const STATUSES={publish:"Publish",ongoing:"Ongoing",upcoming:"Upcoming",completed:"Completed"};
 const builtin=k=>typeof k==="string"&&Object.hasOwn(SERIES,k);
 export const seriesKey=k=>typeof k==="string"&&(builtin(k)||/^s-[a-f0-9]{32}$/.test(k));
+const albumKey=k=>typeof k==="string"&&/^a-[a-f0-9]{32}$/.test(k);
+const MAX_ALBUM_PHOTOS=24,MAX_ALBUMS=200;
 const mediaKey=k=>typeof k==="string"&&/^m-[a-f0-9]{32}$/.test(k);
 const uuid=prefix=>prefix+crypto.randomUUID().replace(/-/g,"");
 const MAX_IMAGE=750000,MAX_CHARACTERS=24;
@@ -93,12 +95,47 @@ function songRow(t={}){
 }
 export const cmsFormScript = '(()=>{const list=document.getElementById("songs"),add=document.getElementById("add-song"),template=document.getElementById("song-template");if(!list||!add||!template)return;const sync=()=>{add.disabled=list.children.length>=25;};add.addEventListener("click",()=>{if(list.children.length>=25)return;list.append(template.content.cloneNode(true));list.lastElementChild.querySelector("input").focus();sync();});list.addEventListener("click",e=>{const b=e.target.closest(".remove-song");if(b){b.closest(".song-row").remove();sync();add.focus();}});sync();})();';
 export class PluffyCMS extends DurableObject{
-  constructor(ctx,env){super(ctx,env);this.ctx=ctx;this.sql=ctx.storage.sql;this.sql.exec("CREATE TABLE IF NOT EXISTS episode_overrides (ep INTEGER PRIMARY KEY, value TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_teasers (series TEXT PRIMARY KEY, video_id TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_settings (series TEXT PRIMARY KEY, episode_count INTEGER NOT NULL, status TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_episode_overrides (series TEXT NOT NULL, ep INTEGER NOT NULL, value TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY(series,ep))");this.sql.exec("CREATE TABLE IF NOT EXISTS series_profiles (series TEXT PRIMARY KEY, draft TEXT NOT NULL, published TEXT, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS studio_media (id TEXT PRIMARY KEY, series TEXT NOT NULL, mime TEXT NOT NULL, bytes BLOB NOT NULL, created TEXT NOT NULL)");}
+  constructor(ctx,env){super(ctx,env);this.ctx=ctx;this.sql=ctx.storage.sql;this.sql.exec("CREATE TABLE IF NOT EXISTS episode_overrides (ep INTEGER PRIMARY KEY, value TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_teasers (series TEXT PRIMARY KEY, video_id TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_settings (series TEXT PRIMARY KEY, episode_count INTEGER NOT NULL, status TEXT NOT NULL, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_episode_overrides (series TEXT NOT NULL, ep INTEGER NOT NULL, value TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY(series,ep))");this.sql.exec("CREATE TABLE IF NOT EXISTS series_profiles (series TEXT PRIMARY KEY, draft TEXT NOT NULL, published TEXT, updated TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS studio_media (id TEXT PRIMARY KEY, series TEXT NOT NULL, mime TEXT NOT NULL, bytes BLOB NOT NULL, created TEXT NOT NULL)");this.sql.exec("CREATE TABLE IF NOT EXISTS series_albums (album TEXT PRIMARY KEY, draft TEXT NOT NULL, published TEXT, updated TEXT NOT NULL)");}
   profileRows(){return this.sql.exec("SELECT series,draft,published FROM series_profiles ORDER BY rowid").toArray();}
   profile(k){const r=this.sql.exec("SELECT draft,published FROM series_profiles WHERE series=?",k).toArray()[0];return r?{draft:JSON.parse(r.draft),published:r.published?JSON.parse(r.published):null}:{draft:baseProfile(k),published:null};}
   publicProfiles(){
     return Object.fromEntries(this.profileRows().filter(r=>seriesKey(r.series)&&r.published).map(r=>[r.series,readPublicProfile(JSON.parse(r.published))]));
   }
+  albumRows(){return this.sql.exec("SELECT album,draft,published,updated FROM series_albums ORDER BY updated DESC, rowid DESC").toArray();}
+  albums(){return this.albumRows().filter(r=>albumKey(r.album)).map(r=>{const draft=JSON.parse(r.draft),published=r.published?JSON.parse(r.published):null;return {id:r.album,draft,published:!!published,draftChanged:!published||JSON.stringify(draft)!==JSON.stringify(published),updated:r.updated};});}
+  albumSeriesPublic(key){return builtin(key)||!!this.profile(key).published;}
+  publicAlbums(){return this.albumRows().filter(r=>albumKey(r.album)&&r.published).flatMap(r=>{
+    const a=JSON.parse(r.published);if(!seriesKey(a.series)||!this.albumSeriesPublic(a.series))return [];
+    const profile=this.profile(a.series).published||baseProfile(a.series);
+    if(!profile)return [];
+    return [{id:r.album,series:a.series,seriesTitle:profile.title,title:a.title,description:a.description,photos:a.photos.filter(mediaKey).map(id=>mediaURL(id,true)),updated:r.updated}];
+  });}
+  async saveAlbum(form){
+    const raw=form.get("album")||"",existing=raw?this.albumRows().find(r=>r.album===raw):null;
+    if(raw&&(!albumKey(raw)||!existing))throw Error("Unknown album.");
+    if(!existing&&this.albumRows().length>=MAX_ALBUMS)throw Error("Album limit reached.");
+    const series=form.get("series"),settings=this.settings();
+    if(!hasProfile(settings,series))throw Error("Choose a series from the dropdown.");
+    const title=text(form.get("title")||"",160),description=text(form.get("description")||"",2000);
+    if(!title)throw Error("Enter an album title.");
+    const current=existing?JSON.parse(existing.draft):{photos:[]};
+    const photos=current.photos.filter(id=>mediaKey(id)&&form.get("remove_"+id)!=="1"),uploads=[];
+    const files=form.getAll("album_photo").filter(f=>typeof f!=="string"&&f.size>0);
+    if(files.length+photos.length>MAX_ALBUM_PHOTOS)throw Error("An album can contain up to 24 photos. Remove some or create another album.");
+    for(const file of files){const data=await readImage(file);if(data){const id=uuid("m-");photos.push(id);uploads.push({id,...data});}}
+    const key=existing?existing.album:uuid("a-"),draft={series,title,description,photos},now=new Date().toISOString();
+    const write=()=>{for(const img of uploads)this.sql.exec("INSERT INTO studio_media VALUES(?,?,?,?,?)",img.id,series,img.mime,img.data,now);this.sql.exec("INSERT INTO series_albums VALUES(?,?,NULL,?) ON CONFLICT(album) DO UPDATE SET draft=excluded.draft,updated=excluded.updated",key,JSON.stringify(draft),now);};
+    if(this.ctx?.storage?.transactionSync)this.ctx.storage.transactionSync(write);else write();
+    return {album:key};
+  }
+  publishAlbum(key,show){
+    const row=albumKey(key)&&this.albumRows().find(r=>r.album===key);if(!row)throw Error("Unknown album.");
+    if(!show){this.sql.exec("UPDATE series_albums SET published=NULL,updated=? WHERE album=?",new Date().toISOString(),key);return;}
+    const draft=JSON.parse(row.draft);if(!this.albumSeriesPublic(draft.series))throw Error("Publish this series before publishing its album.");
+    if(!draft.photos.length)throw Error("Add at least one photo before publishing.");
+    this.sql.exec("UPDATE series_albums SET published=?,updated=? WHERE album=?",row.draft,new Date().toISOString(),key);
+  }
+  albumMediaPublic(id){return this.albumRows().some(r=>{if(!r.published)return false;const a=JSON.parse(r.published);return seriesKey(a.series)&&this.albumSeriesPublic(a.series)&&a.photos.includes(id);});}
   async saveProfile(form){
     let key=String(form.get("series")||""),creating=!key;const settings=this.settings();
     if(!creating&&!hasProfile(settings,key))throw Error("Unknown series.");
@@ -158,6 +195,10 @@ export class PluffyCMS extends DurableObject{
       return Response.json(ids);
     }
     if(p==="/public-series"&&req.method==="GET")return Response.json(this.publicProfiles());
+    if(p==="/albums"&&req.method==="GET")return Response.json(this.albums());
+    if(p==="/public-albums"&&req.method==="GET")return Response.json(this.publicAlbums());
+    if(p==="/album/save"&&req.method==="POST"){try{return Response.json(await this.saveAlbum(await req.formData()));}catch(e){return Response.json({error:e.message},{status:400});}}
+    if(p==="/album/publish"&&req.method==="POST"){try{const {album,published}=await req.json();if(typeof published!=="boolean")throw Error("Invalid publication request.");this.publishAlbum(album,published);return Response.json({ok:true});}catch(e){return Response.json({error:e.message},{status:400});}}
     if(p==="/profile/save"&&req.method==="POST"){
       try{return Response.json(await this.saveProfile(await req.formData()));}catch(e){return Response.json({error:e.message},{status:400});}
     }
@@ -170,7 +211,7 @@ export class PluffyCMS extends DurableObject{
     if((p==="/media"||p==="/public-media")&&req.method==="GET"){
       const id=new URL(req.url).searchParams.get("id");
       if(!mediaKey(id))return new Response(null,{status:404});
-      if(p==="/public-media"&&!this.profileRows().some(r=>r.published&&publishedMedia(JSON.parse(r.published)).includes(id)))return new Response(null,{status:404});
+      if(p==="/public-media"&&!this.profileRows().some(r=>r.published&&publishedMedia(JSON.parse(r.published)).includes(id))&&!this.albumMediaPublic(id))return new Response(null,{status:404});
       const r=this.sql.exec("SELECT mime,bytes FROM studio_media WHERE id=?",id).toArray()[0];
       return r?new Response(r.bytes,{headers:{"Content-Type":r.mime,"X-Content-Type-Options":"nosniff","Cache-Control":p==="/public-media"?"public, max-age=300":"private, no-store"}}):new Response(null,{status:404});
     }
@@ -294,3 +335,30 @@ export function cmsPanel(series,settings,overrides,selected,token,message="",vid
   const canPublish=series==="ps"&&n<=40;
   return '<section id="cms" class="panel cms"><div class="section-head"><h2>Episode manager</h2><span class="muted">'+count+' planned</span></div><div class="episode-picker-layout"><div><form method="get" action="/#cms" class="jump-form"><input type="hidden" name="series" value="'+esc(series)+'"><label for="jump-episode">Go to episode</label><div class="jump-row"><input type="number" id="jump-episode" name="edit" min="1" max="'+count+'" value="'+n+'" required><button type="submit">Go</button></div></form><div class="ep-picks">'+nav+'</div><div class="pager"><span>'+start+'–'+end+' of '+count+'</span>'+paging+'</div></div><aside class="status-legend" aria-label="Episode status legend"><h3>Status guide</h3>'+Object.keys(STATUSES).map(k=>statusBadge(k)).join("")+'<p class="muted">Select a number to edit its details and status.</p></aside></div><div class="section-head episode-edit-title"><h3>Episode '+n+'</h3>'+statusBadge(chosen)+'</div><p class="muted">'+esc(actual)+' '+(custom?'Saved details.':'Default details.')+'</p>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+'<form method="post" action="/cms/save"><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="series" value="'+esc(series)+'"><input type="hidden" name="episode" value="'+n+'"><label for="episode-status">Episode status</label><select id="episode-status" name="production_status">'+statusOptions(validStatus(d.status)?d.status:"",automatic)+'</select><label>Episode name (optional)</label><input name="name" maxlength="160" value="'+esc(d.name)+'"><label>Episode plot</label><textarea name="plot" rows="4" maxlength="2000">'+esc(d.plot)+'</textarea><label>Release date (08:00 MYT; empty = immediate, if uploaded)</label><input type="date" name="release" value="'+esc(d.release)+'"><p class="muted">'+(canPublish?'Saving title, plot, date and music updates public metadata.':'Episode details are saved privately in Studio.')+' Status is a planning note, not access control.</p><h3>Soundtrack credits</h3><p class="muted">Enter the title, singer and official Epidemic Sound song link.</p><input type="hidden" name="song_form" value="1"><div id="songs">'+(d.tracks.length?d.tracks.map(songRow).join(""):songRow())+'</div><template id="song-template">'+songRow()+'</template><p><button type="button" id="add-song">+ Add another song</button></p><script src="/cms-form.js" defer></script><div class="actions"><button name="action" value="save">'+(canPublish?'Save &amp; publish metadata':'Save episode')+'</button><button name="action" value="reset" formnovalidate>Restore defaults</button></div></form></section>';
 }
+
+
+export async function albumList(env){const r=await stub(env).fetch("https://cms.internal/albums");if(!r.ok)throw Error("Album storage unavailable.");return r.json();}
+export async function publicAlbumsAPI(req,env){
+  const headers={"Access-Control-Allow-Origin":ORIGIN,"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff"};
+  if(req.method!=="GET")return new Response(null,{status:405,headers});
+  try{const r=await stub(env).fetch("https://cms.internal/public-albums");if(!r.ok)throw Error("Albums unavailable");return new Response(await r.text(),{headers});}catch{return new Response("[]",{status:503,headers});}
+}
+export async function saveAlbum(form,env){const r=await stub(env).fetch("https://cms.internal/album/save",{method:"POST",body:form}),b=await r.json();if(!r.ok)throw Error(b.error||"Album could not be saved.");return b.album;}
+export async function publishAlbum(form,env,published){const album=form.get("album"),r=await stub(env).fetch("https://cms.internal/album/publish",{method:"POST",body:JSON.stringify({album,published})}),b=await r.json();if(!r.ok)throw Error(b.error||"Album could not be updated.");return album;}
+export function albumPanel(albums,settings,token,{selected="",creating=false,series="",message=""}={}){
+  if(!albums||!settings)return '<section class="panel cms"><h2>Album management</h2><p class="notice">Album storage unavailable. Refresh to try again.</p></section>';
+  const field=token=>'<input type="hidden" name="csrf" value="'+esc(token)+'">',target='/?albums=1';
+  const status=a=>a.published?(a.draftChanged?'Published · draft changes':'Published'):'Draft';
+  const rows=albums.map(a=>'<a class="album-admin-card" href="'+target+'&amp;album='+esc(a.id)+'">'+(a.draft.photos[0]?'<img src="'+esc(mediaURL(a.draft.photos[0]))+'" alt="">':'<span aria-hidden="true">▧</span>')+'<div><h3>'+esc(a.draft.title)+'</h3><p class="muted">'+esc(settings[a.draft.series]?.title||"Unknown series")+' · '+a.draft.photos.length+' photos</p><small>'+status(a)+'</small></div></a>').join("");
+  const item=albums.find(a=>a.id===selected);
+  const top='<nav class="actions series-nav"><a href="/#series">‹ All series</a><a href="'+target+'">All albums</a><a class="new-series-button" href="'+target+'&amp;newAlbum=1'+(seriesKey(series)?'&amp;forSeries='+esc(series):'')+'">+ Create album</a></nav>';
+  if(!creating&&!item)return top+'<section class="panel cms" id="albums"><h2>Album management</h2><p class="muted">Create photo collections for your series, including character artwork, posters and behind-the-scenes images.</p>'+(message?'<p class="notice" role="status">'+esc(message)+'</p>':'')+(selected?'<p class="notice">Album not found.</p>':'')+'<div class="album-admin-grid">'+(rows||'<p class="muted">No albums yet. Create your first album.</p>')+'</div></section>';
+  const draft=item?.draft||{series:hasProfile(settings,series)?series:"",title:"",description:"",photos:[]};
+  const photos=draft.photos.map((id,i)=>'<div class="album-photo"><img src="'+esc(mediaURL(id))+'" alt="Album photo '+(i+1)+'"><label class="check-label"><input type="checkbox" name="remove_'+esc(id)+'" value="1"> Remove</label></div>').join("");
+  const options='<option value="">Choose a series</option>'+Object.entries(settings).map(([key,v])=>'<option value="'+esc(key)+'"'+(key===draft.series?' selected':'')+'>'+esc(v.title)+(v.published?'':' (draft)')+'</option>').join("");
+  return top+'<section id="albums" class="panel cms"><div class="section-head"><h2>'+(item?'Edit album':'Create album')+'</h2>'+(item?'<span class="draft-note">'+status(item)+'</span>':'')+'</div>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+
+    '<form id="album-form" method="post" enctype="multipart/form-data" action="/cms/album">'+field(token)+'<input type="hidden" name="album" value="'+esc(item?.id||"")+'"><label for="album-series">Series</label><select id="album-series" name="series" required>'+options+'</select><label for="album-title">Album title</label><input id="album-title" name="title" value="'+esc(draft.title)+'" maxlength="160" required placeholder="e.g. Behind the scenes"><label for="album-description">Description (optional)</label><textarea id="album-description" name="description" rows="3" maxlength="2000">'+esc(draft.description)+'</textarea><h3>Photos</h3>'+(photos?'<div class="album-photo-grid">'+photos+'</div>':'<p class="muted">No photos uploaded yet.</p>')+'<label for="album-files">Add photos</label><input type="file" id="album-files" name="album_photo" accept="image/jpeg,image/png,image/webp" multiple><p class="muted">Up to 24 photos per album. The first photo is the cover. JPG, PNG and WebP are resized automatically.</p><p id="album-status" class="notice" role="status"></p><div class="actions"><button type="submit">'+(item?'Save album changes':'Create album')+'</button><a href="'+target+'">Back to albums</a></div></form>'+
+    (item?'<div class="publish-profile"><h3>Public album</h3><p class="muted">'+(item.published?(item.draftChanged?'Publish again to apply saved changes.':'This album is visible on pluffyminis.'):'This album is private until you publish it. The linked series must also be published.')+'</p><div class="actions"><form method="post" action="/cms/album/publish">'+field(token)+'<input type="hidden" name="album" value="'+esc(item.id)+'"><button type="submit">Publish album</button></form>'+(item.published?'<form method="post" action="/cms/album/unpublish">'+field(token)+'<input type="hidden" name="album" value="'+esc(item.id)+'"><button type="submit">Unpublish album</button></form><a href="https://tonysigan-rgb.github.io/tony-sigan-portfolio/pluffy-albums.html#'+esc(item.id)+'" target="_blank" rel="noopener">View public album ↗</a>':'')+'</div></div>':'')+'<script src="/studio-album.js" defer></script></section>';
+}
+
+export const albumScript="(()=>{const form=document.getElementById(\"album-form\");if(!form)return;const notice=document.getElementById(\"album-status\"),files=document.getElementById(\"album-files\"),button=form.querySelector('button[type=\"submit\"]');\nasync function compress(file){\n if(![\"image/png\",\"image/jpeg\",\"image/webp\"].includes(file.type))throw Error(\"Use JPEG, PNG or WebP.\");\n if(file.size>20*1024*1024)throw Error(\"Images must be under 20 MB before resizing.\");\n const bitmap=await createImageBitmap(file);try{const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement(\"canvas\");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext(\"2d\");ctx.fillStyle=\"#fff\";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);let blob;for(const q of [.86,.75,.62,.48,.34]){blob=await new Promise(ok=>canvas.toBlob(ok,\"image/jpeg\",q));if(blob&&blob.size<=750000)break;}if(!blob||blob.size>750000)throw Error(\"Could not resize one image. Choose a smaller file.\");return new File([blob],\"image.jpg\",{type:\"image/jpeg\"});}finally{bitmap.close();}\n}\n\nlet busy=false;form.addEventListener(\"submit\",async e=>{e.preventDefault();if(busy)return;busy=true;button.disabled=true;try{\n const kept=form.querySelectorAll('.album-photo input[type=\"checkbox\"]:not(:checked)').length;\n if(kept+files.files.length>24)throw Error(\"An album can contain up to 24 photos.\");\n const data=new FormData(form);data.delete(\"album_photo\");\n for(let i=0;i<files.files.length;i++){notice.textContent=\"Preparing photo \"+(i+1)+\" of \"+files.files.length+\"…\";data.append(\"album_photo\",await compress(files.files[i]));}\n const tr=await fetch(\"/csrf\",{credentials:\"same-origin\",cache:\"no-store\"});\n if(!tr.ok)throw Error(\"Sign in in another Studio tab, then retry here. Your album details are still in the form.\");\n const {csrf}=await tr.json();if(typeof csrf!==\"string\"||!/^[a-f0-9]{64}$/.test(csrf))throw Error(\"Unable to refresh the form.\");\n data.set(\"csrf\",csrf);notice.textContent=\"Saving album…\";\n const r=await fetch(form.action,{method:\"POST\",body:data,headers:{Accept:\"application/json\"},credentials:\"same-origin\",cache:\"no-store\"});\n if(r.status===401||r.status===403)throw Error(\"Your session changed. Sign in in another Studio tab and retry.\");\n if(!r.ok){const doc=new DOMParser().parseFromString(await r.text(),\"text/html\");throw Error(doc.querySelector(\"p\")?.textContent||doc.body.textContent?.slice(0,250)||\"Unable to save album.\");}\n const saved=await r.json();if(typeof saved.location!==\"string\"||!saved.location.startsWith(\"/?albums=1&album=\"))throw Error(\"Unable to confirm save. Check your albums before retrying.\");location.assign(saved.location);\n}catch(err){notice.textContent=err.message||\"Upload failed.\";busy=false;button.disabled=false;}});})();";

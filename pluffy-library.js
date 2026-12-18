@@ -35,10 +35,15 @@
     render();
     tabs.querySelector('[data-library-tab="history"]').focus();
   });
-  p.append(tabs,clear,make("div","pluffy-library-list"));root.replaceChildren(toggle,p);
+  p.append(tabs,clear,make("div","pluffy-library-list"));
+  const icon=(href,label,markup)=>{const a=make("a","pluffy-viewer-icon");a.href=href+(app?"":"?from=web");a.setAttribute("aria-label",label);a.title=label;a.innerHTML=markup;return a;};
+  const bell=icon("pluffy-notifications.html","Notifications",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10M10 21h4"/></svg>');
+  const badge=make("span","pluffy-notification-badge");badge.dataset.releaseBadge="";badge.setAttribute("aria-hidden","true");bell.append(badge);
+  const account=icon("pluffy-account.html","Account",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.7"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg>');
+  root.replaceChildren(toggle,bell,account,p);window.PLUFFY_FEATURES?.badges();
   toggle.addEventListener("click",()=>{pinned=!pinned;open(pinned);});
-  root.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){hovered=true;open(true);}});
-  root.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){hovered=false;if(!pinned&&!root.contains(document.activeElement))open(false);}});
+  toggle.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){hovered=true;open(true);}});p.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")hovered=true;});
+  root.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){hovered=false;if(!pinned&&!root.contains(document.activeElement))open(false);}});for(const icon of [bell,account])icon.addEventListener("pointerenter",()=>{if(!pinned){hovered=false;open(false);}});
   root.addEventListener("focusout",e=>{if(!root.contains(e.relatedTarget)&&!hovered&&!pinned)open(false);});
   p.addEventListener("click",e=>{if(e.target.closest("a")){pinned=false;open(false);}});
  };

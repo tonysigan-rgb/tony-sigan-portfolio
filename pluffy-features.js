@@ -25,7 +25,7 @@
  if(old.enabled&&typeof Notification!=="undefined"&&Notification.permission==="granted"){try{const n=new Notification("New on pluffyminis",{body:"P.S. I Think, I Like You · "+fresh.map(x=>"EP"+String(x).padStart(2,"0")).join(", "),icon:"drama-icon.png"});n.onclick=()=>{window.focus();location.href="drama.html?ep="+fresh.at(-1)}}catch{}}
  }
  const count=()=>read(nk,{unread:[]}).unread.length;
- function badges(){document.querySelectorAll("[data-release-badge]").forEach(n=>{const c=count();n.textContent=c?" ("+c+")":""})}
- window.PLUFFY_FEATURES={request,read,write,el,react,releases,scan,count,notificationKey:nk};
- window.PLUFFY?.whenReady(()=>{scan();badges();document.addEventListener("visibilitychange",()=>{if(!document.hidden){scan();badges()}})});
+ function badges(){document.querySelectorAll("[data-release-badge]").forEach(n=>{const c=count();n.textContent=c?(n.classList.contains("pluffy-notification-badge")?(c>99?"99+":String(c)):" ("+c+")"):"";if(n.classList.contains("pluffy-notification-badge"))n.parentElement.setAttribute("aria-label",c?"Notifications, "+c+" unread":"Notifications")})}
+ window.PLUFFY_FEATURES={request,read,write,el,react,releases,scan,count,badges,notificationKey:nk};
+ window.PLUFFY?.whenReady(()=>{scan();badges();document.addEventListener("visibilitychange",()=>{if(!document.hidden){scan();badges()}});window.addEventListener("pageshow",badges);window.addEventListener("storage",e=>{if(e.key===nk)badges()});});
 })();

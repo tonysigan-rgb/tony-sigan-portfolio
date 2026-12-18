@@ -100,7 +100,7 @@
     </style>
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
-    <link rel="stylesheet" href="pluffy-library.css?v=2">
+    <link rel="stylesheet" href="pluffy-library.css?v=20261218-viewer-nav">
     <link rel="stylesheet" href="pluffy-features.css?v=1">
   </head>
   <body data-pluffy-holiday="browse">
@@ -108,10 +108,10 @@
 
     <script src="pluffy-watchlist.js?v=2"></script>
     <script src="pluffy-fit-titles.js?v=1"></script>
-    <script src="pluffy-library.js?v=3"></script>
+    <script src="pluffy-library.js?v=20261218-viewer-nav"></script>
     <script src="pluffy-analytics.js?v=2"></script>
     <script src="pluffy-data.js?v=20261218-series-editor"></script>
-    <script src="pluffy-features.js?v=1"></script>
+    <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script>
     window.PLUFFY.whenReady(function () {
       /* ---------- SERIES (add a new show here) ---------- */
@@ -171,7 +171,7 @@
           <p class="kicker">PLUFFY MINIS ORIGINALS</p>
           <h1>All Series</h1>
           
-          <div class="watch-title"><h2>Browse series</h2><a class="pluffy-explore-link" href="pluffy-explore.html">Explore<span data-release-badge></span></a></div>
+          <div class="watch-title"><h2>Browse series</h2><div class="pluffy-feature-links"><a class="pluffy-explore-link" href="pluffy-albums.html">Albums</a><a class="pluffy-explore-link" href="pluffy-explore.html">Explore</a></div></div>
           <div class="grid2">${SERIES.map(seriesCard).join("")}</div>
           ${FOOTER}
         </div>`;
@@ -192,7 +192,7 @@
               : !s.player ? `<p class="small">Release date to be announced.</p>` : rp ? `<a class="btn" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`
               : `<a class="btn" href="${s.player}?ep=1&app=1">▶ Start watching · EP01</a>`}
             ${s.trailer ? `<a class="btn ghost" href="${s.trailer}&app=1">Watch teaser</a>` : ""}
-            <div>${saveButton(s)}</div><div style="margin-top:.7rem"><a class="pluffy-explore-link" href="pluffy-explore.html#characters">Meet the characters</a></div>
+            <div>${saveButton(s)}</div><div style="margin-top:.7rem"><a class="pluffy-explore-link" href="pluffy-explore.html#characters">Meet the characters</a> · <a class="pluffy-explore-link" href="pluffy-albums.html?series=${encodeURIComponent(s.key)}">Albums</a></div>
           </div>`;
         if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p></div>${FOOTER}</div>`;
         return top + `
@@ -218,7 +218,7 @@
         document.getElementById("app").innerHTML = s ? seriesPage(s) : library();
         window.pluffyLibraryMount(document.getElementById("libraryMenu"),SERIES,true);
         window.pluffyFitTitles();
-        document.querySelectorAll("[data-release-badge]").forEach(n=>{const c=window.PLUFFY_FEATURES.count();n.textContent=c?" ("+c+")":"";});
+        window.PLUFFY_FEATURES.badges();
         if(resetScroll)window.scrollTo(0, 0);
       }
       addEventListener("hashchange",()=>route());
@@ -238,3 +238,4 @@
     </script>
   </body>
 </html>
+
