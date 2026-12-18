@@ -8,6 +8,10 @@
     {
       "binding": "VIDEOS",
       "bucket_name": "pluffy-minis"
+    },
+    {
+      "binding": "PAID_VIDEOS",
+      "bucket_name": "pluffy-minis-paid"
     }
   ],
   "ratelimits": [
