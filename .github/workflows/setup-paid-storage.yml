@@ -1,0 +1,75 @@
+name: Prepare private paid episode storage
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/setup-paid-storage.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pluffy-paid-storage
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create and verify private paid video bucket
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Existing Cloudflare deployment credentials are missing."
+            exit 1
+          fi
+          bucket=pluffy-minis-paid
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets"
+          umask 077
+          response="$(mktemp)"
+          trap 'rm -f "$response"' EXIT
+          cf_request() {
+            local method="$1" url="$2"
+            shift 2
+            http_code="$(curl --silent --show-error --max-time 30 --output "$response" --write-out '%{http_code}' --request "$method" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --header 'Content-Type: application/json' "$url" "$@")"
+          }
+          require_success() {
+            if [[ "$http_code" != 2* ]] || ! jq -e '.success == true' "$response" >/dev/null; then
+              echo "::error::Cloudflare R2 $1 failed (HTTP $http_code). Ensure the deployment token has Workers R2 Storage Edit permission."
+              jq -r '.errors[]? | "Cloudflare error code: " + (.code | tostring)' "$response" || true
+              exit 1
+            fi
+          }
+          cf_request GET "$api/$bucket"
+          if [[ "$http_code" == 404 ]]; then
+            cf_request POST "$api" --data '{"name":"pluffy-minis-paid"}'
+            require_success "creation"
+            echo "Created bucket: $bucket"
+          else
+            require_success "bucket lookup"
+            echo "Bucket already exists: $bucket"
+          fi
+          cf_request GET "$api/$bucket"
+          require_success "bucket verification"
+          jq -e --arg bucket "$bucket" '.result.name == $bucket' "$response" >/dev/null
+          cf_request GET "$api/$bucket/domains/managed"
+          require_success "managed domain check"
+          if ! jq -e '.result.enabled == false' "$response" >/dev/null; then
+            echo "::error::The bucket has not been verified private: r2.dev must be disabled."
+            exit 1
+          fi
+          cf_request GET "$api/$bucket/domains/custom"
+          require_success "custom domain check"
+          if ! jq -e '(.result.domains | type == "array") and (.result.domains | length == 0)' "$response" >/dev/null; then
+            echo "::error::The bucket has custom domains; review access before uploading paid episodes."
+            exit 1
+          fi
+          echo "Verified: $bucket exists, r2.dev disabled, no custom domains."
+          printf '### Private R2 paid storage verified\nBucket: `pluffy-minis-paid`\n\nPublic development URL: disabled. Custom domains: none. Existing public bucket: unchanged.\n' >> "$GITHUB_STEP_SUMMARY"
