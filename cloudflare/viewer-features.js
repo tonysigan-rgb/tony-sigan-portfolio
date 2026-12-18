@@ -119,7 +119,8 @@ export class PluffyViewerData extends DurableObject {
    }
    return Response.json({error:"Unknown session action"},{status:400});
   }
-  if(p==="/purchases"){
+  if(p==="/purchases"||p==="/live-purchases"){
+   const live=p==="/live-purchases";
    // This route is reachable only from the Worker, never directly from browsers.
    this.sql.exec("CREATE TABLE IF NOT EXISTS sandbox_orders (item TEXT PRIMARY KEY, order_id TEXT NOT NULL, session_id TEXT UNIQUE, plan TEXT NOT NULL, ep INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0)");
    // Migrate old sandbox purchase rows without deleting their unlock history.
@@ -136,12 +137,23 @@ export class PluffyViewerData extends DurableObject {
     this.sql.exec("UPDATE sandbox_customer SET customer_id=? WHERE slot=1",b.id);return Response.json({ok:true});
    }
    if(!this.sql.exec("PRAGMA table_info(sandbox_orders)").toArray().some(c=>c.name==="series_key"))this.sql.exec("ALTER TABLE sandbox_orders ADD COLUMN series_key TEXT NOT NULL DEFAULT 'ps'");
-   const key=b.seriesKey??"ps",validKey=key==="ps"||key==="i-dont-want-to-live-yet"||typeof key==="string"&&/^s-[a-f0-9]{32}$/.test(key);
+   if(live){
+    if(!this.sql.exec("PRAGMA table_info(sandbox_orders)").toArray().some(c=>c.name==="intent_id"))this.sql.exec("ALTER TABLE sandbox_orders ADD COLUMN intent_id TEXT");
+    if(!this.sql.exec("PRAGMA table_info(sandbox_orders)").toArray().some(c=>c.name==="revoked"))this.sql.exec("ALTER TABLE sandbox_orders ADD COLUMN revoked INTEGER NOT NULL DEFAULT 0");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS live_revocations (intent_id TEXT PRIMARY KEY)");
+    if(b.action==="revoke"){
+     if(typeof b.intent!=="string"||!/^pi_[A-Za-z0-9_]{6,180}$/.test(b.intent))return Response.json({error:"Invalid intent"},{status:400});
+     this.sql.exec("INSERT OR IGNORE INTO live_revocations VALUES(?)",b.intent);
+     this.sql.exec("UPDATE sandbox_orders SET revoked=1 WHERE intent_id=?",b.intent);
+     return Response.json({ok:true});
+    }
+   }
+   const key=b.seriesKey??"ps",validKey=key==="ps"||!live&&(key==="i-dont-want-to-live-yet"||typeof key==="string"&&/^s-[a-f0-9]{32}$/.test(key));
    const localItem=b.plan==="series"&&b.ep===0?"series":b.plan==="episode"&&Number.isInteger(b.ep)&&b.ep>=1&&b.ep<=(key==="ps"?40:999)?"ep:"+b.ep:null;
    const item=validKey&&localItem?(key==="ps"?localItem:key+":"+localItem):null;
    const get=()=>item?this.sql.exec("SELECT * FROM sandbox_orders WHERE item=?",item).toArray()[0]:null;
    const pending=()=>this.sql.exec("SELECT * FROM sandbox_orders WHERE paid=0 ORDER BY rowid").toArray();
-   const state=()=>{const rows=this.sql.exec("SELECT series_key,plan,ep FROM sandbox_orders WHERE paid=1 ORDER BY ep").toArray(),p=pending()[0],purchases={};for(const r of rows){const g=purchases[r.series_key]??={series:false,episodes:[]};if(r.plan==="series")g.series=true;else g.episodes.push(r.ep);}return {series:!!purchases.ps?.series,episodes:purchases.ps?.episodes||[],purchases,pending:p?{seriesKey:p.series_key,plan:p.plan,ep:p.ep}:null};};
+   const state=()=>{const rows=this.sql.exec("SELECT series_key,plan,ep FROM sandbox_orders WHERE paid=1"+(live?" AND revoked=0":"")+" ORDER BY ep").toArray(),p=pending()[0],purchases={};for(const r of rows){const g=purchases[r.series_key]??={series:false,episodes:[]};if(r.plan==="series")g.series=true;else g.episodes.push(r.ep);}return {series:!!purchases.ps?.series,episodes:purchases.ps?.episodes||[],purchases,pending:p?{seriesKey:p.series_key,plan:p.plan,ep:p.ep}:null};};
    if(b.action==="pending")return Response.json({pending:pending()[0]||null});
    if(b.action==="status")return Response.json(state());
    if(!item)return Response.json({error:"Invalid item"},{status:400});
@@ -158,7 +170,7 @@ export class PluffyViewerData extends DurableObject {
     return Response.json({order:row.order_id,session:row.session_id,paid:!!row.paid,customer:row.customer_id});
    }
    if(b.action==="record"){
-    if(typeof b.id!=="string"||!/^cs_test_[A-Za-z0-9_]{10,180}$/.test(b.id))return Response.json({error:"Invalid session"},{status:400});
+    if(typeof b.id!=="string"||!(live?/^cs_live_[A-Za-z0-9_]{10,180}$/:/^cs_test_[A-Za-z0-9_]{10,180}$/).test(b.id))return Response.json({error:"Invalid session"},{status:400});
     const row=get();if(!row||row.order_id!==b.order||row.session_id&&row.session_id!==b.id)return Response.json({error:"Order changed"},{status:409});
     this.sql.exec("UPDATE sandbox_orders SET session_id=? WHERE item=? AND order_id=?",b.id,item,b.order);return Response.json({ok:true});
    }
@@ -171,7 +183,11 @@ export class PluffyViewerData extends DurableObject {
    }
    if(b.action==="fulfill"){
     const row=get();if(!row||row.session_id!==b.id||(row.customer_id||null)!==(b.customer||null)||b.amount!==(b.plan==="series"?699:99))return Response.json({fulfilled:false});
-    this.sql.exec("UPDATE sandbox_orders SET paid=1 WHERE item=? AND session_id=?",item,b.id);
+    if(live){
+     if(typeof b.intent!=="string"||!/^pi_[A-Za-z0-9_]{6,180}$/.test(b.intent)||row.intent_id&&row.intent_id!==b.intent)return Response.json({fulfilled:false});
+     const revoked=this.sql.exec("SELECT intent_id FROM live_revocations WHERE intent_id=?",b.intent).toArray().length>0;
+     this.sql.exec("UPDATE sandbox_orders SET paid=1,intent_id=?,revoked=? WHERE item=? AND session_id=?",b.intent,revoked?1:0,item,b.id);
+    }else this.sql.exec("UPDATE sandbox_orders SET paid=1 WHERE item=? AND session_id=?",item,b.id);
     return Response.json({fulfilled:true,...state()});
    }
    return Response.json({error:"Invalid action"},{status:400});

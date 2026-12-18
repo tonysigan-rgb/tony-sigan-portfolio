@@ -1,5 +1,5 @@
 // Stripe Checkout sandbox integration. Never store keys in public JS or git.
-// Live charges and production video delivery deliberately remain disabled until sandbox acceptance.
+// Sandbox credentials and grants remain independent of the live integration.
 import { authenticatedViewer } from "./viewer-features.js";
 import { cmsList, purchaseCatalog, seriesKey } from "./studio-cms.js";
 const ORIGIN="https://tonysigan-rgb.github.io";
@@ -16,6 +16,8 @@ const sidOK=id=>typeof id==="string"&&/^cs_test_[A-Za-z0-9_]{10,180}$/.test(id);
 const testKey=env=>/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||"");
 const webhookReady=env=>/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||"");
 const ready=env=>testKey(env)&&webhookReady(env);
+export const liveMode=env=>env.LIVE_PAYMENTS_ENABLED==="1"||/^(sk|rk)_live_/.test(env.STRIPE_LIVE_SECRET_KEY||"");
+export const liveReady=env=>env.LIVE_PAYMENTS_ENABLED==="1"&&/^(sk|rk)_live_/.test(env.STRIPE_LIVE_SECRET_KEY||"")&&/^whsec_/.test(env.STRIPE_LIVE_WEBHOOK_SECRET||"")&&typeof env.PREMIUM_VIDEO_SECRET==="string"&&env.PREMIUM_VIDEO_SECRET.length>=32;
 const account=(env,uid)=>env.VIEWER_DATA.get(env.VIEWER_DATA.idFromName("account:"+uid));
 async function purchase(env,uid,body){
  const r=await account(env,uid).fetch("https://viewer.internal/purchases",{method:"POST",body:JSON.stringify(body)});
@@ -105,12 +107,12 @@ export async function stripeWebhook(req,env){
   return json({received:true});
  }catch{return json({error:"Retry delivery"},503);}
 }
-function releaseAt(metadata,ep){
+export function releaseAt(metadata,ep){
  const date=metadata[String(ep)]?.release;
  if(typeof date==="string")return date?Date.parse(date+"T08:00:00+08:00"):0;
  return ep<4?0:ep===4?Date.parse("2026-11-09T08:00:00+08:00"):Date.parse("2026-11-23T08:00:00+08:00")+(ep-5)*7*864e5;
 }
-const episodeObject=ep=>PREFIX+"ps-ep"+String(ep).padStart(2,"0")+".mp4";
+export const episodeObject=ep=>PREFIX+"ps-ep"+String(ep).padStart(2,"0")+".mp4";
 export async function paidAvailability(req,env){
  if(req.method!=="GET")return json({error:"Method not allowed"},405);
  try{
@@ -119,7 +121,12 @@ export async function paidAvailability(req,env){
   const episodes={};for(const item of listing.objects){const m=item.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(!m||!validPaidEp(+m[1]))continue;const ep=+m[1];const when=releaseAt(metadata,ep);
    episodes[ep]={uploaded:true,released:Number.isFinite(when)&&when<=Date.now()};
   }
-  return json({episodes,publicEpisodes,catalog,testMode:true,checkoutReady:ready(env)});
+  const production=liveMode(env);
+  if(production)for(const [key,cfg] of Object.entries(catalog)){
+    cfg.sellableEpisodes=key==="ps"&&cfg.enabled&&!listing.truncated&&!publicListing.truncated?cfg.premiumEpisodes.filter(n=>episodes[n]?.uploaded&&episodes[n]?.released&&!publicEpisodes[n]):[];
+    cfg.liveSupported=key==="ps";cfg.passAvailable=cfg.sellableEpisodes.length>0;
+  }
+  return json({episodes,publicEpisodes,catalog,paymentMode:production?"live":"test",testMode:!production,checkoutReady:production?liveReady(env):ready(env)});
  }catch{return json({error:"Availability unavailable",testMode:true,checkoutReady:false},503);}
 }
 export async function paymentsAPI(req,env){
@@ -156,6 +163,7 @@ export async function paymentsAPI(req,env){
    return json({...await purchase(env,uid,{action:"status"}),result,checkoutReady:true,testMode:true,email});
   }
   if(b.action==="checkout"){
+   if(liveMode(env))return json({error:"Test checkout is closed. Refresh for real purchases."},409);
    const key=b.seriesKey??"ps",catalog=await purchaseCatalog(env),cfg=seriesKey(key)&&Object.hasOwn(catalog,key)?catalog[key]:null;
    if(!cfg?.enabled)return json({error:"This series is not available for sandbox purchases yet."},409);
    const plan=purchasePlan(b.plan,b.ep,key,cfg.title);if(!plan||plan.plan==="episode"&&!isPremium(cfg,plan.ep))return json({error:"Invalid premium episode"},400);
@@ -211,7 +219,7 @@ export async function freeVideo(req,env){
   return await streamObject(req,env.PAID_VIDEOS,episodeObject(ep));
  }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});}
 }
-async function streamObject(req,bucket,name){
+export async function streamObject(req,bucket,name){
  const object=await bucket.head(name);if(!object)return new Response(null,{status:404});
  const headers=new Headers({"Content-Type":"video/mp4","Accept-Ranges":"bytes","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Access-Control-Allow-Origin":ORIGIN});
  if(req.method==="HEAD"){headers.set("Content-Length",String(object.size));return new Response(null,{headers});}

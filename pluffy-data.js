@@ -278,7 +278,7 @@ window.PLUFFY.soundtrack = {
       done = Promise.all([Promise.race([check().catch(() => null), timeout]),loadCMS(),loadPaid()]).then(([fresh,_,paid]) => {
         P.checked = !!fresh;
         const list = fresh || lastKnown() || [];
-        P.catalog=paid?.catalog||{};P.accessReady=!!paid?.catalog?.ps;
+        P.catalog=paid?.catalog||{};P.paymentMode=paid?.paymentMode||"test";P.checkoutReady=!!paid?.checkoutReady;P.accessReady=!!paid?.catalog?.ps;
         P.episodes.forEach((e,i)=>{
           const n=i+1,privateItem=paid?.episodes?.[n],publicUploaded=paid?.publicEpisodes?!!paid.publicEpisodes[n]:i<8&&!!list[i];
           e.paid=P.isPremium("ps",n);e.paidReleased=e.paid&&!!privateItem?.released;

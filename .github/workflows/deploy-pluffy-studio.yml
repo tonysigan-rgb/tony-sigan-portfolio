@@ -10,6 +10,8 @@ on:
       - 'cloudflare/audience-analytics.js'
       - 'cloudflare/viewer-features.js'
       - 'cloudflare/payments.js'
+      - 'cloudflare/live-payments.js'
+      - 'tests/live-payments.test.mjs'
       - 'cloudflare/wrangler.studio.json'
       - 'tests/episode-access.test.mjs'
 
@@ -30,7 +32,7 @@ jobs:
         with:
           node-version: "24"
       - name: Verify episode access and sandbox grants
-        run: node --test tests/episode-access.test.mjs
+        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs
       - name: Validate credentials and deploy private Worker
         shell: bash
         env:

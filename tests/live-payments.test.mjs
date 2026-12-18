@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {registerHooks} from "node:module";
+import {DatabaseSync} from "node:sqlite";
+registerHooks({resolve(specifier,context,next){if(specifier==="cloudflare:workers")return {url:"data:text/javascript,export class DurableObject {}",shortCircuit:true};return next(specifier,context);}});
+const {PluffyCMS,saveCMS}=await import("../cloudflare/studio-cms.js");
+const {PluffyViewerData}=await import("../cloudflare/viewer-features.js");
+const {liveMode,liveReady,paidAvailability}=await import("../cloudflare/payments.js");
+const {livePaymentsAPI,livePurchase,verifiedLiveSession,premiumVideo,stripeLiveWebhook,sellableEpisodes}=await import("../cloudflare/live-payments.js");
+function context(){const db=new DatabaseSync(":memory:");return {storage:{sql:{exec(sql,...args){const st=db.prepare(sql);if(st.columns().length)return {toArray:()=>st.all(...args)};st.run(...args);return {toArray:()=>[]};}}}};}
+const stub=o=>({idFromName:k=>k,get:()=>({fetch:(url,init)=>o.fetch(new Request(url,init))})});
+const uid="a".repeat(64),session="b".repeat(64),customer="cus_123456789",sid="cs_live_12345678901234567890",intent="pi_123456789",app="pluffyminis-live-v1",key="P.S. I Think, I Like You/ps-ep09.mp4";
+const modeSecrets={LIVE_PAYMENTS_ENABLED:"1",STRIPE_LIVE_SECRET_KEY:"sk_live_fake_test_only",STRIPE_LIVE_WEBHOOK_SECRET:"whsec_fake_test_only",PREMIUM_VIDEO_SECRET:"a-generated-secret-with-at-least-32-bytes"};
+const r2=keys=>({list:async()=>({objects:keys.map(key=>({key}))}),head:async k=>keys.includes(k)?{size:10}:null,get:async(k,options)=>keys.includes(k)?{body:options?.range?"0123456789".slice(options.range.offset,options.range.offset+options.range.length):"0123456789"}:null});
+const metadata={app,uid,series:"ps",plan:"episode",ep:"9"};
+const stripeSession={id:sid,object:"checkout.session",livemode:true,mode:"payment",status:"complete",payment_status:"paid",currency:"usd",amount_total:99,customer,payment_intent:intent,client_reference_id:uid,metadata};
+async function environment(){
+ const cms=new PluffyCMS(context(),{}),objects=new Map(),viewer={idFromName:k=>k,get:k=>{
+  if(!objects.has(k))objects.set(k,new PluffyViewerData(context(),{}));
+  return {fetch:(url,init)=>objects.get(k).fetch(new Request(url,init))};
+ }};
+ const env={...modeSecrets,CMS:stub(cms),VIEWER_DATA:viewer,VIDEOS:r2([]),PAID_VIDEOS:r2([key]),FEATURE_LIMITER:{limit:async()=>({success:true})}};
+ const f=new FormData();for(const [k,v] of Object.entries({series:"ps",episode:"9",episode_access:"paid",song_form:"1",release:"2026-01-01",action:"save"}))f.set(k,v);
+ await saveCMS(f,env);
+ const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pluffy-session-v1:"+session)),hash=Array.from(new Uint8Array(h),v=>v.toString(16).padStart(2,"0")).join("");
+ await viewer.get("account:"+uid).fetch("https://viewer.internal/session",{method:"POST",body:JSON.stringify({action:"create",hash,email:"viewer@example.test"})});
+ return env;
+}
+const api=(env,b)=>livePaymentsAPI(new Request("https://worker/api/live-payments",{method:"POST",headers:{Origin:"https://tonysigan-rgb.github.io",Authorization:"Bearer pv1."+uid+"."+session},body:JSON.stringify(b)}),env);
+async function eventRequest(type,obj,env){
+ const raw=JSON.stringify({type,livemode:true,data:{object:obj}}),ts=Math.floor(Date.now()/1000);
+ const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.STRIPE_LIVE_WEBHOOK_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const sig=Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(ts+"."+raw))),v=>v.toString(16).padStart(2,"0")).join("");
+ return stripeLiveWebhook(new Request("https://worker/api/stripe-live-webhook",{method:"POST",body:raw,headers:{"Stripe-Signature":"t="+ts+",v1="+sig}}),env);
+}
+test("live checkout is explicitly enabled and never accepts test credentials or a test session",()=>{
+ assert.equal(liveMode({}),false);assert.equal(liveReady({}),false);
+ assert.equal(liveMode({...modeSecrets,LIVE_PAYMENTS_ENABLED:"0"}),true);
+ assert.equal(liveReady({...modeSecrets,LIVE_PAYMENTS_ENABLED:"0"}),false);
+ assert.equal(liveReady({...modeSecrets,STRIPE_LIVE_SECRET_KEY:"sk_test_fake"}),false);
+ assert.equal(liveReady(modeSecrets),true);
+ assert.equal(verifiedLiveSession({...stripeSession,livemode:false},uid),null);
+ assert.equal(verifiedLiveSession({...stripeSession,id:"cs_test_12345678901234567890"},uid),null);
+ assert.equal(verifiedLiveSession({...stripeSession,amount_total:1},uid),null);
+ assert.equal(verifiedLiveSession(stripeSession,"c".repeat(64)),null);
+ assert.equal(verifiedLiveSession(stripeSession,uid).amount,99);
+});
+test("only released, private, premium episodes are eligible; public duplicates are excluded",async()=>{
+ const env=await environment(),result=await sellableEpisodes(env);
+ assert.deepEqual(result.episodes,[9]);
+ const s=await (await paidAvailability(new Request("https://worker/api/paid-availability"),env)).json();
+ assert.equal(s.paymentMode,"live");assert.deepEqual(s.catalog.ps.sellableEpisodes,[9]);assert.equal(s.catalog.ps.passAvailable,true);
+ assert.deepEqual((await sellableEpisodes({...env,VIDEOS:r2([key])})).episodes,[]);
+ assert.equal((await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:10})).status,409);
+ assert.equal((await api(env,{action:"checkout",seriesKey:"i-dont-want-to-live-yet",plan:"series"})).status,409);
+ assert.equal((await api({...env,LIVE_PAYMENTS_ENABLED:"0"},{action:"checkout",seriesKey:"ps",plan:"episode",ep:9})).status,503);
+});
+test("mock live checkout, webhook, entitlement, range playback, duplicate prevention, and refund revocation",async()=>{
+ const env=await environment(),original=globalThis.fetch;let created=0,customerCreated=0;
+ const fakeCustomer={id:customer,livemode:true,email:"viewer@example.test",metadata:{app,uid}};
+ let createParams;
+ globalThis.fetch=async(url,init)=>{
+  const u=new URL(url),path=u.pathname,form=init.body;
+  if(path==="/v1/customers"){customerCreated++;assert.equal(form.get("metadata[app]"),app);return Response.json(fakeCustomer);}
+  if(path==="/v1/customers/"+customer)return Response.json(fakeCustomer);
+  if(path==="/v1/checkout/sessions"&&init.method==="POST"){created++;createParams=form;return Response.json({id:sid,livemode:true,customer,url:"https://checkout.stripe.com/c/pay/test"});}
+  if(path==="/v1/checkout/sessions/"+sid)return Response.json(stripeSession);
+  if(path==="/v1/payment_intents/"+intent)return Response.json({id:intent,livemode:true,status:"succeeded",currency:"usd",amount_received:99,customer,metadata,latest_charge:{id:"ch_12345",refunded:false,disputed:false}});
+  throw Error("Unexpected Stripe call "+path);
+ };
+ try{
+  // Old sandbox grants cannot be used for production video.
+  const sandbox=env.VIEWER_DATA.get("account:"+uid);
+  const call=async b=>(await sandbox.fetch("https://viewer.internal/purchases",{method:"POST",body:JSON.stringify(b)})).json();
+  const c=await call({action:"customer",email:"viewer@example.test"});await call({action:"customer_record",order:c.order,id:customer});
+  const ord=await call({action:"reserve",plan:"episode",ep:9,customer});const tid="cs_test_12345678901234567890";
+  await call({action:"record",plan:"episode",ep:9,order:ord.order,id:tid});await call({action:"fulfill",plan:"episode",ep:9,id:tid,amount:99,customer});
+  assert.equal((await api(env,{action:"watch",seriesKey:"ps",ep:9})).status,403);
+  const start=await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:9});
+  assert.equal(start.status,200);assert.equal(created,1);assert.equal(customerCreated,1);
+  assert.equal(createParams.get("line_items[0][price_data][unit_amount]"),"99");assert.equal(createParams.get("payment_intent_data[metadata][uid]"),uid);
+  assert.equal((await eventRequest("checkout.session.completed",stripeSession,env)).status,200);
+  assert.equal((await eventRequest("checkout.session.completed",stripeSession,env)).status,200);
+  const status=await (await api(env,{action:"status"})).json();assert.deepEqual(status.episodes,[9]);
+  const watch=await api(env,{action:"watch",seriesKey:"ps",ep:9});assert.equal(watch.status,200);const {url}=await watch.json();
+  const playback=await premiumVideo(new Request(url,{headers:{Range:"bytes=2-4"}}),env);assert.equal(playback.status,206);assert.equal(await playback.text(),"234");
+  assert.equal((await premiumVideo(new Request(url.slice(0,-1)+(url.endsWith("0")?"1":"0")),env)).status,403);
+  assert.equal((await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:9})).status,409);assert.equal(created,1);
+  assert.equal((await eventRequest("charge.refunded",{payment_intent:intent,refunded:true},env)).status,200);
+  assert.equal((await premiumVideo(new Request(url),env)).status,403);
+  assert.equal((await api(env,{action:"watch",seriesKey:"ps",ep:9})).status,403);
+  assert.deepEqual((await livePurchase(env,uid,{action:"status"})).episodes,[]);
+ }finally{globalThis.fetch=original;}
+});
