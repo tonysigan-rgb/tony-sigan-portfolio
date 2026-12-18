@@ -15,6 +15,7 @@ on:
       - 'cloudflare/wrangler.studio.json'
       - 'tests/episode-access.test.mjs'
       - 'tests/albums.test.mjs'
+      - '.github/workflows/deploy-pluffy-studio.yml'
 
 permissions:
   contents: read
