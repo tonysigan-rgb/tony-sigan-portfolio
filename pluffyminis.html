@@ -250,7 +250,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261218-support-icon"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-series-editor"></script>
+    <script src="pluffy-data.js?v=20261218-paid-v1"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script>
     window.PLUFFY.whenReady(function () {
@@ -290,7 +290,7 @@
       const ytOk = (e) => !!e.uploaded;   // its video is in the Cloudflare folder
       const eps = window.PLUFFY.episodes;
       const outCount = eps.filter((e) => ytOk(e) && relT(e) <= Date.now()).length;
-      const earlyEp = eps.findIndex((e) => ytOk(e) && relT(e) > Date.now());
+      const earlyEp = eps.findIndex((e,i) => i<8&&ytOk(e) && relT(e) > Date.now());
       const p2 = (n) => String(n).padStart(2, "0");
       SERIES[0].label = outCount > 1 ? `EP01–${p2(outCount)} OUT NOW` : "EP01 OUT NOW";
       const $ = (id) => document.getElementById(id);

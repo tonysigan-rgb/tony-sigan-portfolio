@@ -366,7 +366,7 @@
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
     <link rel="stylesheet" href="pluffy-features.css?v=1">
-  </head>
+  <style>.ep.paid{border-color:#9874c2;cursor:pointer;background:#241d31}.ep.paid::after{content:"🔒 $0.99";position:absolute;bottom:.2rem;font-size:.45rem;color:#e5d4ff;left:0;right:0}</style></head>
   <body data-pluffy-holiday="player">
     <header class="top">
       <a class="brand" href="index.html">TONY SIGAN<span>/ SHORT DRAMA</span></a>
@@ -526,10 +526,11 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-series-editor"></script>
+    <script src="pluffy-data.js?v=20261218-paid-v1"></script>
     <script src="pluffy-features.js?v=1"></script>
     <script>
     window.PLUFFY.whenReady(function () {
+      const requestedPaid=Number(new URLSearchParams(location.search).get("ep"));if(Number.isInteger(requestedPaid)&&requestedPaid>=9&&requestedPaid<=40){location.replace("pluffy-unlock.html?ep="+requestedPaid);return;}
       /* ================================================================
          EDIT YOUR SERIES HERE  (episodes + Monday schedule: see pluffy-data.js)
          - an episode plays once its video (ps-epNN.mp4) is in the Cloudflare folder;
@@ -585,6 +586,7 @@
       const VIDEO_BASE = (window.PLUFFY.videoBase || "").replace(/\/?$/, "/");
       // Each episode looks for its file by name (videoPattern, e.g. ps-ep05.mp4) unless it has its own `video`.
       const videoUrl = (e, i) => {
+        if(i>=8)return "";
         if (e.video === false || !window.PLUFFY.videoBase && !/^https?:/.test(e.video || "")) return "";
         const name = e.video || (window.PLUFFY.videoPattern || "").replace("{nn}", String(i + 1).padStart(2, "0"));
         return !name ? "" : /^https?:/.test(name) ? name : VIDEO_BASE + name;
@@ -718,7 +720,7 @@
         for (let i = page * PER_PAGE; i < Math.min(total, (page + 1) * PER_PAGE); i++) {
           const ep = EPISODES[i];
           const b = document.createElement("button");
-          b.className = "ep" + (ep.early ? " early" : ep.id ? "" : " locked") + (i === current ? " active" : "");
+          b.className = "ep" + (i>=8?" paid":ep.early ? " early" : ep.id ? "" : " locked") + (i === current ? " active" : "");
           if (ep.early) b.dataset.day = dayLabel(ep).split(" ").slice(1).join(" ");
           b.innerHTML = `<span class="n">${i + 1}</span>`;
           if (ep.id || ep.early) {
@@ -728,15 +730,15 @@
             const pr = window.PLUFFY.progressOf(i + 1);
             if (pr && pr.dur) { const w = document.createElement("span"); w.className = "w"; w.style.width = `${pr.done ? 100 : Math.min(100, (pr.t / pr.dur) * 100)}%`; b.appendChild(w); }
           }
-          b.setAttribute("aria-label", ep.id ? `Play episode ${i + 1}` : `Episode ${i + 1}, coming soon`);
-          b.onclick = () => { if (!ep.id && !ep.early) return; closeSheet(); play(i, true); };
+          b.setAttribute("aria-label", i>=8?`Premium episode ${i+1}, unlock options`:ep.id ? `Play episode ${i + 1}` : `Episode ${i + 1}, coming soon`);
+          b.onclick = () => { if(i>=8){location.href="pluffy-unlock.html?ep="+(i+1);return;} if (!ep.id && !ep.early) return; closeSheet(); play(i, true); };
           gridEl.appendChild(b);
         }
       }
       function buildGrids() { buildGrid($("sheetEps"), $("sheetRanges")); buildGrid($("infoEps"), $("infoRanges")); }
 
       /* ---------------- render state ---------------- */
-      const nextAvail = (from, dir) => { for (let i = from + dir; i >= 0 && i < total; i += dir) if (EPISODES[i].id) return i; return -1; };
+      const nextAvail = (from, dir) => { for (let i = from + dir; i >= 0 && i < total; i += dir) if (EPISODES[i].id||(i>=8&&EPISODES[i].uploaded&&EPISODES[i].paidReleased)) return i; return -1; };
 
       function render() {
         if (typeof loadCues === "function") loadCues();
@@ -767,6 +769,7 @@
       }
 
       function play(i, user) {
+        if(i>=8){location.href="pluffy-unlock.html?ep="+(i+1);return;}
         current = i; resumeGuard = null; resumeTarget = 0; lastPos = { ep: -1, t: 0 };
         const pr = window.PLUFFY.progressOf(i + 1);
         pendingSeek = pr && !pr.done && pr.t > 8 ? pr.t : 0;   // pick up where this viewer stopped

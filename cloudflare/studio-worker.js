@@ -1,3 +1,4 @@
+import { paidAvailability, paymentsAPI, stripeWebhook, testVideo } from "./payments.js";
 import { PluffyViewerData, viewerAPI, reactionSummary } from "./viewer-features.js";
 export { PluffyViewerData };
 import { PluffyCMS, publicCMS, cmsList, saveCMS, cmsPanel, cmsFormScript, teaserList, saveTeaser, teaserPanel, SERIES, seriesKey, seriesList, studioEpisodes, saveSeries, seriesCards, seriesSettingsPanel, profileScript, saveProfile, publishProfile, seriesMedia, seriesArtwork, albumList, albumPanel, albumScript, saveAlbum, publishAlbum, publicAlbumsAPI } from "./studio-cms.js";
@@ -52,9 +53,17 @@ async function videos(env){
   const found=new Set(); let cursor;
   do{
     const page=await env.VIDEOS.list({prefix:PREFIX,limit:1000,...(cursor?{cursor}:{})});
-    for(const obj of page.objects)found.add(obj.key);
+    for(const obj of page.objects){const m=obj.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(m&&Number(m[1])<=8)found.add(obj.key);}
     cursor=page.truncated?page.cursor:undefined;
   }while(cursor);
+  if(env.PAID_VIDEOS){
+    cursor=undefined;
+    do{
+      const page=await env.PAID_VIDEOS.list({prefix:PREFIX,limit:1000,...(cursor?{cursor}:{})});
+      for(const obj of page.objects){const m=obj.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(m&&Number(m[1])>=9&&Number(m[1])<=40)found.add(obj.key);}
+      cursor=page.truncated?page.cursor:undefined;
+    }while(cursor);
+  }
   return found;
 }
 async function assets(env){
@@ -90,7 +99,7 @@ function reactionPanel(data){
     const labels=["love","cry","laugh","heart-eyes"],rows=Array.from({length:40},(_,i)=>i+1).map(n=>{const totals=labels.map(x=>Number(data.find(d=>d.ep===n&&d.reaction===x)?.total||0));return totals.some(Boolean)?'<tr><td>EP'+pad(n)+'</td>'+totals.map(t=>'<td>'+t+'</td>').join("")+'</tr>':"";}).join("");
     return '<section id="reactions" class="panel"><h2>Episode reactions</h2><p class="muted">All-time current reactions. One per browser per episode; viewers may change or remove their reaction. Not unique people.</p><div class="table"><table><thead><tr><th>Episode</th><th>❤️</th><th>😭</th><th>😂</th><th>😍</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">No reactions yet.</td></tr>')+'</tbody></table></div></section>';
   }
-function page({v,a,token,analytics,days,overrides,selected,message,reactions,teasers,teaserMessage,settings,series,seriesMessage,creating,albumView,albums,albumOptions}){
+function page({v,a,token,analytics,days,overrides,selected,message,reactions,teasers,teaserMessage,settings,series,seriesMessage,creating,albumView,albums,albumOptions,stripeConnected=false}){
   const detail=!!(settings&&seriesKey(series)&&Object.hasOwn(settings,series)),isPS=detail&&series==="ps",total=detail?settings[series].count:0;
   const detailURL=albumView?"/?albums=1"+(albumOptions?.selected?"&album="+encodeURIComponent(albumOptions.selected):albumOptions?.creating?"&newAlbum=1":""):detail?"/?series="+encodeURIComponent(series):"/";
   let uploaded=0, thumbs=0, captions=0;
@@ -98,11 +107,11 @@ function page({v,a,token,analytics,days,overrides,selected,message,reactions,tea
     const n=i+1,k="ps-ep"+pad(n),video=v?v.has(PREFIX+k+".mp4"):null,thumb=a?a.has("assets/thumbs/"+k+".jpg"):null;
     const langs=["en","ms","zh","ko","tl","th","vi"].filter(l=>a&&a.has("subs/"+k+"."+l+".vtt"));
     if(video)uploaded++;if(thumb)thumbs++;if(langs.includes("en"))captions++;
-    return '<tr><td><div class="ep">'+(thumb?'<img loading="lazy" src="'+SITE+'assets/thumbs/'+k+'.jpg" alt="">':'<span class="placeholder">EP</span>')+'<b>Episode '+n+'</b></div></td><td>'+status(video,"Uploaded","Missing")+'</td><td>'+status(thumb,"Ready","Pending")+'</td><td>'+(a?(langs.length?esc(langs.map(x=>x.toUpperCase()).join(" · ")):"Pending"):"Unknown")+'</td><td>'+(n<=40?'<a href="'+SITE+'drama.html?ep='+n+'" target="_blank" rel="noopener">View</a>':'Studio only')+'</td></tr>';
+    return '<tr><td><div class="ep">'+(thumb?'<img loading="lazy" src="'+SITE+'assets/thumbs/'+k+'.jpg" alt="">':'<span class="placeholder">EP</span>')+'<b>Episode '+n+'</b></div></td><td>'+status(video,"Uploaded","Missing")+(n>=9&&n<=40?' <small>Private</small>':' <small>Public</small>')+'</td><td>'+status(thumb,"Ready","Pending")+'</td><td>'+(a?(langs.length?esc(langs.map(x=>x.toUpperCase()).join(" · ")):"Pending"):"Unknown")+'</td><td>'+(n<=40?'<a href="'+SITE+'drama.html?ep='+n+'" target="_blank" rel="noopener">View</a>':'Studio only')+'</td></tr>';
   }).join(""):"";
   const card=(label,value)=>'<div class="card"><small>'+label+'</small><strong>'+value+'</strong></div>';
   const shortcuts='<h2>Management shortcuts</h2><div class="actions"><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Upload episodes (R2)</a><a href="'+REPO+'/actions/workflows/auto-subtitles.yml" target="_blank" rel="noopener">Thumbnail &amp; subtitle automation</a><a href="'+REPO+'/blob/main/pluffy-data.js" target="_blank" rel="noopener">Episode metadata &amp; releases</a><a href="'+SITE+'drama.html?admin=1" target="_blank" rel="noopener">Comment moderation</a><a href="'+SITE+'pluffyminis.html" target="_blank" rel="noopener">Public site</a></div>';
-  const home='<nav class="actions series-nav"><a href="#series">Series update</a><a href="/?albums=1">Album management</a><a href="#audience">Audience analytics</a><a href="#reactions">Episode reactions</a><a href="#monetisation">Monetisation</a></nav><div id="teasers"></div>'+seriesCards(settings)+'<section id="audience">'+analyticsPanel(analytics,days)+'</section>'+reactionPanel(reactions)+'<section id="monetisation" class="panel"><h2>Monetisation</h2><p class="muted">Ko-fi and PayPal support links are enabled on the public Support page. Contributions are processed by those providers; pluffyminis does not collect payment details. Free streaming remains unchanged. <a href="https://tonysigan-rgb.github.io/tony-sigan-portfolio/pluffy-explore.html#support" target="_blank" rel="noopener">View support page ↗</a></p></section>'+shortcuts;
+  const home='<nav class="actions series-nav"><a href="#series">Series update</a><a href="/?albums=1">Album management</a><a href="#audience">Audience analytics</a><a href="#reactions">Episode reactions</a><a href="#monetisation">Monetisation</a></nav><div id="teasers"></div>'+seriesCards(settings)+'<section id="audience">'+analyticsPanel(analytics,days)+'</section>'+reactionPanel(reactions)+'<section id="monetisation" class="panel"><h2>Monetisation</h2><p class="muted">Ko-fi and PayPal support links are enabled on the public Support page. Contributions are processed by those providers; pluffyminis does not collect payment details. Free Episodes 1–8 remain unchanged. <a href="https://tonysigan-rgb.github.io/tony-sigan-portfolio/pluffy-explore.html#support" target="_blank" rel="noopener">View support page ↗</a></p><h3>Stripe Checkout — sandbox</h3><p class="notice">'+(stripeConnected?'Test credentials configured. Run a test checkout to verify the connection.':'Waiting for Stripe test key and webhook signing secret.')+'</p><p>EP01–08 free · EP09–40 US$0.99 each · Full series pass US$6.99.</p><p class="muted">Test purchases are isolated from production. Do not upload paid episodes to the public bucket. Paid episode inventory uses pluffy-minis-paid; optional test sample: test/preview.mp4.</p><div class="actions"><a href="'+SITE+'pluffy-unlock.html?ep=9" target="_blank" rel="noopener">Test checkout ↗</a><a href="https://dashboard.stripe.com/sandboxes" target="_blank" rel="noopener">Stripe Sandbox ↗</a><a href="https://dash.cloudflare.com/7a7b128dc09e7d861aae8642a64f6ca5/r2/default/buckets/pluffy-minis-paid" target="_blank" rel="noopener">Private paid bucket ↗</a></div></section>'+shortcuts;
   const inventory=isPS?'<div class="cards">'+card("Episodes uploaded",v?uploaded+" / "+total:"Unknown")+card("Thumbnails",a?thumbs+" / "+total:"Unknown")+card("English subtitles",a?captions+" / "+total:"Unknown")+card("Production progress",v&&total?Math.round(uploaded/total*100)+"%":"—")+'</div>'+((!v||!a)?'<p class="notice">One or more data sources are unavailable. Unknown does not mean missing. Refresh later.</p>':'')+'<h2 id="inventory">Episode inventory</h2><div class="table"><table><thead><tr><th>Episode</th><th>R2 video</th><th>Thumbnail</th><th>Subtitles</th><th>Player</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">No planned episodes.</td></tr>')+'</tbody></table></div>'+shortcuts:"";
   const detailBody=detail?'<nav class="actions series-nav"><a href="/#series">‹ All series</a><a href="#series-settings">Series settings</a><a href="#cms">Episode manager</a><a href="#teasers">Teaser manager</a><a href="/?albums=1&amp;forSeries='+esc(series)+'">Album management</a>'+(isPS?'<a href="#inventory">Episode inventory</a>':'')+'</nav><div class="series-heading">'+seriesArtwork(settings[series])+'<div><h2>'+esc(settings[series].title)+'</h2><p class="muted">Series workspace</p></div></div>'+seriesSettingsPanel(series,settings,token,seriesMessage)+cmsPanel(series,settings,overrides,selected,token,message,v)+teaserPanel(teasers,token,teaserMessage,series,settings)+inventory:"";
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Pluffy Studio | Private dashboard</title><style>'+
@@ -111,6 +120,10 @@ function page({v,a,token,analytics,days,overrides,selected,message,reactions,tea
 }
 export default {async fetch(req,env){
   const u=new URL(req.url);
+  if(u.pathname==="/api/paid-availability")return paidAvailability(req,env);
+  if(u.pathname==="/api/payments")return paymentsAPI(req,env);
+  if(u.pathname==="/api/stripe-webhook")return stripeWebhook(req,env);
+  if(u.pathname==="/api/test-video")return testVideo(req,env);
   if(["/api/reactions","/api/viewer-sync"].includes(u.pathname))return viewerAPI(req,env);
   if(u.pathname==="/analytics/event")return ingest(req,env);
   if(u.pathname==="/api/cms")return publicCMS(req,env);
@@ -192,6 +205,6 @@ export default {async fetch(req,env){
   ]);
   const val=r=>r.status==="fulfilled"?r.value:null;
   const token=await studioCsrf(req,env);
-  return html(page({token,v:val(v),a:val(a),analytics:val(m),days,overrides:val(c),selected:u.searchParams.get("edit"),message:u.searchParams.get("saved")==="1"?"Episode changes saved.":"",reactions:val(rx),teasers:val(t),teaserMessage:u.searchParams.get("teaserSaved")==="1"?(settings?.[series]?.published?"Teaser saved. Visitors will see it on their next page load.":"Teaser saved privately in Studio."):"",settings,series,creating,seriesMessage:u.searchParams.get("profilePublished")==="1"?"Series profile published.":u.searchParams.get("created")==="1"?"Series created as a private draft.":u.searchParams.get("seriesSaved")==="1"?"Series changes saved.":""}),200);
+  return html(page({stripeConnected:/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||"")&&/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||""),token,v:val(v),a:val(a),analytics:val(m),days,overrides:val(c),selected:u.searchParams.get("edit"),message:u.searchParams.get("saved")==="1"?"Episode changes saved.":"",reactions:val(rx),teasers:val(t),teaserMessage:u.searchParams.get("teaserSaved")==="1"?(settings?.[series]?.published?"Teaser saved. Visitors will see it on their next page load.":"Teaser saved privately in Studio."):"",settings,series,creating,seriesMessage:u.searchParams.get("profilePublished")==="1"?"Series profile published.":u.searchParams.get("created")==="1"?"Series created as a private draft.":u.searchParams.get("seriesSaved")==="1"?"Series changes saved.":""}),200);
 }};
 

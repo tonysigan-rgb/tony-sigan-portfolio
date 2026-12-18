@@ -9,6 +9,7 @@ on:
       - 'cloudflare/studio-cms.js'
       - 'cloudflare/audience-analytics.js'
       - 'cloudflare/viewer-features.js'
+      - 'cloudflare/payments.js'
       - 'cloudflare/wrangler.studio.json'
 
 permissions:

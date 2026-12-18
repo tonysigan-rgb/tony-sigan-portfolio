@@ -207,13 +207,14 @@ window.PLUFFY.soundtrack = {
   const P = window.PLUFFY;
   const base = (P.videoBase || "").replace(/\/?$/, "/");
   P.fileUrl = (i) => {
+    if(i>=8)return ""; // Paid episodes never resolve to the public R2 bucket.
     const e = P.episodes[i] || {};
     if (e.video === false || !P.videoBase) return "";
     const name = e.video || (P.videoPattern || "").replace("{nn}", String(i + 1).padStart(2, "0"));
     return !name ? "" : /^https?:/.test(name) ? name : base + name;
   };
   // true / false per episode, or null if the check couldn't run
-  const KEY = "pluffy-uploaded-v1", LAST = "pluffy-uploaded-last", MAX_AGE = 5 * 60 * 1000;
+  const KEY = "pluffy-uploaded-v2", LAST = "pluffy-uploaded-last-v2", MAX_AGE = 5 * 60 * 1000;
   const lastKnown = () => { try { const l = JSON.parse(localStorage.getItem(LAST) || "null"); return Array.isArray(l) ? l : null; } catch (_) { return null; } };
   const head = (u) => fetch(u, { method: "HEAD", cache: "no-store", mode: "cors" }).then((r) => r.ok, () => null);
   async function check() {
@@ -221,8 +222,8 @@ window.PLUFFY.soundtrack = {
     const n = P.episodes.length, list = new Array(n).fill(false);
     let misses = 0;
     // check in small groups; stop after 3 missing in a row past the last uploaded file
-    for (let i = 0; i < n && misses < 3; i += 3) {
-      const idx = [i, i + 1, i + 2].filter((k) => k < n);
+    for (let i = 0; i < Math.min(n,8) && misses < 3; i += 3) {
+      const idx = [i, i + 1, i + 2].filter((k) => k < Math.min(n,8));
       const res = await Promise.all(idx.map((k) => (P.fileUrl(k) ? head(P.fileUrl(k)) : false)));
       if (res.some((r) => r === null)) return null;   // Cloudflare unreachable / blocked
       res.forEach((ok, j) => { list[idx[j]] = ok; misses = ok ? 0 : misses + 1; });
@@ -265,14 +266,17 @@ window.PLUFFY.soundtrack = {
     }catch(_){}finally{clearTimeout(timer);}
   }
   P.loadCMS = loadCMS;
+  async function loadPaid(){
+    try{const r=await fetch("https://pluffy-studio.tonysigan.workers.dev/api/paid-availability",{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(5000)});if(!r.ok)return {};const data=await r.json();return data.episodes||{};}catch{return {};}
+  }
   let done = null;
   P.whenReady = (fn) => {
     if (!done) {
       const timeout = new Promise((ok) => setTimeout(() => ok(null), 6000));
-      done = Promise.all([Promise.race([check().catch(() => null), timeout]),loadCMS()]).then(([fresh]) => {
+      done = Promise.all([Promise.race([check().catch(() => null), timeout]),loadCMS(),loadPaid()]).then(([fresh,_,paid]) => {
         P.checked = !!fresh;
         const list = fresh || lastKnown() || [];
-        P.episodes.forEach((e, i) => { e.uploaded = !!list[i]; });
+        P.episodes.forEach((e, i) => { e.paid=i>=8; e.uploaded=i<8?!!list[i]:!!paid[i+1]?.uploaded; e.paidReleased=i>=8&&!!paid[i+1]?.released; });
         return list;
       });
     }

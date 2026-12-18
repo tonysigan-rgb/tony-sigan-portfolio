@@ -8,7 +8,7 @@ const validEP=n=>Number.isInteger(n)&&n>=1&&n<=40;
 const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,"0")).join("");
 const decode=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),x=>x.charCodeAt(0));
 let jwks,until=0;
-async function identity(token){
+export async function identity(token){
  if(!token||token.length>8192)throw Error("Unauthorized");
  const parts=token.split(".");if(parts.length!==3)throw Error("Unauthorized");
  const [h,p,s]=parts,header=JSON.parse(new TextDecoder().decode(decode(h))),claims=JSON.parse(new TextDecoder().decode(decode(p)));
@@ -70,6 +70,34 @@ export class PluffyViewerData extends DurableObject {
    else if(b.reaction!=="get")this.sql.exec("INSERT INTO reactions(id,ep,reaction) VALUES(?,?,?) ON CONFLICT(id,ep) DO UPDATE SET reaction=excluded.reaction",b.id,b.ep,b.reaction);
    const r=this.sql.exec("SELECT reaction FROM reactions WHERE id=? AND ep=?",b.id,b.ep).toArray()[0];
    return Response.json({reaction:r?.reaction||null});
+  }
+  if(p==="/purchases"){
+   // This route is reachable only from the Worker, never directly from browsers.
+   this.sql.exec("CREATE TABLE IF NOT EXISTS sandbox_orders (item TEXT PRIMARY KEY, order_id TEXT NOT NULL, session_id TEXT UNIQUE, plan TEXT NOT NULL, ep INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0)");
+   const item=b.plan==="series"&&b.ep===0?"series":b.plan==="episode"&&Number.isInteger(b.ep)&&b.ep>=9&&b.ep<=40?"ep:"+b.ep:null;
+   const get=()=>item?this.sql.exec("SELECT * FROM sandbox_orders WHERE item=?",item).toArray()[0]:null;
+   const state=()=>{const rows=this.sql.exec("SELECT plan,ep FROM sandbox_orders WHERE paid=1").toArray();return {series:rows.some(r=>r.plan==="series"),episodes:rows.filter(r=>r.plan==="episode").map(r=>r.ep).sort((a,b)=>a-b)};};
+   if(b.action==="status")return Response.json(state());
+   if(!item)return Response.json({error:"Invalid item"},{status:400});
+   if(b.action==="reserve"){
+    let row=get();
+    if(!row){this.sql.exec("INSERT INTO sandbox_orders (item,order_id,plan,ep) VALUES (?,?,?,?)",item,crypto.randomUUID(),b.plan,b.ep);row=get();}
+    return Response.json({order:row.order_id,session:row.session_id,paid:!!row.paid});
+   }
+   if(b.action==="record"){
+    if(typeof b.id!=="string"||!/^cs_test_[A-Za-z0-9_]{10,180}$/.test(b.id))return Response.json({error:"Invalid session"},{status:400});
+    const row=get();if(!row||row.order_id!==b.order||row.session_id&&row.session_id!==b.id)return Response.json({error:"Order changed"},{status:409});
+    this.sql.exec("UPDATE sandbox_orders SET session_id=? WHERE item=? AND order_id=?",b.id,item,b.order);return Response.json({ok:true});
+   }
+   if(b.action==="expire"){
+    this.sql.exec("DELETE FROM sandbox_orders WHERE item=? AND session_id=? AND paid=0",item,b.id);return Response.json({ok:true});
+   }
+   if(b.action==="fulfill"){
+    const row=get();if(!row||row.session_id!==b.id||b.amount!==(b.plan==="series"?699:99))return Response.json({fulfilled:false});
+    this.sql.exec("UPDATE sandbox_orders SET paid=1 WHERE item=? AND session_id=?",item,b.id);
+    return Response.json({fulfilled:true,...state()});
+   }
+   return Response.json({error:"Invalid action"},{status:400});
   }
   if(p==="/account"){
    if(b.action==="delete"){await this.ctx.storage.delete("snapshot");return Response.json({ok:true});}
