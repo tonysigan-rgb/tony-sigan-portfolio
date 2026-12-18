@@ -1,6 +1,6 @@
 // Stripe Checkout sandbox integration. Never store keys in public JS or git.
 // Live charges and production video delivery deliberately remain disabled until sandbox acceptance.
-import { identity } from "./viewer-features.js";
+import { authenticatedViewer } from "./viewer-features.js";
 import { cmsList } from "./studio-cms.js";
 const ORIGIN="https://tonysigan-rgb.github.io";
 const SITE=ORIGIN+"/tony-sigan-portfolio/";
@@ -10,6 +10,7 @@ const CORS={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":
 const json=(b,status=200)=>Response.json(b,{status,headers:CORS});
 export const validPaidEp=n=>Number.isInteger(n)&&n>=9&&n<=40;
 const uidOK=id=>typeof id==="string"&&/^[a-f0-9]{64}$/.test(id);
+const cidOK=id=>typeof id==="string"&&/^cus_[A-Za-z0-9]{6,180}$/.test(id);
 const sidOK=id=>typeof id==="string"&&/^cs_test_[A-Za-z0-9_]{10,180}$/.test(id);
 const testKey=env=>/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||"");
 const webhookReady=env=>/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||"");
@@ -37,20 +38,52 @@ function purchasePlan(plan,ep){
 }
 export function verifiedSession(s,expectedUid){
  const m=s?.metadata,ep=Number(m?.ep),plan=purchasePlan(m?.plan,ep);
- if(!sidOK(s?.id)||s?.object!=="checkout.session"||s?.livemode!==false||s?.mode!=="payment"||s?.status!=="complete"||s?.payment_status!=="paid"||s?.currency!=="usd"||m?.app!=="pluffyminis-sandbox-v1"||m?.series!=="ps"||!uidOK(m?.uid)||s?.client_reference_id!==m.uid||!plan||plan.ep!==ep||s.amount_total!==plan.price||(expectedUid&&m.uid!==expectedUid))return null;
- return {id:s.id,uid:m.uid,plan:plan.plan,ep:plan.ep,amount:plan.price};
+ if(!sidOK(s?.id)||s?.object!=="checkout.session"||s?.livemode!==false||s?.mode!=="payment"||s?.status!=="complete"||s?.payment_status!=="paid"||s?.currency!=="usd"||!["pluffyminis-sandbox-v1","pluffyminis-sandbox-v2"].includes(m?.app)||m?.series!=="ps"||!uidOK(m?.uid)||s?.client_reference_id!==m.uid||!plan||plan.ep!==ep||s.amount_total!==plan.price||(expectedUid&&m.uid!==expectedUid))return null;
+ const customer=m.app==="pluffyminis-sandbox-v2"?s.customer:null;
+ if(m.app==="pluffyminis-sandbox-v2"&&!cidOK(customer))return null;
+ return {id:s.id,uid:m.uid,plan:plan.plan,ep:plan.ep,amount:plan.price,customer};
 }
 async function stripe(env,path,body,idempotency){
  if(!testKey(env))throw Error("Stripe sandbox key not configured");
  const r=await fetch(STRIPE+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{}),...(idempotency?{"Idempotency-Key":idempotency}:{})},...(body?{body}:{}),signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error("Stripe sandbox request failed");return r.json();
 }
+async function stripeCustomer(env,uid,email){
+ const r=await purchase(env,uid,{action:"customer",email});
+ let c;
+ if(r.id){if(!cidOK(r.id))throw Error("Invalid existing customer");c=await stripe(env,"customers/"+encodeURIComponent(r.id));}
+ else{
+  const form=new URLSearchParams({email:r.email,"metadata[app]":"pluffyminis-sandbox-v2","metadata[uid]":uid});
+  c=await stripe(env,"customers",form,"pluffy-customer-"+r.order);
+ }
+ const valid=x=>cidOK(x?.id)&&x.livemode===false&&!x.deleted&&x.metadata?.app==="pluffyminis-sandbox-v2"&&x.metadata?.uid===uid;
+ if(!valid(c))throw Error("Customer mismatch");
+ if(!r.id)await purchase(env,uid,{action:"customer_record",order:r.order,id:c.id});
+ if(c.email!==email){c=await stripe(env,"customers/"+encodeURIComponent(c.id),new URLSearchParams({email}));if(!valid(c)||c.email!==email)throw Error("Customer email mismatch");}
+ return c.id;
+}
+async function cancelOrder(env,uid,row){
+ if(!row)return "none";
+ if(!row.session_id){
+  const response=await purchase(env,uid,{action:"discard",plan:row.plan,ep:row.ep,order:row.order_id});
+  if(!response.ok)throw Error("Order changed");
+  return "cancelled";
+ }
+ if(!sidOK(row.session_id))throw Error("Invalid session");
+ let s=await stripe(env,"checkout/sessions/"+encodeURIComponent(row.session_id));
+ if(s.client_reference_id!==uid||s.metadata?.uid!==uid)throw Error("Checkout account mismatch");
+ if(s.payment_status==="paid"){if(!await complete(env,s.id,uid))throw Error("Unable to restore purchase");return "paid";}
+ if(s.status==="open"){s=await stripe(env,"checkout/sessions/"+encodeURIComponent(s.id)+"/expire",new URLSearchParams());}
+ if(s.status!=="expired"||s.payment_status==="paid")throw Error("Payment pending");
+ await purchase(env,uid,{action:"expire",plan:row.plan,ep:row.ep,id:s.id});
+ return "cancelled";
+}
 async function complete(env,id,expectedUid){
  if(!sidOK(id))return null;
  const session=await stripe(env,"checkout/sessions/"+encodeURIComponent(id));
  const valid=verifiedSession(session,expectedUid);
  if(!valid)return null;
- const result=await purchase(env,valid.uid,{action:"fulfill",id:valid.id,plan:valid.plan,ep:valid.ep,amount:valid.amount});
+ const result=await purchase(env,valid.uid,{action:"fulfill",id:valid.id,plan:valid.plan,ep:valid.ep,amount:valid.amount,customer:valid.customer});
  return result.fulfilled?result:null;
 }
 export async function stripeWebhook(req,env){
@@ -63,7 +96,7 @@ export async function stripeWebhook(req,env){
  if(event.livemode!==false)return json({error:"Sandbox only"},400);
  if(!["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type))return json({received:true});
  const s=event.data?.object;
- if(s?.metadata?.app!=="pluffyminis-sandbox-v1")return json({received:true});
+ if(!["pluffyminis-sandbox-v1","pluffyminis-sandbox-v2"].includes(s?.metadata?.app))return json({received:true});
  try{
   if(s.payment_status==="paid"){const result=await complete(env,s.id);if(!result)return json({error:"Unable to verify purchase"},503);}
   return json({received:true});
@@ -87,10 +120,12 @@ export async function paymentsAPI(req,env){
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  if(!env.VIEWER_DATA||!env.FEATURE_LIMITER)return json({error:"Unavailable"},503);
  if(!(await env.FEATURE_LIMITER.limit({key:req.headers.get("CF-Connecting-IP")||"unknown"})).success)return json({error:"Try again in a minute"},429);
- let uid;try{uid=await identity((req.headers.get("Authorization")||"").replace(/^Bearer /,""));}catch{return json({error:"Sign in with Google again."},401);}
+ let person;try{person=await authenticatedViewer((req.headers.get("Authorization")||"").replace(/^Bearer /,""),env);}catch{return json({error:"Sign in with Google again."},401);}
+ if(!person.email)return json({error:"A verified Google account email is required."},401);
+ const {uid,email}=person;
  let b;try{const raw=await req.text();if(raw.length>8192)return json({error:"Too large"},413);b=JSON.parse(raw);}catch{return json({error:"Invalid request"},400);}
  try{
-  if(b.action==="status")return json({...await purchase(env,uid,{action:"status"}),checkoutReady:ready(env),testMode:true});
+  if(b.action==="status")return json({...await purchase(env,uid,{action:"status"}),checkoutReady:ready(env),testMode:true,email});
   if(!ready(env))return json({error:"Sandbox Checkout is not connected. Please try later."},503);
   if(b.action==="preview"){
     if(!validPaidEp(b.ep))return json({error:"Invalid episode"},400);
@@ -107,15 +142,35 @@ export async function paymentsAPI(req,env){
     const p=await complete(env,b.session,uid);if(!p)return json({error:"Payment is not verified for this account. Use the same Google account and try again."},409);
     return json({...p,checkoutReady:true,testMode:true});
   }
+  if(b.action==="cancel"){
+   const {pending}=await purchase(env,uid,{action:"pending"});
+   const result=await cancelOrder(env,uid,pending);
+   return json({...await purchase(env,uid,{action:"status"}),result,checkoutReady:true,testMode:true,email});
+  }
   if(b.action==="checkout"){
    const plan=purchasePlan(b.plan,b.ep);if(!plan)return json({error:"Invalid purchase"},400);
    const old=await purchase(env,uid,{action:"status"});if(old.series||plan.plan==="episode"&&old.episodes.includes(plan.ep))return json({error:"Already unlocked in sandbox"},409);
-   // Reuse an open Checkout Session for this viewer and item, to minimize duplicates.
-   const reserve=await purchase(env,uid,{action:"reserve",plan:plan.plan,ep:plan.ep});
-   if(reserve.session){const s=await stripe(env,"checkout/sessions/"+encodeURIComponent(reserve.session));if(s.status==="open"&&s.url)return json({url:s.url});if(s.payment_status==="paid"){await complete(env,s.id,uid);return json({error:"Purchase already completed. Refresh your unlocks."},409);}if(s.status!=="expired")return json({error:"Checkout is pending. Try again later."},409);await purchase(env,uid,{action:"expire",plan:plan.plan,ep:plan.ep,id:s.id});return json({error:"Checkout expired. Please try again."},409);}
-   const form=new URLSearchParams({mode:"payment",success_url:SITE+"pluffy-unlock.html?ep="+(plan.ep||9)+"&session_id={CHECKOUT_SESSION_ID}",cancel_url:SITE+"pluffy-unlock.html?ep="+(plan.ep||9),"line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(plan.price),"line_items[0][price_data][product_data][name]":plan.title+" (TEST)","line_items[0][quantity]":"1","payment_method_types[0]":"card",client_reference_id:uid,"metadata[app]":"pluffyminis-sandbox-v1","metadata[uid]":uid,"metadata[series]":"ps","metadata[plan]":plan.plan,"metadata[ep]":String(plan.ep)});
+   const customer=await stripeCustomer(env,uid,email);
+   const reserve=await purchase(env,uid,{action:"reserve",plan:plan.plan,ep:plan.ep,customer});
+   if(reserve.owned||reserve.paid)return json({error:"Already unlocked. No payment is needed."},409);
+   if(reserve.blocked)return json({error:"Another checkout is open. Resume or cancel it under Your purchases before starting a different checkout."},409);
+   if(reserve.session){
+    // Previously created sessions without an account-bound Stripe customer must be expired first.
+    if(reserve.customer!==customer){
+      const result=await cancelOrder(env,uid,{plan:plan.plan,ep:plan.ep,session_id:reserve.session});
+      return json({error:result==="paid"?"Payment already completed. Your unlock was restored.":"Your old checkout has been cancelled. Please start again to use your verified email."},409);
+    }
+    const s=await stripe(env,"checkout/sessions/"+encodeURIComponent(reserve.session));
+    if(s.client_reference_id!==uid||s.customer!==customer||s.metadata?.uid!==uid||s.metadata?.plan!==plan.plan||Number(s.metadata?.ep)!==plan.ep)throw Error("Checkout mismatch");
+    if(s.payment_status==="paid"){await complete(env,s.id,uid);return json({error:"Purchase already completed. No additional payment is needed."},409);}
+    if(s.status==="open"&&s.url)return json({url:s.url});
+    if(s.status!=="expired")return json({error:"Checkout is pending. Try again later."},409);
+    await purchase(env,uid,{action:"expire",plan:plan.plan,ep:plan.ep,id:s.id});
+    return json({error:"Checkout expired. Please try again."},409);
+   }
+   const form=new URLSearchParams({mode:"payment",customer,success_url:SITE+"pluffy-unlock.html?ep="+(plan.ep||9)+"&session_id={CHECKOUT_SESSION_ID}",cancel_url:SITE+"pluffy-unlock.html?ep="+(plan.ep||9),"line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(plan.price),"line_items[0][price_data][product_data][name]":plan.title+" (TEST)","line_items[0][quantity]":"1","payment_method_types[0]":"card",client_reference_id:uid,"metadata[app]":"pluffyminis-sandbox-v2","metadata[uid]":uid,"metadata[series]":"ps","metadata[plan]":plan.plan,"metadata[ep]":String(plan.ep)});
    const s=await stripe(env,"checkout/sessions",form,"pluffy-test-"+reserve.order);
-   if(!sidOK(s.id)||s.livemode!==false||typeof s.url!=="string"||!s.url.startsWith("https://checkout.stripe.com/"))throw Error("Invalid Stripe response");
+   if(!sidOK(s.id)||s.livemode!==false||s.customer!==customer||typeof s.url!=="string"||!s.url.startsWith("https://checkout.stripe.com/"))throw Error("Invalid Stripe response");
    await purchase(env,uid,{action:"record",plan:plan.plan,ep:plan.ep,order:reserve.order,id:s.id});return json({url:s.url});
   }
   return json({error:"Unknown action"},400);

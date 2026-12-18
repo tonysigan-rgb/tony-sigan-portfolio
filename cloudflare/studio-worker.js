@@ -124,7 +124,7 @@ export default {async fetch(req,env){
   if(u.pathname==="/api/payments")return paymentsAPI(req,env);
   if(u.pathname==="/api/stripe-webhook")return stripeWebhook(req,env);
   if(u.pathname==="/api/test-video")return testVideo(req,env);
-  if(["/api/reactions","/api/viewer-sync"].includes(u.pathname))return viewerAPI(req,env);
+  if(["/api/reactions","/api/viewer-sync","/api/viewer-session"].includes(u.pathname))return viewerAPI(req,env);
   if(u.pathname==="/analytics/event")return ingest(req,env);
   if(u.pathname==="/api/cms")return publicCMS(req,env);
   if(u.pathname==="/api/albums")return publicAlbumsAPI(req,env);
