@@ -366,7 +366,7 @@
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
     <link rel="stylesheet" href="pluffy-features.css?v=1">
-  <style>.ep.paid{border-color:#9874c2;cursor:pointer;background:#241d31}.ep.paid::after{content:"🔒 $0.99";position:absolute;bottom:.2rem;font-size:.45rem;color:#e5d4ff;left:0;right:0}</style></head>
+  <style>.ep .login-mark{position:absolute;bottom:.15rem;left:0;right:0;text-align:center;color:#fff;font-size:.48rem;background:#0009}.ep.paid{border-color:#9874c2;cursor:pointer;background:#241d31}.ep.paid::after{content:"🔒 $0.99";position:absolute;bottom:.2rem;font-size:.45rem;color:#e5d4ff;left:0;right:0}</style></head>
   <body data-pluffy-holiday="player">
     <header class="top">
       <a class="brand" href="https://tonysigan-rgb.github.io/tony-sigan-portfolio/index.html">TONY SIGAN<span>/ SHORT DRAMA</span></a>
@@ -379,13 +379,7 @@
         <div class="player paused" id="player">
           <div id="yt"></div>
           <div class="soon" id="soon"><small id="soonTop">COMING SOON</small><b id="soonEp">EP02</b><small id="soonSub">NEW EPISODE DROPPING SHORTLY</small>
-            <div class="early-ctas" id="earlyCtas" hidden>
-              <a class="early-btn" id="earlySub" href="#" target="_blank" rel="noreferrer"><span class="g-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span><span id="earlyLabel">LOGIN WITH GOOGLE</span></a>
-              <small class="early-note" id="earlyNote">SUBSCRIBES YOU TO @ITSMETSLFILMS ON YOUTUBE, THEN IT PLAYS · ALREADY SUBSCRIBED? IT PLAYS STRAIGHT AWAY</small>
-              <button class="early-link" id="earlyCheck" hidden>SUBSCRIBED? SIGN IN WITH GOOGLE TO UNLOCK</button>
-              <small class="early-msg" id="earlyMsg"></small>
-              <a class="early-link" id="earlyPriv" href="privacy.html" target="_blank" style="opacity:.6;border:0" hidden>PRIVACY POLICY</a>
-            </div></div>
+          </div>
           <img class="watermark" src="assets/ps-logo-white.png" alt="" aria-hidden="true" />
           <div class="tap" id="tap" aria-hidden="true"></div>
 
@@ -493,7 +487,7 @@
 
         <div class="share">
           <button id="copy">COPY EPISODE LINK</button>
-          <a id="subInfo" href="#" target="_blank" rel="noreferrer" style="background:var(--red);border-color:var(--red);color:#fff">SUBSCRIBE FOR FREE · WATCH EARLY ↗</a>
+          <a id="subInfo" href="#" target="_blank" rel="noreferrer" style="background:var(--red);border-color:var(--red);color:#fff">SUBSCRIBE ON YOUTUBE ↗</a>
           <a href="https://www.tiktok.com/@tinuttee" target="_blank" rel="noreferrer">TIKTOK ↗</a>
           <a href="#soundtrack">SOUNDTRACK ♪</a><a href="pluffy-explore.html#extras">EXTRAS</a>
         </div>
@@ -526,10 +520,11 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-live-v1"></script>
+    <script src="pluffy-data.js?v=20261219-login-v1"></script>
+    <script src="pluffy-auth.js?v=1"></script>
     <script src="pluffy-features.js?v=1"></script>
     <script>
-    window.PLUFFY.whenReady(function () {
+    window.PLUFFY.whenReady(async function () {
       const requestedPaid=Number(new URLSearchParams(location.search).get("ep"));if(Number.isInteger(requestedPaid)&&window.PLUFFY.isPremium("ps",requestedPaid)){location.replace("pluffy-unlock.html?series=ps&ep="+requestedPaid);return;}
       /* ================================================================
          EDIT YOUR SERIES HERE  (episodes + Monday schedule: see pluffy-data.js)
@@ -544,26 +539,25 @@
       const EPISODES = window.PLUFFY.episodes.map((e) => ({ ...e }));
       const SUBSCRIBE = window.PLUFFY.subscribe;
       document.getElementById("subTop").href = document.getElementById("subInfo").href = SUBSCRIBE;
-      /* "Subscribe & watch now": opens YouTube's subscribe prompt in a small pop-up
-         and unlocks the early episode right here in the player (remembered 7 days). */
-      function subscribeAndWatch(i) {
-        const w = 520, h = 680, l = Math.max(0, (screen.width - w) / 2), t = Math.max(0, (screen.height - h) / 2);
-        try { window.open(SUBSCRIBE, "_blank", `width=${w},height=${h},left=${l},top=${t}`); } catch (_) {}
-        try { localStorage.setItem("pluffy-sub-until", String(Date.now() + 7 * 864e5)); } catch (_) {}
-        unlockEarly();
-        const rel = pad(EPISODES.filter((x) => x.id).length);
-        $("released").textContent = $("sheetCount").textContent = `${rel} / ${pad(total)} RELEASED`;
-        const a = document.getElementById("subInfo"); a.style.display = "none";
-        play(typeof i === "number" ? i : current, true);
-        toast("THANKS FOR SUBSCRIBING — ENJOY THE EPISODE");
+      const AUTH=window.PLUFFY_AUTH, IN_APP=/[?&]app=1/.test(location.search);
+      let freeUrls={},freeExpires=0;
+      if(AUTH.hasSession()){
+        try{
+          const result=await AUTH.request("free-watch",{action:"watch"});
+          freeUrls=result.urls||{};freeExpires=Number(result.expiresAt)||0;
+        }catch(e){freeUrls={};}
       }
-      // Inside the phone app Google blocks its sign-in screen, so there the button opens YouTube's
-      // subscribe prompt (in the YouTube app) and plays the episode here.
-      const IN_APP = /[?&]app=1/.test(location.search);
-      const unlockFlow = (i) => (IN_APP ? subscribeAndWatch(i) : checkSubscription(i));
-      if (IN_APP) { document.getElementById("earlyNote").textContent = "OPENS YOUTUBE TO SUBSCRIBE TO @ITSMETSLFILMS · THEN IT PLAYS HERE"; document.getElementById("earlyLabel").textContent = "CONTINUE WITH YOUTUBE"; document.querySelector("#earlySub .g-ic").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8z"/><path fill="#fff" d="M10 15V9l5.2 3z"/></svg>'; document.getElementById("earlyPriv").style.display = "none"; }
-      document.getElementById("earlySub").addEventListener("click", (ev) => { ev.preventDefault(); unlockFlow(current); });
-      document.getElementById("earlyCheck").onclick = () => checkSubscription();
+      const loginURL=(i,source=location.search)=>{
+        const q=new URLSearchParams(source),out=new URLSearchParams({ep:String(i+1)});
+        if(IN_APP)out.set("app","1");
+        if(q.get("at")&&Number(q.get("at"))>=0)out.set("at",q.get("at"));
+        return "pluffy-login.html?"+out;
+      };
+      const watchURL=(i)=>{
+        const u=new URL(location.href);u.searchParams.set("ep",String(i+1));u.searchParams.delete("at");u.searchParams.set("play","1");return u.href;
+      };
+      addEventListener("storage",e=>{if(e.key===AUTH.key||e.key===null)location.reload();});
+      addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
       const SERIES = window.PLUFFY.seriesProfiles?.ps?.title || "P.S. I Think, I Like You";
       for(const n of document.querySelectorAll(".bar .series,.meta h2,.sheet-head h3"))n.textContent=SERIES;
       /* SOUNDTRACK
@@ -585,83 +579,14 @@
       // video: the episode's file on Cloudflare R2 (pluffy-data.js). Episodes play only from there.
       const VIDEO_BASE = (window.PLUFFY.videoBase || "").replace(/\/?$/, "/");
       // Each episode looks for its file by name (videoPattern, e.g. ps-ep05.mp4) unless it has its own `video`.
-      const videoUrl = (e, i) => {
-        return e.paid?"":window.PLUFFY.fileUrl(i);
-      };
-      EPISODES.forEach((e, i) => {
-        e.cf = e.uploaded ? videoUrl(e, i) : "";   // not in the Cloudflare folder yet -> SOON
-        const key = e.cf ? `ep${String(i + 1).padStart(3, "0")}` : null;
-        e.early = !!key && releaseTime(e) > Date.now();   // uploaded, but its Monday hasn't come: subscribers watch early
-        e.yt = key;
-        e.id = e.early ? null : key;
+      EPISODES.forEach((e,i)=>{
+        e.gated=window.PLUFFY.requiresLogin("ps",i+1);
+        const key=e.uploaded&&!e.paid?"ep"+String(i+1).padStart(3,"0"):null;
+        e.early=!!key&&releaseTime(e)>Date.now();
+        e.yt=key;e.id=e.early?null:key;
+        e.cf=e.id?(e.gated?(freeUrls[i+1]||""):window.PLUFFY.fileUrl(i)):"";
       });
-      const cfUrl = (id) => { const e = id && EPISODES.find((x) => x.yt === id); return e ? e.cf : ""; };
-      /* ---------- Subscriber early access ----------
-         Visitor signs in with Google (once) -> we ask YouTube "is this account subscribed to the channel?"
-         Yes -> every early episode unlocks on this page. Remembered on this device for 7 days. */
-      function unlockEarly() {
-        let changed = false;
-        EPISODES.forEach((e) => { if (e.early) { e.early = false; e.id = e.yt; changed = true; } });
-        return changed;
-      }
-      try { if (+localStorage.getItem("pluffy-sub-until") > Date.now()) unlockEarly(); } catch (_) {}
-
-      /* One Google button: check the account -> if subscribed, play; if not, subscribe it to the channel, then play. */
-      function checkSubscription(i) {
-        const cid = window.PLUFFY.googleClientId;
-        if (!cid) return;
-        const target = typeof i === "number" ? i : current;
-        const msg = (t) => ($("earlyMsg").textContent = t);
-        const go = () => {
-          const client = google.accounts.oauth2.initTokenClient({
-            client_id: cid,
-            scope: "https://www.googleapis.com/auth/youtube.force-ssl",
-            callback: async (r) => {
-              if (!r.access_token) return msg("SIGN-IN CANCELLED");
-              msg("CHECKING YOUR YOUTUBE ACCOUNT…");
-              const H = { Authorization: "Bearer " + r.access_token };
-              try {
-                const ch = await (await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(window.PLUFFY.handle)}`, { headers: H })).json();
-                const channelId = ch.items && ch.items[0] && ch.items[0].id;
-                if (!channelId) throw new Error("channel");
-                const sub = await (await fetch(`https://www.googleapis.com/youtube/v3/subscriptions?part=id&mine=true&forChannelId=${channelId}`, { headers: H })).json();
-                let fresh = false;
-                if (!(sub.items && sub.items.length)) {
-                  msg("SUBSCRIBING YOU TO THE CHANNEL…");
-                  const res = await fetch("https://www.googleapis.com/youtube/v3/subscriptions?part=snippet", {
-                    method: "POST", headers: { ...H, "Content-Type": "application/json" },
-                    body: JSON.stringify({ snippet: { resourceId: { kind: "youtube#channel", channelId } } }),
-                  });
-                  if (!res.ok) {
-                    const err = await res.json().catch(() => ({}));
-                    const reason = (((err.error || {}).errors || [])[0] || {}).reason || "";
-                    if (reason !== "subscriptionDuplicate") throw new Error(reason || "subscribe");
-                  }
-                  fresh = true;
-                }
-                try { google.accounts.oauth2.revoke(r.access_token, () => {}); } catch (_) {}
-                try { localStorage.setItem("pluffy-sub-until", String(Date.now() + 7 * 864e5)); } catch (_) {}
-                unlockEarly(); msg("");
-                const rel = pad(EPISODES.filter((e) => e.id).length);
-                $("released").textContent = $("sheetCount").textContent = `${rel} / ${pad(total)} RELEASED`;
-                const si = document.getElementById("subInfo"); if (si) si.style.display = "none";
-                play(target, true);
-                toast(fresh ? "SUBSCRIBED — THANK YOU! ENJOY THE EPISODE" : "WELCOME BACK, SUBSCRIBER — ENJOY");
-              } catch (e) {
-                try { google.accounts.oauth2.revoke(r.access_token, () => {}); } catch (_) {}
-                msg(e.message === "subscriptionForbidden" ? "THIS ACCOUNT CAN'T SUBSCRIBE (E.G. IT'S THE CHANNEL ITSELF)." : "SOMETHING WENT WRONG. PLEASE TRY AGAIN.");
-              }
-            },
-          });
-          client.requestAccessToken();
-        };
-        if (window.google && google.accounts) return go();
-        const sc = document.createElement("script");
-        sc.src = "https://accounts.google.com/gsi/client"; sc.onload = go;
-        sc.onerror = () => msg("COULDN'T LOAD GOOGLE SIGN-IN.");
-        document.head.appendChild(sc);
-      }
-
+      const cfUrl=id=>{const e=id&&EPISODES.find(x=>x.yt===id);return e?e.cf:"";};
       const dayLabel = (e) => new Date(window.PLUFFY.releaseAt(e)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kuching" }).toUpperCase();
       const pad = (n) => String(n).padStart(2, "0");
       const total = EPISODES.length;
@@ -684,8 +609,6 @@
       })();
       $("epCount").textContent = `${pad(total)} EPISODES`;
       $("released").textContent = `${pad(released)} / ${pad(total)} RELEASED`;
-      // Under the episode list: point straight at the early episode on YouTube when there is one
-      (() => { const e = EPISODES.findIndex((x) => x.early); if (e >= 0) { const a = document.getElementById("subInfo"); a.href = SUBSCRIBE; a.textContent = IN_APP ? `CONTINUE WITH YOUTUBE · WATCH EP${pad(e + 1)}` : `LOGIN WITH GOOGLE · WATCH EP${pad(e + 1)}`; a.removeAttribute("target"); a.onclick = (ev) => { ev.preventDefault(); play(e, true); unlockFlow(e); }; } })();
       $("sheetCount").textContent = `${pad(released)} / ${pad(total)} RELEASED`;
       $("chipText").textContent = `ALL EPISODES · ${pad(total)}`;
 
@@ -719,7 +642,7 @@
           const b = document.createElement("button");
           b.className = "ep" + (ep.paid?" paid":ep.early ? " early" : ep.id ? "" : " locked") + (i === current ? " active" : "");
           if (ep.early) b.dataset.day = dayLabel(ep).split(" ").slice(1).join(" ");
-          b.innerHTML = `<span class="n">${i + 1}</span>`;
+          b.innerHTML = `<span class="n">${i + 1}</span>${ep.gated&&ep.id&&!ep.cf?'<span class="login-mark">SIGN IN</span>':""}`;
           if (ep.id || ep.early) {
             const im = new Image(); im.className = "th"; im.alt = ""; im.loading = "lazy"; im.src = window.PLUFFY.thumbUrl(i + 1);
             im.onerror = () => { im.remove(); b.classList.remove("has-thumb"); };
@@ -727,7 +650,7 @@
             const pr = window.PLUFFY.progressOf(i + 1);
             if (pr && pr.dur) { const w = document.createElement("span"); w.className = "w"; w.style.width = `${pr.done ? 100 : Math.min(100, (pr.t / pr.dur) * 100)}%`; b.appendChild(w); }
           }
-          b.setAttribute("aria-label", ep.paid?`Premium episode ${i+1}, unlock options`:ep.id ? `Play episode ${i + 1}` : `Episode ${i + 1}, coming soon`);
+          b.setAttribute("aria-label", ep.paid?`Premium episode ${i+1}, unlock options`:ep.id ? (ep.gated&&!ep.cf?`Sign in for free episode ${i+1}`:`Play episode ${i + 1}`) : `Episode ${i + 1}, coming soon`);
           b.onclick = () => { if(EPISODES[i]?.paid){location.href="pluffy-unlock.html?series=ps&ep="+(i+1);return;} if (!ep.id && !ep.early) return; closeSheet(); play(i, true); };
           gridEl.appendChild(b);
         }
@@ -754,26 +677,29 @@
         $("prev").disabled = nextAvail(current, -1) < 0;
         $("next").disabled = $("nextRail").disabled = nextAvail(current, 1) < 0;
         $("nextRail").style.opacity = $("next").disabled ? .4 : 1;
-        $("soon").classList.toggle("show", !ep.id);
-        $("earlyCtas").hidden = !ep.early;
-        $("soonTop").textContent = ep.early ? `FREE HERE IN ${window.PLUFFY.countdown(releaseTime(ep))} · ${dayLabel(ep)}` : !window.PLUFFY.accessReady?"AVAILABILITY UNAVAILABLE":"COMING SOON";
-        $("soonSub").textContent = ep.early ? "SUBSCRIBERS WATCH IT NOW" : !window.PLUFFY.accessReady?"REFRESH TO TRY AGAIN":"NEW EPISODE EVERY MONDAY";
-        if (ep.early) { $("earlySub").href = SUBSCRIBE; $("earlyCheck").hidden = true; $("earlyPriv").hidden = false; }
+        const blocked=ep.id&&!ep.cf;
+        $("soon").classList.toggle("show", !ep.id||blocked);
+        $("soonTop").textContent = blocked?"PLAYBACK UNAVAILABLE":ep.early ? `FREE HERE IN ${window.PLUFFY.countdown(releaseTime(ep))} · ${dayLabel(ep)}` : !window.PLUFFY.accessReady?"AVAILABILITY UNAVAILABLE":"COMING SOON";
+        $("soonSub").textContent = blocked||!window.PLUFFY.accessReady?"REFRESH TO TRY AGAIN":ep.early?"AVAILABLE AT RELEASE":"NEW EPISODE EVERY MONDAY";
         $("soonEp").textContent = `EP${pad(current + 1)}`;
-        P.classList.toggle("locked", !ep.id);
+        P.classList.toggle("locked", !ep.id||blocked);
         $("bar").style.width = "0";
         document.title = `EP${pad(current + 1)} · ${SERIES} — Tony Sigan`;
       }
 
       function play(i, user) {
         if(EPISODES[i]?.paid){location.href="pluffy-unlock.html?series=ps&ep="+(i+1);return;}
+        if(EPISODES[i]?.gated&&EPISODES[i]?.id){
+          if(!AUTH.hasSession()){location.href=loginURL(i,"");return;}
+          if(!EPISODES[i].cf||freeExpires<=Date.now()+60000){location.href=watchURL(i);return;}
+        }
         current = i; resumeGuard = null; resumeTarget = 0; lastPos = { ep: -1, t: 0 };
         const pr = window.PLUFFY.progressOf(i + 1);
         pendingSeek = pr && !pr.done && pr.t > 8 ? pr.t : 0;   // pick up where this viewer stopped
         const ep = EPISODES[i];
         const u = new URL(location.href); u.searchParams.set("ep", i + 1); history.replaceState(null, "", u);
         render();
-        if (!ep.id) { if (ready) yt.stopVideo(); return; }
+        if (!ep.id||!ep.cf) { if (ready) yt.stopVideo(); return; }
         if (ready) { (user || autoplay) ? yt.loadVideoById(ep.id) : yt.cueVideoById(ep.id); if (!user && autoplay) ensurePlaying(); }
         if (user && isPhone() && !P.classList.contains("fs")) window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -809,7 +735,7 @@
         clearTimeout(preloadTimer);
         preloadTimer = setTimeout(() => {
           const n = nextAvail(current, 1); const e = n >= 0 && EPISODES[n];
-          if (!e || !e.id || !e.cf) return;
+          if (!e || !e.id || !e.cf || (e.gated&&freeExpires<=Date.now()+60000)) return;
           const s = spare(); if (s.dataset.src === e.cf) return;
           s.preload = "auto"; setSrc(s, e.cf); s.load();
         }, 2500);   // give the current episode a head start
@@ -819,7 +745,7 @@
       function unlockSpare() {
         if (spareUnlocked) return; spareUnlocked = true;
         const s = spare(); const n = nextAvail(current, 1); const e = n >= 0 && EPISODES[n];
-        if (e && e.cf) setSrc(s, e.cf);
+        if (e && e.cf && (!e.gated||freeExpires>Date.now()+60000)) setSrc(s, e.cf);
         if (!s.dataset.src) { spareUnlocked = false; return; }
         s.muted = true; const pr = s.play(); if (pr && pr.then) pr.then(() => { s.pause(); s.currentTime = 0; s.muted = CFV.muted; }, () => { s.muted = CFV.muted; });
       }
@@ -929,6 +855,7 @@
         loadVideoById(id) { if (cfUrl(id)) { useMode("cf"); cfLoad(id, true); } else { useMode("yt"); ytCall("loadVideoById", ytIdFor(id)); } },
         cueVideoById(id) { if (cfUrl(id)) { useMode("cf"); cfLoad(id, false); } else { useMode("yt"); ytCall("cueVideoById", ytIdFor(id)); } },
         playVideo() {
+          if (EPISODES[current]?.gated&&freeExpires<=Date.now()+60000){location.href=watchURL(current);return;}
           if (CFV.dataset.retry && !CFV.dataset.src) { setSrc(CFV, CFV.dataset.retry); CFV.dataset.retry = ""; CFV.load(); }
           CFV.play().catch(() => {});
         },
@@ -962,7 +889,7 @@
           events: {
             onReady: () => {
               ytReady = true; fitVideo();
-              if (mode === "cf") { const e = EPISODES[current]; if (e.id && !e.cf) yt.cueVideoById(e.id); return; }
+              if (mode === "cf") { const e = EPISODES[current]; if (e.id && e.cf) yt.cueVideoById(e.id); return; }
               if (!EPISODES[current].id) yt.stopVideo();
               if (!inline) yt.playVideo();   // works on some iPhones; otherwise the viewer taps the video
             },
@@ -1062,7 +989,7 @@
       }
 
       function togglePlay() {
-        if (!ready || !EPISODES[current].id) return;
+        if (!ready || !EPISODES[current].id || !EPISODES[current].cf) return;
         yt.getPlayerState() === ST.PLAYING ? yt.pauseVideo() : yt.playVideo();
       }
       function setCenter() { $("centerIcon").innerHTML = $("playDIcon").innerHTML = playing ? ICON_PAUSE : ICON_PLAY; }
@@ -1320,7 +1247,7 @@
       /* ---------------- 10-second skip ---------------- */
       let skipTimer;
       function skip(sec) {
-        if (!ready || !EPISODES[current].id) return;
+        if (!ready || !EPISODES[current].id || !EPISODES[current].cf) return;
         cancelResume();
         const d = yt.getDuration(), t = yt.getCurrentTime();
         const to = Math.max(0, Math.min(d ? d - 0.5 : t + sec, t + sec));
@@ -1342,7 +1269,7 @@
       // Some phones (mostly iPhone) block starting a video from outside the YouTube frame.
       // If our tap doesn't start it, let the next tap go straight to YouTube's player.
       function firstPlay() {
-        if (!ready || !EPISODES[current].id) return;
+        if (!ready || !EPISODES[current].id || !EPISODES[current].cf) return;
         yt.playVideo();
         if (mode === "cf") return;   // our own video always starts from a tap
         setTimeout(() => {
@@ -1474,6 +1401,8 @@
       const q = parseInt(qs.get("ep"), 10);
       const rp = window.PLUFFY.resumePoint();
       current = q >= 1 && q <= total ? q - 1 : rp && EPISODES[rp.ep - 1].id ? rp.ep - 1 : Math.max(0, EPISODES.findIndex((e) => e.id));
+      if(EPISODES[current]?.paid){location.replace("pluffy-unlock.html?series=ps&ep="+(current+1));return;}
+      if(EPISODES[current]?.gated&&EPISODES[current]?.id&&!AUTH.hasSession()){location.replace(loginURL(current));return;}
       { const at = parseFloat(qs.get("at")); const pr = window.PLUFFY.progressOf(current + 1);
         pendingSeek = qs.has("at") && Number.isFinite(at) && at >= 0 ? at : pr && !pr.done && pr.t > 8 ? pr.t : 0; }
       const startSeek = pendingSeek;

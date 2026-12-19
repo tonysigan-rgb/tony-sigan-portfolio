@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0f">
+<title>Sign in · pluffyminis</title>
+<link rel="stylesheet" href="pluffy-viewer-pages.css?v=1">
+<style>
+body{background:#0d0d0f;color:#f7f7f8}
+main.login-page{min-height:100svh;max-width:480px;margin:auto;padding:24px 20px;display:flex;flex-direction:column}
+.login-hero{margin:auto 0;padding:32px 24px;background:#19191d;border:1px solid #303035;border-radius:24px;text-align:center}
+.login-hero h1{font-size:clamp(27px,7vw,38px);letter-spacing:-.04em;margin:16px 0 10px}
+.login-hero p{color:#c3c3c9;line-height:1.55;margin:0 0 18px}
+.login-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:#d31b3020;color:#ff838b;margin:auto}
+#loginStart{width:100%;border:1px solid #d72e3d;background:#c9182a;color:white;border-radius:12px;font:700 16px system-ui;padding:14px;cursor:pointer}
+#googleButton{min-height:44px;display:flex;justify-content:center}
+#googleButton[hidden]{display:none}
+#loginStatus{font-size:14px;margin:12px 0;color:#c6c4cc;min-height:20px}
+.login-option{border-top:1px solid #35353a;margin-top:22px;padding-top:18px;font-size:14px;color:#c8c8d0}
+.login-option a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.login-footer{font-size:13px;color:#aaa;text-align:center;margin:16px 0}
+</style>
+</head>
+<body>
+<main class="login-page">
+<header class="viewer-header"><a href="app.html#/series/ps">‹ Series</a><b class="wordmark">pluffyminis</b></header>
+<section class="login-hero">
+<div class="login-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg></div>
+<h1>Sign in to keep watching</h1>
+<p id="episodeCopy">Unlock the next free episode with your pluffyminis account. No payment required.</p>
+<button id="loginStart" type="button" disabled>Continue with Google</button>
+<div id="googleButton" hidden></div>
+<p id="loginStatus" role="status" aria-live="polite">Checking your account…</p>
+<p><a href="drama.html?ep=1&amp;app=1">Watch Episodes 1–3 without signing in</a></p>
+<div class="login-option">Enjoy our stories? <a href="https://www.youtube.com/@itsmetslFilms?sub_confirmation=1" target="_blank" rel="noopener noreferrer">Subscribe on YouTube</a> (optional).</div>
+</section>
+<footer class="login-footer"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
+</main>
+<script src="pluffy-auth.js?v=1"></script>
+<script src="pluffy-login.js?v=1"></script>
+</body>
+</html>

@@ -10,7 +10,7 @@ registerHooks({resolve(specifier, context, next) {
   return next(specifier,context);
 }});
 const {PluffyCMS,episodeAccess,premiumEpisodeNumbers,saveCMS,cmsPanel}=await import('../cloudflare/studio-cms.js');
-const {isPremium,verifiedSession,freeVideo,paidAvailability}=await import('../cloudflare/payments.js');
+const {isPremium,verifiedSession,freeVideo,freeWatch,signFreeTicket,validFreeTicket,paidAvailability,protectFreeEpisode}=await import('../cloudflare/payments.js');
 const {PluffyViewerData}=await import('../cloudflare/viewer-features.js');
 
 // Cloudflare SQL writes execute eagerly, including for calls without toArray().
@@ -50,13 +50,17 @@ test('public file cannot silently be converted to paid',async()=>{
 });
 test('private video free delivery is release- and access-gated',async()=>{
   const cms=new PluffyCMS(context(),{});
-  const env={CMS:stub(cms),VIDEOS:r2([epKey(1)]),PAID_VIDEOS:r2([epKey(9),epKey(10)])};
+  const env={CMS:stub(cms),VIDEOS:r2([epKey(1)]),PAID_VIDEOS:r2([epKey(9),epKey(10)]),PREMIUM_VIDEO_SECRET:"test-only-free-ticket-secret-0123456789"};
   await saveCMS(form(9,'free'),env);
-  const req=n=>new Request('https://public/api/free-video?ep='+n,{method:'HEAD'});
-  assert.equal((await freeVideo(req(9),env)).status,200);
+  const ticket=await signFreeTicket(env,9,Math.floor(Date.now()/1000)+1200);
+  const req=(n,t)=>new Request('https://public/api/free-video?ep='+n+(t?"&ticket="+t:""),{method:'HEAD'});
+  assert.equal((await freeVideo(req(9),env)).status,403);
+  assert.equal((await freeVideo(req(9,ticket),env)).status,200);
+  assert.equal((await freeVideo(req(10,ticket),env)).status,403);
+  assert.equal((await freeVideo(req(9,ticket.slice(0,-1)+(ticket.endsWith("a")?"b":"a")),env)).status,403);
   assert.equal((await freeVideo(req(10),env)).status,403);
   await saveCMS(form(9,'paid'),env);
-  assert.equal((await freeVideo(req(9),env)).status,403);
+  assert.equal((await freeVideo(req(9,ticket),env)).status,403);
   const f=form(10,'free');f.set('release','2099-01-01');await saveCMS(f,env);
   assert.equal((await freeVideo(req(10),env)).status,403);
   const a=await (await paidAvailability(new Request('https://public/api/paid-availability'),env)).json();
@@ -97,7 +101,59 @@ test('public player uses dynamic policy, not the old eight-episode boundary',asy
   const P=context.window.PLUFFY;
   await new Promise(ok=>P.whenReady(ok));
   assert.equal(P.episodes[2].paid,true);assert.equal(P.fileUrl(2),'');
-  assert.equal(P.episodes[8].paid,false);assert.match(P.fileUrl(8),/api\/free-video\?ep=9$/);
+  assert.equal(P.episodes[8].paid,false);assert.equal(P.fileUrl(8),"");assert.equal(P.requiresLogin("ps",9),true);assert.equal(P.episodes[8].uploaded,true);
   assert.equal(P.episodes[9].paid,true);assert.equal(P.fileUrl(9),'');
   assert.match(P.fileUrl(0),/ps-ep01\.mp4$/);
+});
+
+test('free playback tickets require active verified viewer session, and cannot unlock paid or unreleased episodes',async()=>{
+ const cms=new PluffyCMS(context(),{}),account=new PluffyViewerData(context(),{}),uid="a".repeat(64),token="b".repeat(64);
+ const hash=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pluffy-session-v1:"+token))).toString("hex");
+ await send(account,"/session",{action:"create",hash,email:"viewer@example.test"});
+ const env={CMS:stub(cms),VIEWER_DATA:stub(account),VIDEOS:r2([epKey(1),epKey(4)]),PAID_VIDEOS:r2([epKey(5),epKey(9)]),PREMIUM_VIDEO_SECRET:"test-only-free-ticket-secret-0123456789"};
+ const f=form(5,"free");f.set("release","2099-01-01");await saveCMS(f,env);
+ const request=(token,origin="https://pluffyminis.tonysiganlapok.com")=>new Request("https://worker/api/free-watch",{method:"POST",headers:{"Origin":origin,...(token?{"Authorization":"Bearer "+token}:{})},body:"{}"});
+ const playback=ep=>new Request("https://worker/api/free-video?ep="+ep,{method:"HEAD"});
+ assert.equal((await freeVideo(playback(1),env)).status,200);
+ assert.equal((await freeVideo(playback(4),env)).status,403);
+ assert.equal((await freeWatch(request(null),env)).status,401);
+ assert.equal((await freeWatch(request("pv1."+uid+"."+token,"https://wrong.example"),env)).status,403);
+ const res=await freeWatch(request("pv1."+uid+"."+token),env);assert.equal(res.status,200);
+ const data=await res.json();assert.deepEqual(Object.keys(data.urls),["4"]);
+ assert.equal((await freeVideo(new Request(data.urls[4],{method:"HEAD"}),env)).status,200);
+ const expired=await signFreeTicket(env,4,Math.floor(Date.now()/1000)-2);
+ assert.equal(await validFreeTicket(env,4,expired),false);
+ await send(account,"/session",{action:"revoke",hash});
+ assert.equal((await freeWatch(request("pv1."+uid+"."+token),env)).status,401);
+});
+test('migration deletes public video only after matching verified private bytes',async()=>{
+ // Test the private-copy verification branch without needing the Workers FixedLengthStream.
+ const descriptor=Object.getOwnPropertyDescriptor(crypto,"DigestStream");
+ Object.defineProperty(crypto,"DigestStream",{configurable:true,value:class extends WritableStream{
+  constructor(){let chunks=[],done;const digest=new Promise(resolve=>done=resolve);super({write(chunk){chunks.push(Buffer.from(chunk));},async close(){done(await crypto.subtle.digest("SHA-256",Buffer.concat(chunks)));}});this.digest=digest;}
+ }});
+ try{
+  let deleted=false;const name=epKey(4),bytes="video bytes";
+  const object=(body,text=bytes)=>({size:Buffer.byteLength(text),etag:"a",version:"1",body:body?new Response(text).body:undefined});
+  const env={VIDEOS:{get:async()=>deleted?null:object(true),head:async()=>deleted?null:object(false),delete:async key=>{assert.equal(key,name);deleted=true;}},PAID_VIDEOS:{head:async()=>object(false,"wrong bytes"),get:async()=>object(true,"wrong bytes")}};
+  await assert.rejects(protectFreeEpisode(env,4),/does not match/);
+  assert.equal(deleted,false);
+  env.PAID_VIDEOS={head:async()=>object(false),get:async()=>object(true)};
+  assert.equal(await protectFreeEpisode(env,4),"Verified private copy; public file removed.");
+  assert.equal(deleted,true);
+ }finally{if(descriptor)Object.defineProperty(crypto,"DigestStream",descriptor);else delete crypto.DigestStream;}
+});
+
+test('login page and player use existing Google account session, with no forced YouTube subscription',()=>{
+ const player=readFileSync(new URL('../drama.html',import.meta.url),'utf8');
+ const login=readFileSync(new URL('../pluffy-login.html',import.meta.url),'utf8');
+ const script=readFileSync(new URL('../pluffy-login.js',import.meta.url),'utf8');
+ assert.match(player,/AUTH.request\("free-watch"/);
+ assert.match(player,/location.replace\(loginURL\(current\)\)/);
+ assert.doesNotMatch(player,/youtube\.force-ssl|subscriptions\?part|pluffy-sub-until|subscribeAndWatch/);
+ assert.match(login,/Subscribe on YouTube<\/a> \(optional\)/);
+ assert.match(login,/pluffy-auth.js/);
+ assert.match(script,/A.mount/);
+ assert.match(script,/A.restore/);
+ assert.doesNotThrow(()=>new Function(script));
 });

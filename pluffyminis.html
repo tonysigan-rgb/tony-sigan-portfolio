@@ -252,7 +252,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261218-support-icon"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-live-v1"></script>
+    <script src="pluffy-data.js?v=20261219-login-v1"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script src="pluffy-album-carousel.js?v=2"></script>
     <script>
@@ -387,7 +387,7 @@
       if (earlyEp >= 0) {
         const d = new Date(window.PLUFFY.releaseAt(eps[earlyEp])).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Kuching" }).toUpperCase();
         const at = window.PLUFFY.releaseAt(eps[earlyEp]);
-        $("earlyStrip").outerHTML = `<div class="early-strip" style="margin-top:4.2rem">EP${p2(earlyEp + 1)} UNLOCKS IN <span class="cd" data-at="${at}">${window.PLUFFY.countdown(at)}</span> · ${d} · SUBSCRIBERS WATCH IT NOW <a href="drama.html?ep=${earlyEp + 1}">SUBSCRIBE &amp; WATCH NOW →</a></div>`;
+        $("earlyStrip").outerHTML = `<div class="early-strip" style="margin-top:4.2rem">EP${p2(earlyEp + 1)} UNLOCKS IN <span class="cd" data-at="${at}">${window.PLUFFY.countdown(at)}</span> · ${d} <a href="drama.html?ep=${earlyEp + 1}">VIEW RELEASE →</a></div>`;
         setInterval(() => document.querySelectorAll(".cd[data-at]").forEach((el) => (el.textContent = window.PLUFFY.countdown(+el.dataset.at))), 30000);
         document.querySelector(".hero").style.marginTop = "0";
       }

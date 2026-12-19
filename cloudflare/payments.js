@@ -207,17 +207,81 @@ export async function testVideo(req,env){
  // The sandbox can ONLY play a dedicated non-premium sample, never episode objects.
  return streamObject(req,env.PAID_VIDEOS,"test/preview.mp4");
 }
-// Free episodes may remain in private storage. The Worker checks current access and release
-// on each request before streaming; a test purchase can never authorize a premium video.
+// Free episodes after the guest preview use short-lived playback tickets, separate from payments.
+export const requiresViewerLogin=ep=>validPaidEp(ep)&&ep>=4;
+const freeTicketKey=env=>typeof env.PREMIUM_VIDEO_SECRET==="string"&&env.PREMIUM_VIDEO_SECRET.length>=32;
+const freeKey=env=>crypto.subtle.importKey("raw",encoder.encode(env.PREMIUM_VIDEO_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
+export async function signFreeTicket(env,ep,expires){
+ const payload=[ep,expires,hex(crypto.getRandomValues(new Uint8Array(16)))].join(".");
+ return payload+"."+hex(await crypto.subtle.sign("HMAC",await freeKey(env),encoder.encode("pluffy-free-v1:"+payload)));
+}
+export async function validFreeTicket(env,ep,ticket,now=Math.floor(Date.now()/1000)){
+ if(!freeTicketKey(env)||!requiresViewerLogin(ep)||typeof ticket!=="string")return false;
+ const m=/^(\d{1,2})\.(\d{10})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(ticket);
+ if(!m||+m[1]!==ep||+m[2]<=now||+m[2]>now+1800)return false;
+ return crypto.subtle.verify("HMAC",await freeKey(env),unhex(m[4]),encoder.encode("pluffy-free-v1:"+m.slice(1,4).join(".")));
+}
+export async function freeWatch(req,env){
+ if(!isPublicOrigin(req.headers.get("Origin")))return json({error:"Unapproved origin"},403);
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
+ if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ if(!freeTicketKey(env))return json({error:"Viewer playback unavailable."},503);
+ try{await authenticatedViewer((req.headers.get("Authorization")||"").replace(/^Bearer /,""),env);}catch{return json({error:"Sign in with Google again."},401);}
+ try{
+  const [catalog,metadata,privateList,publicList]=await Promise.all([purchaseCatalog(env),cmsList(env),env.PAID_VIDEOS.list({prefix:PREFIX,limit:1000}),env.VIDEOS.list({prefix:PREFIX,limit:1000})]);
+  if(privateList.truncated||publicList.truncated)return json({error:"Video inventory unavailable."},503);
+  const names=new Set([...privateList.objects,...publicList.objects].map(o=>o.key));
+  const expires=Math.floor(Date.now()/1000)+1800,urls={};
+  await Promise.all(Array.from({length:Math.min(catalog.ps?.count||0,40)},(_,i)=>i+1).filter(ep=>requiresViewerLogin(ep)&&!isPremium(catalog.ps,ep)&&releaseAt(metadata,ep)<=Date.now()&&names.has(episodeObject(ep))).map(async ep=>{
+   urls[ep]="https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep="+ep+"&ticket="+await signFreeTicket(env,ep,expires);
+  }));
+  return json({urls,expiresAt:expires*1000});
+ }catch{return json({error:"Viewer playback unavailable."},503);}
+}
 export async function freeVideo(req,env){
  if(!["GET","HEAD"].includes(req.method))return new Response(null,{status:405});
- const ep=Number(new URL(req.url).searchParams.get("ep"));
+ const u=new URL(req.url),ep=Number(u.searchParams.get("ep"));
  if(!validPaidEp(ep))return new Response(null,{status:404});
  try{
+  if(requiresViewerLogin(ep)&&!await validFreeTicket(env,ep,u.searchParams.get("ticket")))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
   const [catalog,metadata]=await Promise.all([purchaseCatalog(env),cmsList(env)]);
   if(!catalog.ps||ep>catalog.ps.count||isPremium(catalog.ps,ep)||!(releaseAt(metadata,ep)<=Date.now()))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
-  return await streamObject(req,env.PAID_VIDEOS,episodeObject(ep));
- }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});}
+  // A verified private copy takes precedence. During migration, signed viewers can use the old bucket.
+  const name=episodeObject(ep);
+  const bucket=await env.PAID_VIDEOS.head(name)?env.PAID_VIDEOS:env.VIDEOS;
+  return await streamObject(req,bucket,name);
+ }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});
+ }
+}
+// Admin-only operation (called by the authenticated, CSRF-protected Studio route).
+// Verify source and destination content before removing the re-creatable public object.
+async function hashObject(object){
+ if(!object?.body)throw Error("Video could not be read.");
+ const digest=new crypto.DigestStream("SHA-256");await object.body.pipeTo(digest);return hex(await digest.digest);
+}
+export async function protectFreeEpisode(env,ep){
+ if(!requiresViewerLogin(ep))throw Error("Only episodes 4–40 can be protected here.");
+ const name=episodeObject(ep),source=await env.VIDEOS.get(name);
+ if(!source?.body){if(await env.PAID_VIDEOS.head(name))return "Already private.";throw Error("No uploaded video found.");}
+ const digest=await hashObject(source);
+ let dest=await env.PAID_VIDEOS.head(name);
+ if(!dest){
+  const copy=await env.VIDEOS.get(name,{onlyIf:{etagMatches:source.etag}});
+  if(!copy?.body||copy.version!==source.version)throw Error("Public video changed. Retry without uploading at the same time.");
+  const pipe=new FixedLengthStream(source.size);
+  const pumping=copy.body.pipeTo(pipe.writable);
+  const writing=env.PAID_VIDEOS.put(name,pipe.readable,{onlyIf:{etagDoesNotMatch:"*"},sha256:digest,httpMetadata:source.httpMetadata,customMetadata:source.customMetadata});
+  const [result]=await Promise.all([writing,pumping]);if(!result)throw Error("A private video already exists. Refresh and retry.");
+  dest=await env.PAID_VIDEOS.head(name);
+ }
+ if(!dest||dest.size!==source.size)throw Error("Private video does not match; the public copy was retained.");
+ const destHash=dest.checksums?.sha256?hex(new Uint8Array(dest.checksums.sha256)):await hashObject(await env.PAID_VIDEOS.get(name));
+ if(destHash!==digest)throw Error("Private video does not match; the public copy was retained.");
+ const [latestPublic,latestPrivate]=await Promise.all([env.VIDEOS.head(name),env.PAID_VIDEOS.head(name)]);
+ if(!latestPublic||latestPublic.version!==source.version||!latestPrivate||latestPrivate.version!==dest.version)throw Error("Video changed during verification; stopped without deletion.");
+ await env.VIDEOS.delete(name);
+ if(await env.VIDEOS.head(name))throw Error("Public copy still exists. Check storage before trying again.");
+ return "Verified private copy; public file removed.";
 }
 export async function streamObject(req,bucket,name){
  const object=await bucket.head(name);if(!object)return new Response(null,{status:404});

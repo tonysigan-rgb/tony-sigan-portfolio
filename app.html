@@ -111,7 +111,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261218-support-icon"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261218-live-v1"></script>
+    <script src="pluffy-data.js?v=20261219-login-v1"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script src="pluffy-album-carousel.js?v=2"></script>
     <script>
@@ -160,7 +160,7 @@
         const pr = window.PLUFFY.progressOf(e.n);
         const img = e.out || e.early ? `<img src="${window.PLUFFY.thumbUrl(e.n)}" alt="" loading="lazy" onerror="this.remove()" />` : "";
         const w = pr && pr.dur && (e.out || e.early) ? `<span class="w" style="width:${pr.done ? 100 : Math.min(100, (pr.t / pr.dur) * 100)}%"></span>` : "";
-        return `${img}<b>${e.n}</b>${isPaid(e.n)?`<small>🔒 $0.99</small>`:e.out ? "" : `<small>${e.early ? "EARLY" : "SOON"}</small>`}${w}`;
+        return `${img}<b>${e.n}</b>${isPaid(e.n)?`<small>🔒 $0.99</small>`:e.out ? (e.n>=4?`<small>FREE · LOGIN</small>`:"") : `<small>SOON</small>`}${w}`;
       };
 
       const WL=window.PLUFFY_WATCHLIST;
@@ -200,8 +200,8 @@
           </div>`;
         if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p>${window.PLUFFY.catalog[s.key]?.enabled&&(window.PLUFFY.paymentMode!=="live"||window.PLUFFY.catalog[s.key]?.liveSupported)?`<a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">Purchase options →</a>`:""}</div>${FOOTER}</div>`;
         return top + `
-          ${early ? `<a class="early" href="${s.player}?ep=${early.n}&app=1">EP${pad(early.n)} UNLOCKS IN <span class="cd" data-at="${rel(eps[early.n - 1])}">${window.PLUFFY.countdown(rel(eps[early.n - 1]))}</span> · SUBSCRIBERS WATCH IT NOW →</a>` : ""}
-          ${!window.PLUFFY.accessReady?`<p class="small">Episode availability is temporarily unavailable. Refresh to retry.</p>`:window.PLUFFY.catalog[s.key]?.enabled?`<div style="margin:1rem 0"><a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">🔒 Full series pass · US$6.99</a><p class="small" style="margin:.5rem 0">${eps.filter(e=>!e.paid).length} free · ${eps.filter(e=>e.paid).length} premium · ${window.PLUFFY.paymentMode==="live"?"One-time purchase":"Stripe test mode"}</p></div>`:""}<div class="eps-head"><h3>Episodes</h3><span class="small">${pad(outCount)} / ${pad(total)} RELEASED</span></div>
+          ${early ? `<a class="early" href="${s.player}?ep=${early.n}&app=1">EP${pad(early.n)} UNLOCKS IN <span class="cd" data-at="${rel(eps[early.n - 1])}">${window.PLUFFY.countdown(rel(eps[early.n - 1]))}</span> · RELEASE SCHEDULE →</a>` : ""}
+          ${!window.PLUFFY.accessReady?`<p class="small">Episode availability is temporarily unavailable. Refresh to retry.</p>`:window.PLUFFY.catalog[s.key]?.enabled?`<div style="margin:1rem 0"><a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">🔒 Full series pass · US$6.99</a><p class="small" style="margin:.5rem 0">${eps.filter(e=>!e.paid).length} free · ${eps.filter(e=>e.paid).length} premium · ${window.PLUFFY.paymentMode==="live"?"One-time purchase":"Stripe test mode"}</p></div>`:""}<p class="small">EP01–03: watch as a guest. Free episodes from EP04: sign in to watch.</p><div class="eps-head"><h3>Episodes</h3><span class="small">${pad(outCount)} / ${pad(total)} RELEASED</span></div>
           <div class="eps">
             ${status.map((e) => `<a class="ep ${isPaid(e.n)?"paid-tile":e.out ? "out" : e.early ? "is-early" : "locked"}" href="${isPaid(e.n)?"pluffy-unlock.html?series="+encodeURIComponent(s.key)+"&":s.player+"?"}ep=${e.n}&app=1">${tile(e)}</a>`).join("")}
           </div>

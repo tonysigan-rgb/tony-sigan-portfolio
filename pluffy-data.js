@@ -6,9 +6,8 @@
    release:  the Monday it unlocks on this website ("YYYY-MM-DD", unlocks 8:00 AM Malaysia time).
              Leave it out after the first dated episode and it is set automatically to the Monday
              one week after the previous episode (EP06 = 30 Nov 2026, EP07 = 7 Dec, ...).
-             Before that date the episode shows as "WATCH EARLY": people who subscribe to the
-             YouTube channel can watch it here straight away.
-             Episodes before the first dated one (EP01–03) are free to watch here.
+             Unreleased episodes remain unavailable until the release date.
+             Guest previews: EP01–03; later free episodes require a verified viewer account.
    plot:     optional one- or two-line summary (logline).
    thumbAt:  optional — the second of the episode to use as its thumbnail (otherwise picked automatically).
    name:     optional episode title, e.g. "The Wrong Person to Love" (keep title: "Episode N" as it is).
@@ -17,9 +16,6 @@ window.PLUFFY = {
   channel: "https://www.youtube.com/@itsmetslFilms",
   subscribe: "https://www.youtube.com/@itsmetslFilms?sub_confirmation=1",
   handle: "@itsmetslFilms",
-  // Google sign-in for "subscribers watch early". Paste your OAuth Client ID here to switch it on
-  // (looks like 1234567890-abc123.apps.googleusercontent.com). Empty = only the Subscribe button shows.
-  // Google sign-in: checks the viewer's subscription, subscribes them if needed, then plays.
   // Cloudflare R2 video storage (bucket "pluffy-minis", folder "P.S. I Think, I Like You"). Episode N plays /ps-epNN.mp4 from here when that
   // file is in the bucket; if it isn't there yet, the episode shows as SOON.
   videoBase: "https://pub-defd093bf93442e4b37f513a47e645b2.r2.dev/P.S.%20I%20Think%2C%20I%20Like%20You/",
@@ -115,7 +111,7 @@ window.PLUFFY.soundtrack = {
 /* ================================================================
    MONDAY RELEASE SCHEDULE — every episode unlocks at 8:00 AM Malaysia time (UTC+8) on its Monday.
    Undated episodes after a dated one get the Monday one week later, so the weekly schedule keeps
-   going on its own. Until then, YouTube subscribers can watch early.
+   going on its own. Episodes unlock at their scheduled time.
    ================================================================ */
 (function () {
   const P = window.PLUFFY;
@@ -214,6 +210,7 @@ window.PLUFFY.soundtrack = {
   };
   P.catalog={};P.accessReady=false;
   P.isPremium=(key,n)=>{const cfg=P.catalog[key];return cfg?(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(n):n>cfg.free&&n<=cfg.count):key==="ps"&&n>=9&&n<=40;};
+  P.requiresLogin=(key,n)=>key==="ps"&&Number.isInteger(n)&&n>=4&&!P.isPremium(key,n);
   P.fileUrl=i=>P.accessReady&&!P.isPremium("ps",i+1)?P.episodes[i]?.playbackURL||"":"";
   // true / false per episode, or null if the check couldn't run
   const KEY = "pluffy-uploaded-v2", LAST = "pluffy-uploaded-last-v2", MAX_AGE = 5 * 60 * 1000;
@@ -224,8 +221,8 @@ window.PLUFFY.soundtrack = {
     const n = P.episodes.length, list = new Array(n).fill(false);
     let misses = 0;
     // check in small groups; stop after 3 missing in a row past the last uploaded file
-    for (let i = 0; i < Math.min(n,8) && misses < 3; i += 3) {
-      const idx = [i, i + 1, i + 2].filter((k) => k < Math.min(n,8));
+    for (let i = 0; i < Math.min(n,3) && misses < 3; i += 3) {
+      const idx = [i, i + 1, i + 2].filter((k) => k < Math.min(n,3));
       const res = await Promise.all(idx.map((k) => (publicFileUrl(k) ? head(publicFileUrl(k)) : false)));
       if (res.some((r) => r === null)) return null;   // Cloudflare unreachable / blocked
       res.forEach((ok, j) => { list[idx[j]] = ok; misses = ok ? 0 : misses + 1; });
@@ -280,10 +277,10 @@ window.PLUFFY.soundtrack = {
         const list = fresh || lastKnown() || [];
         P.catalog=paid?.catalog||{};P.paymentMode=paid?.paymentMode||"test";P.checkoutReady=!!paid?.checkoutReady;P.accessReady=!!paid?.catalog?.ps;
         P.episodes.forEach((e,i)=>{
-          const n=i+1,privateItem=paid?.episodes?.[n],publicUploaded=paid?.publicEpisodes?!!paid.publicEpisodes[n]:i<8&&!!list[i];
+          const n=i+1,privateItem=paid?.episodes?.[n],publicUploaded=paid?.publicEpisodes?!!paid.publicEpisodes[n]:i<3&&!!list[i];
           e.paid=P.isPremium("ps",n);e.paidReleased=e.paid&&!!privateItem?.released;
-          e.playbackURL=P.accessReady&&!e.paid?(publicUploaded?publicFileUrl(i):privateItem?.released?"https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep="+n:""):"";
-          e.uploaded=P.accessReady&&(e.paid?!!privateItem?.uploaded:!!e.playbackURL);
+          e.playbackURL=P.accessReady&&!e.paid&&!P.requiresLogin("ps",n)?(publicUploaded?publicFileUrl(i):privateItem?.released?"https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep="+n:""):"";
+          e.uploaded=P.accessReady&&(e.paid?!!privateItem?.uploaded:publicUploaded||!!privateItem?.uploaded);
         });
         return list;
       });
