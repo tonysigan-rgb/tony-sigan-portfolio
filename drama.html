@@ -521,12 +521,17 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261219-availability-v2"></script>
+    <script src="pluffy-data.js?v=20261219-series-access-v3"></script>
     <script src="pluffy-auth.js?v=1"></script>
+    <script src="pluffy-access.js?v=1"></script>
     <script src="pluffy-features.js?v=1"></script>
     <script>
     window.PLUFFY.whenReady(async function () {
-      const requestedPaid=Number(new URLSearchParams(location.search).get("ep"));if(Number.isInteger(requestedPaid)&&window.PLUFFY.isPremium("ps",requestedPaid)){location.replace("pluffy-unlock.html?series=ps&ep="+requestedPaid);return;}
+      const ACCESS=window.PLUFFY_ACCESS,requested=new URLSearchParams(location.search),requestedEp=Number(requested.get("ep"));
+      if(ACCESS.valid("ps",requestedEp)){
+        const paid=window.PLUFFY.isPremium("ps",requestedEp);
+        if(paid||ACCESS.requiresAccount(requestedEp,paid)&&!ACCESS.signedIn()){location.replace(ACCESS.episodeURL("ps",requestedEp,{paid,app:requested.get("app")==="1",play:true,at:requested.has("at")?Number(requested.get("at")):undefined}));return;}
+      }
       /* ================================================================
          EDIT YOUR SERIES HERE  (episodes + Monday schedule: see pluffy-data.js)
          - an episode plays once its video (ps-epNN.mp4) is in the Cloudflare folder;
@@ -549,10 +554,8 @@
         }catch(e){freeUrls={};}
       }
       const loginURL=(i,source=location.search)=>{
-        const q=new URLSearchParams(source),out=new URLSearchParams({ep:String(i+1)});
-        if(IN_APP)out.set("app","1");
-        if(q.get("at")&&Number(q.get("at"))>=0)out.set("at",q.get("at"));
-        return "pluffy-login.html?"+out;
+        const q=new URLSearchParams(source);
+        return ACCESS.loginURL("ps",i+1,{app:IN_APP,play:true,paid:!!EPISODES[i]?.paid,at:q.has("at")?Number(q.get("at")):undefined});
       };
       const watchURL=(i)=>{
         const u=new URL(location.href);u.searchParams.set("ep",String(i+1));u.searchParams.delete("at");u.searchParams.set("play","1");return u.href;
@@ -653,7 +656,7 @@
             if (pr && pr.dur) { const w = document.createElement("span"); w.className = "w"; w.style.width = `${pr.done ? 100 : Math.min(100, (pr.t / pr.dur) * 100)}%`; b.appendChild(w); }
           }
           b.setAttribute("aria-label", ep.paid?`Premium episode ${i+1}, unlock options`:ep.id ? (ep.gated&&!ep.cf?`Sign in for free episode ${i+1}`:`Play episode ${i + 1}`) : `Episode ${i + 1}, ${window.PLUFFY.accessReady?"coming soon":"availability unavailable, retry"}`);
-          b.onclick = () => { if(EPISODES[i]?.paid){location.href="pluffy-unlock.html?series=ps&ep="+(i+1);return;} if (!window.PLUFFY.accessReady){location.reload();return;} if (!ep.id && !ep.early) return; closeSheet(); play(i, true); };
+          b.onclick = () => { if(ACCESS.requiresAccount(i+1,ep.paid)&&!AUTH.hasSession()){location.href=loginURL(i,"");return;} if(ep.paid){location.href=ACCESS.watchURL("ps",i+1,{paid:true,app:IN_APP,play:true});return;} if (!window.PLUFFY.accessReady){location.reload();return;} if (!ep.id && !ep.early) return; closeSheet(); play(i, true); };
           gridEl.appendChild(b);
         }
       }
@@ -690,7 +693,8 @@
       }
 
       function play(i, user) {
-        if(EPISODES[i]?.paid){location.href="pluffy-unlock.html?series=ps&ep="+(i+1);return;}
+        if(ACCESS.requiresAccount(i+1,EPISODES[i]?.paid)&&!AUTH.hasSession()){location.href=loginURL(i,"");return;}
+        if(EPISODES[i]?.paid){location.href=ACCESS.watchURL("ps",i+1,{paid:true,app:IN_APP,play:true});return;}
         if(EPISODES[i]?.gated&&EPISODES[i]?.id){
           if(!AUTH.hasSession()){location.href=loginURL(i,"");return;}
           if(!EPISODES[i].cf||freeExpires<=Date.now()+60000){location.href=watchURL(i);return;}
@@ -1403,8 +1407,8 @@
       const q = parseInt(qs.get("ep"), 10);
       const rp = window.PLUFFY.resumePoint();
       current = q >= 1 && q <= total ? q - 1 : rp && EPISODES[rp.ep - 1].id ? rp.ep - 1 : Math.max(0, EPISODES.findIndex((e) => e.id));
-      if(EPISODES[current]?.paid){location.replace("pluffy-unlock.html?series=ps&ep="+(current+1));return;}
-      if(EPISODES[current]?.gated&&EPISODES[current]?.id&&!AUTH.hasSession()){location.replace(loginURL(current));return;}
+      if(ACCESS.requiresAccount(current+1,EPISODES[current]?.paid)&&!AUTH.hasSession()){location.replace(loginURL(current));return;}
+      if(EPISODES[current]?.paid){location.replace(ACCESS.watchURL("ps",current+1,{paid:true,app:IN_APP,play:true}));return;}
       { const at = parseFloat(qs.get("at")); const pr = window.PLUFFY.progressOf(current + 1);
         pendingSeek = qs.has("at") && Number.isFinite(at) && at >= 0 ? at : pr && !pr.done && pr.t > 8 ? pr.t : 0; }
       const startSeek = pendingSeek;
