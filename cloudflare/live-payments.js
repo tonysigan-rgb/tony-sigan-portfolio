@@ -1,7 +1,7 @@
 import { isPublicOrigin, siteForOrigin } from "./public-origin.js";
 // Live Stripe checkout. Sandbox data, API keys, customers and webhook are isolated.
 import {authenticatedViewer} from "./viewer-features.js";
-import {cmsList,purchaseCatalog} from "./studio-cms.js";
+import {cmsList,purchaseCatalog,seriesKey,episodeNumber,episodePrefix} from "./studio-cms.js";
 import {verifyStripeSignature,validPaidEp,isPremium,releaseAt,episodeObject,streamObject,liveMode,liveReady} from "./payments.js";
 const ORIGIN="https://tonysigan-rgb.github.io",WORKER="https://pluffy-studio.tonysigan.workers.dev";
 const APP="pluffyminis-live-v1",STRIPE="https://api.stripe.com/v1/";
@@ -17,7 +17,7 @@ const webhookReady=env=>/^whsec_/.test(env.STRIPE_LIVE_WEBHOOK_SECRET||"");
 const encoder=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const unhex=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
-const purchasePlan=(plan,ep)=>plan==="series"&&ep===0?{plan,ep:0,amount:699}:plan==="episode"&&validPaidEp(ep)?{plan,ep,amount:99}:null;
+const purchasePlan=(plan,ep,key)=>seriesKey(key)?(plan==="series"&&ep===0?{plan,ep:0,amount:699}:plan==="episode"&&episodeNumber(key,ep)?{plan,ep,amount:99}:null):null;
 const account=(env,uid)=>env.VIEWER_DATA.get(env.VIEWER_DATA.idFromName("live-account:"+uid));
 export async function livePurchase(env,uid,body){
  if(!uidOK(uid))throw Error("Invalid viewer");
@@ -30,9 +30,9 @@ async function stripe(env,path,body,idempotency){
  if(!r.ok)throw Error("Live Stripe request failed");return r.json();
 }
 export function verifiedLiveSession(s,expectedUid){
- const m=s?.metadata,ep=Number(m?.ep),plan=purchasePlan(m?.plan,ep);
- if(!sidOK(s?.id)||s.object!=="checkout.session"||s.livemode!==true||s.mode!=="payment"||s.status!=="complete"||s.payment_status!=="paid"||s.currency!=="usd"||m?.app!==APP||m.series!=="ps"||!uidOK(m.uid)||s.client_reference_id!==m.uid||!plan||plan.amount!==s.amount_total||!cidOK(s.customer)||!intentOK(s.payment_intent)||(expectedUid&&m.uid!==expectedUid))return null;
- return {id:s.id,uid:m.uid,seriesKey:"ps",plan:plan.plan,ep,amount:plan.amount,customer:s.customer,intent:s.payment_intent};
+ const m=s?.metadata,ep=Number(m?.ep),plan=purchasePlan(m?.plan,ep,m?.series);
+ if(!sidOK(s?.id)||s.object!=="checkout.session"||s.livemode!==true||s.mode!=="payment"||s.status!=="complete"||s.payment_status!=="paid"||s.currency!=="usd"||m?.app!==APP||!seriesKey(m.series)||!uidOK(m.uid)||s.client_reference_id!==m.uid||!plan||plan.amount!==s.amount_total||!cidOK(s.customer)||!intentOK(s.payment_intent)||(expectedUid&&m.uid!==expectedUid))return null;
+ return {id:s.id,uid:m.uid,seriesKey:m.series,plan:plan.plan,ep,amount:plan.amount,customer:s.customer,intent:s.payment_intent};
 }
 async function customerFor(env,uid,email){
  const row=await livePurchase(env,uid,{action:"customer",email});
@@ -48,48 +48,50 @@ async function fulfill(env,id,uid){
  const s=await stripe(env,"checkout/sessions/"+encodeURIComponent(id)),v=verifiedLiveSession(s,uid);if(!v)return null;
  // Validate the underlying payment intent independently and fail closed for fully refunded payments.
  const pi=await stripe(env,"payment_intents/"+encodeURIComponent(v.intent)+"?expand[]=latest_charge");
- if(pi.id!==v.intent||pi.livemode!==true||pi.status!=="succeeded"||pi.currency!=="usd"||pi.amount_received!==v.amount||pi.customer!==v.customer||pi.metadata?.app!==APP||pi.metadata.uid!==v.uid||pi.metadata.series!=="ps"||pi.metadata.plan!==v.plan||Number(pi.metadata.ep)!==v.ep||!pi.latest_charge||typeof pi.latest_charge!=="object")return null;
+ if(pi.id!==v.intent||pi.livemode!==true||pi.status!=="succeeded"||pi.currency!=="usd"||pi.amount_received!==v.amount||pi.customer!==v.customer||pi.metadata?.app!==APP||pi.metadata.uid!==v.uid||pi.metadata.series!==v.seriesKey||pi.metadata.plan!==v.plan||Number(pi.metadata.ep)!==v.ep||!pi.latest_charge||typeof pi.latest_charge!=="object")return null;
  if(pi.latest_charge.refunded===true||pi.latest_charge.disputed===true)await livePurchase(env,v.uid,{action:"revoke",intent:v.intent});
  const result=await livePurchase(env,v.uid,{action:"fulfill",...v});
  return result.fulfilled?result:null;
 }
 async function cancel(env,uid,row){
  if(!row)return "none";
- const key={seriesKey:"ps",plan:row.plan,ep:row.ep};
+ const key={seriesKey:row.series_key||"ps",plan:row.plan,ep:row.ep};
  if(!row.session_id){const r=await livePurchase(env,uid,{action:"discard",...key,order:row.order_id});if(!r.ok)throw Error("Order changed");return "cancelled";}
  if(!sidOK(row.session_id))throw Error("Invalid live session");
  let s=await stripe(env,"checkout/sessions/"+encodeURIComponent(row.session_id));
- if(s.livemode!==true||s.client_reference_id!==uid||s.metadata?.app!==APP||s.metadata?.uid!==uid||s.metadata?.series!=="ps"||s.metadata?.plan!==row.plan||Number(s.metadata?.ep)!==row.ep)throw Error("Checkout mismatch");
+ if(s.livemode!==true||s.client_reference_id!==uid||s.metadata?.app!==APP||s.metadata?.uid!==uid||s.metadata?.series!==key.seriesKey||s.metadata?.plan!==row.plan||Number(s.metadata?.ep)!==row.ep)throw Error("Checkout mismatch");
  if(s.payment_status==="paid"){if(!await fulfill(env,s.id,uid))throw Error("Unable to restore purchase");return "paid";}
  if(s.status==="open")s=await stripe(env,"checkout/sessions/"+encodeURIComponent(s.id)+"/expire",new URLSearchParams());
  if(s.status!=="expired"||s.payment_status==="paid")throw Error("Payment pending");
  await livePurchase(env,uid,{action:"expire",...key,id:s.id});return "cancelled";
 }
-export async function sellableEpisodes(env){
- const [catalog,metadata,listing,publicListing]=await Promise.all([purchaseCatalog(env),cmsList(env),env.PAID_VIDEOS.list({prefix:"P.S. I Think, I Like You/",limit:1000}),env.VIDEOS.list({prefix:"P.S. I Think, I Like You/",limit:1000})]);
- const cfg=catalog.ps,privateKeys=new Set(listing.objects.map(x=>x.key)),publicKeys=new Set(publicListing.objects.map(x=>x.key));
- return {cfg,episodes:cfg?.enabled&&!listing.truncated&&!publicListing.truncated?Array.from({length:Math.min(cfg.count,40)},(_,i)=>i+1).filter(n=>isPremium(cfg,n)&&releaseAt(metadata,n)<=Date.now()&&privateKeys.has(episodeObject(n))&&!publicKeys.has(episodeObject(n))):[]};
+export async function sellableEpisodes(env,key="ps"){
+ if(!seriesKey(key))return {cfg:null,episodes:[]};
+ const [catalog,listing,publicListing]=await Promise.all([purchaseCatalog(env),env.PAID_VIDEOS.list({prefix:episodePrefix(key),limit:1000}),env.VIDEOS.list({prefix:episodePrefix(key),limit:1000})]);
+ const cfg=catalog[key],metadata=key==="ps"?await cmsList(env):cfg?.episodeInfo||{},privateKeys=new Set(listing.objects.map(x=>x.key)),publicKeys=new Set(publicListing.objects.map(x=>x.key));
+ return {cfg,episodes:cfg?.enabled&&!listing.truncated&&!publicListing.truncated?Array.from({length:cfg.count},(_,i)=>i+1).filter(n=>isPremium(cfg,n)&&releaseAt(metadata,n,key)<=Date.now()&&privateKeys.has(episodeObject(n,key))&&!publicKeys.has(episodeObject(n,key))):[]};
 }
-async function mayWatch(env,uid,ep){
- if(!uidOK(uid)||!validPaidEp(ep))return false;
- const [catalog,metadata,grants]=await Promise.all([purchaseCatalog(env),cmsList(env),livePurchase(env,uid,{action:"status"})]);
- return isPremium(catalog.ps,ep)&&releaseAt(metadata,ep)<=Date.now()&&(grants.series||grants.episodes.includes(ep));
+async function mayWatch(env,uid,ep,key="ps"){
+ if(!uidOK(uid)||!episodeNumber(key,ep))return false;
+ const [catalog,grants]=await Promise.all([purchaseCatalog(env),livePurchase(env,uid,{action:"status"})]);
+ const cfg=catalog[key],metadata=key==="ps"?await cmsList(env):cfg?.episodeInfo||{},owned=grants.purchases?.[key];
+ return isPremium(cfg,ep)&&releaseAt(metadata,ep,key)<=Date.now()&&!!(owned?.series||owned?.episodes.includes(ep));
 }
-async function signTicket(env,uid,ep,expires){
+async function signTicket(env,uid,ep,expires,key){
  const payload=uid+"."+ep+"."+expires+"."+crypto.randomUUID();
  const k=await crypto.subtle.importKey("raw",encoder.encode(env.PREMIUM_VIDEO_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
- return payload+"."+hex(await crypto.subtle.sign("HMAC",k,encoder.encode("pluffy-premium-v1:"+payload)));
+ return payload+"."+hex(await crypto.subtle.sign("HMAC",k,encoder.encode((key==="ps"?"pluffy-premium-v1:":"pluffy-premium-v2:"+key+":")+payload)));
 }
 export async function premiumVideo(req,env){
  if(!ticketReady(env)||!["GET","HEAD"].includes(req.method))return new Response(null,{status:404});
- const ticket=new URL(req.url).searchParams.get("ticket")||"",m=/^([a-f0-9]{64})\.([1-9][0-9]?)\.(\d{10})\.([a-f0-9-]{36})\.([a-f0-9]{64})$/.exec(ticket);
+ const u=new URL(req.url),key=u.searchParams.get("series")||"ps",ticket=u.searchParams.get("ticket")||"",m=/^([a-f0-9]{64})\.([1-9][0-9]{0,2})\.(\d{10})\.([a-f0-9-]{36})\.([a-f0-9]{64})$/.exec(ticket);
  if(!m)return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
  const [,uid,n,exp,nonce,sig]=m,ep=Number(n),now=Math.floor(Date.now()/1000);
- if(!validPaidEp(ep)||+exp<=now||+exp>now+1800)return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
+ if(!episodeNumber(key,ep)||+exp<=now||+exp>now+1800)return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
  try{
   const k=await crypto.subtle.importKey("raw",encoder.encode(env.PREMIUM_VIDEO_SECRET),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
-  if(!await crypto.subtle.verify("HMAC",k,unhex(sig),encoder.encode("pluffy-premium-v1:"+[uid,n,exp,nonce].join(".")))||!await mayWatch(env,uid,ep))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
-  return await streamObject(req,env.PAID_VIDEOS,episodeObject(ep));
+  if(!await crypto.subtle.verify("HMAC",k,unhex(sig),encoder.encode((key==="ps"?"pluffy-premium-v1:":"pluffy-premium-v2:"+key+":")+[uid,n,exp,nonce].join(".")))||!await mayWatch(env,uid,ep,key))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
+  return await streamObject(req,env.PAID_VIDEOS,episodeObject(ep,key));
  }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});}
 }
 export async function livePaymentsAPI(req,env){
@@ -106,9 +108,9 @@ export async function livePaymentsAPI(req,env){
  try{
   if(b.action==="status")return await status({});
   if(b.action==="watch"){
-   if(b.seriesKey!=="ps"||!ticketReady(env)||!await mayWatch(env,uid,b.ep))return json({error:"A real purchase and released episode are required."},403);
-   if(!await env.PAID_VIDEOS.head(episodeObject(b.ep)))return json({error:"Episode video is not available yet."},404);
-   return json({url:WORKER+"/api/premium-video?ticket="+await signTicket(env,uid,b.ep,Math.floor(Date.now()/1000)+1800)});
+   const key=b.seriesKey;if(!seriesKey(key)||!ticketReady(env)||!await mayWatch(env,uid,b.ep,key))return json({error:"A real purchase and released episode are required."},403);
+   if(!await env.PAID_VIDEOS.head(episodeObject(b.ep,key)))return json({error:"Episode video is not available yet."},404);
+   return json({url:WORKER+"/api/premium-video?series="+encodeURIComponent(key)+"&ticket="+await signTicket(env,uid,b.ep,Math.floor(Date.now()/1000)+1800,key)});
   }
   // Closing new checkout does not prevent fulfillment or cancellation of existing orders.
   if(!keyReady(env))return json({error:"Live payments are not configured."},503);
@@ -121,29 +123,29 @@ export async function livePaymentsAPI(req,env){
   if(b.action==="cancel"){const {pending}=await livePurchase(env,uid,{action:"pending"});return await status({result:await cancel(env,uid,pending)});}
   if(b.action!=="checkout")return json({error:"Unknown action"},400);
   if(!liveReady(env))return json({error:"Real payments are not open yet."},503);
-  if(b.seriesKey!=="ps")return json({error:"This series is not available for real purchases yet."},409);
-  const plan=purchasePlan(b.plan,b.plan==="series"?0:b.ep);if(!plan)return json({error:"Invalid purchase"},400);
-  const {cfg,episodes}=await sellableEpisodes(env);
+  const key=b.seriesKey;if(!seriesKey(key))return json({error:"Unknown series."},409);
+  const plan=purchasePlan(b.plan,b.plan==="series"?0:b.ep,key);if(!plan)return json({error:"Invalid purchase"},400);
+  const {cfg,episodes}=await sellableEpisodes(env,key);
   if(!episodes.length||plan.plan==="episode"&&!episodes.includes(plan.ep))return json({error:"This episode is not ready for real purchase yet."},409);
-  const grants=await livePurchase(env,uid,{action:"status"});if(grants.series||plan.plan==="episode"&&grants.episodes.includes(plan.ep))return json({error:"Already purchased. No payment needed."},409);
-  const customer=await customerFor(env,uid,email),body={seriesKey:"ps",plan:plan.plan,ep:plan.ep,customer};
+  const grants=(await livePurchase(env,uid,{action:"status"})).purchases?.[key];if(grants?.series||plan.plan==="episode"&&grants?.episodes.includes(plan.ep))return json({error:"Already purchased. No payment needed."},409);
+  const customer=await customerFor(env,uid,email),body={seriesKey:key,plan:plan.plan,ep:plan.ep,customer};
   const reserve=await livePurchase(env,uid,{action:"reserve",...body});
   if(reserve.owned||reserve.paid)return json({error:"This item was already purchased. Restore purchases or contact support."},409);
   if(reserve.blocked)return json({error:"Another checkout is open. Resume or cancel it first."},409);
   if(reserve.session){
    if(reserve.customer!==customer)throw Error("Customer mismatch");
    const s=await stripe(env,"checkout/sessions/"+encodeURIComponent(reserve.session));
-   if(s.id!==reserve.session||s.livemode!==true||s.customer!==customer||s.client_reference_id!==uid||s.metadata?.app!==APP||s.metadata?.uid!==uid||s.metadata?.series!=="ps"||s.metadata?.plan!==plan.plan||Number(s.metadata?.ep)!==plan.ep)throw Error("Session mismatch");
+   if(s.id!==reserve.session||s.livemode!==true||s.customer!==customer||s.client_reference_id!==uid||s.metadata?.app!==APP||s.metadata?.uid!==uid||s.metadata?.series!==key||s.metadata?.plan!==plan.plan||Number(s.metadata?.ep)!==plan.ep)throw Error("Session mismatch");
    if(s.payment_status==="paid"){await fulfill(env,s.id,uid);return json({error:"Payment already completed. Restore purchases."},409);}
    if(s.status==="open"&&typeof s.url==="string"&&s.url.startsWith("https://checkout.stripe.com/"))return json({url:s.url});
    if(s.status==="expired")await livePurchase(env,uid,{action:"expire",...body,id:s.id});
    return json({error:"Checkout is expired or pending. Restore purchases or try again."},409);
   }
-  const returnURL=siteForOrigin(req.headers.get("Origin"))+"pluffy-unlock.html?series=ps&ep="+(plan.ep||episodes[0])+"&mode=live";
+  const returnURL=siteForOrigin(req.headers.get("Origin"))+"pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+(plan.ep||episodes[0])+"&mode=live";
   const title=cfg.title+(plan.plan==="series"?" – Full Series Pass":" – Episode "+plan.ep);
   const form=new URLSearchParams({mode:"payment",customer,success_url:returnURL+"&session_id={CHECKOUT_SESSION_ID}",cancel_url:returnURL,"line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(plan.amount),"line_items[0][price_data][product_data][name]":title,"line_items[0][quantity]":"1","payment_method_types[0]":"card",client_reference_id:uid});
   if(plan.plan==="series")form.set("line_items[0][price_data][product_data][description]","One-time access to premium episodes of this series as they are released. No recurring payment.");
-  for(const [k,v] of Object.entries({app:APP,uid,series:"ps",plan:plan.plan,ep:String(plan.ep)})){form.set("metadata["+k+"]",v);form.set("payment_intent_data[metadata]["+k+"]",v);}
+  for(const [k,v] of Object.entries({app:APP,uid,series:key,plan:plan.plan,ep:String(plan.ep)})){form.set("metadata["+k+"]",v);form.set("payment_intent_data[metadata]["+k+"]",v);}
   const s=await stripe(env,"checkout/sessions",form,"pluffy-live-"+reserve.order);
   if(!sidOK(s.id)||s.livemode!==true||s.customer!==customer||typeof s.url!=="string"||!s.url.startsWith("https://checkout.stripe.com/"))throw Error("Invalid live Stripe response");
   await livePurchase(env,uid,{action:"record",...body,order:reserve.order,id:s.id});

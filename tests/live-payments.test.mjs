@@ -116,3 +116,63 @@ test("custom domain CORS is exact, keeps legacy origin, and excludes preview fro
    assert.equal(response.headers.get("Access-Control-Allow-Origin"),origin);
  }
 });
+
+test("all published series default to three guest previews, five login-only free episodes, and paid episodes after eight",async()=>{
+ const env=await environment(),{episodeStorageKey}=await import("../cloudflare/studio-cms.js"),{freeVideo,freeWatch}=await import("../cloudflare/payments.js");
+ const cms=env.CMS.get();
+ const save=async(series,title)=>{
+  const f=new FormData();for(const [k,v] of Object.entries({series,title,synopsis:"Original series",episode_count:"12",production_status:"ongoing"}))f.set(k,v);
+  const r=await cms.fetch("https://cms.internal/profile/save",{method:"POST",body:f});assert.equal(r.status,200);
+  const b=await r.json();assert.equal((await cms.fetch("https://cms.internal/profile/publish",{method:"POST",body:JSON.stringify({series:b.series})})).status,200);return b.series;
+ };
+ const other=await save("i-dont-want-to-live-yet","I Don't Want to Live (Yet)"),newKey=await save("","New original");
+ env.PAID_VIDEOS=r2([key,...[1,2,3,4,8,9,10].map(n=>episodeStorageKey(other,n)),episodeStorageKey(newKey,4),episodeStorageKey(newKey,9)]);
+ const cfg=await (await paidAvailability(new Request("https://worker/api/paid-availability"),env)).json();
+ for(const series of [other,newKey]){
+  assert.equal(cfg.catalog[series].guestEpisodes,3);assert.equal(cfg.catalog[series].free,8);
+  assert.deepEqual(cfg.catalog[series].premiumEpisodes,[9,10,11,12]);assert.equal(cfg.catalog[series].liveSupported,true);
+ }
+ assert.deepEqual(cfg.catalog[other].sellableEpisodes,[9,10]);assert.equal(cfg.seriesEpisodes[other][4].released,true);
+ const get=(series,ep,ticket="")=>new Request("https://worker/api/free-video?series="+series+"&ep="+ep+(ticket?"&ticket="+ticket:""),{method:"HEAD"});
+ assert.equal((await freeVideo(get(other,1),env)).status,200);
+ assert.equal((await freeVideo(get(other,4),env)).status,403);
+ assert.equal((await freeVideo(get(other,9),env)).status,403);
+ const req=new Request("https://worker/api/free-watch",{method:"POST",headers:{Origin:"https://pluffyminis.tonysiganlapok.com",Authorization:"Bearer pv1."+uid+"."+session},body:JSON.stringify({seriesKey:other})});
+ const auth=await freeWatch(req,env);assert.equal(auth.status,200);
+ const {urls}=await auth.json();assert.ok(urls[4]);assert.equal(urls[9],undefined);
+ assert.equal((await freeVideo(new Request(urls[4],{method:"HEAD"}),env)).status,200);
+ assert.equal((await freeVideo(get(newKey,4,new URL(urls[4]).searchParams.get("ticket")),env)).status,403);
+ assert.equal((await api(env,{action:"checkout",seriesKey:other,plan:"episode",ep:11})).status,409);
+ // Exercise new-series checkout + webhook with a fully mocked Stripe API.
+ const original=globalThis.fetch,otherMeta={...metadata,series:other},otherSession={...stripeSession,metadata:otherMeta};
+ globalThis.fetch=async(url,init)=>{
+  const path=new URL(url).pathname,form=init.body;
+  if(path==="/v1/customers"||path==="/v1/customers/"+customer)return Response.json({id:customer,livemode:true,email:"viewer@example.test",metadata:{app,uid}});
+  if(path==="/v1/checkout/sessions"&&init.method==="POST"){
+   assert.equal(form.get("metadata[series]"),other);
+   assert.equal(form.get("payment_intent_data[metadata][series]"),other);
+   assert.equal(form.get("line_items[0][price_data][unit_amount]"),"99");
+   assert.ok(form.get("success_url").includes("series="+other));
+   return Response.json({id:sid,livemode:true,customer,url:"https://checkout.stripe.com/c/pay/test"});
+  }
+  if(path==="/v1/checkout/sessions/"+sid)return Response.json(otherSession);
+  if(path==="/v1/payment_intents/"+intent)return Response.json({id:intent,livemode:true,status:"succeeded",currency:"usd",amount_received:99,customer,metadata:otherMeta,latest_charge:{id:"ch_12345",refunded:false,disputed:false}});
+  throw Error("Unexpected mocked Stripe call: "+path);
+ };
+ try{
+  assert.equal((await api(env,{action:"checkout",seriesKey:other,plan:"episode",ep:9})).status,200);
+  assert.equal((await eventRequest("checkout.session.completed",otherSession,env)).status,200);
+ }finally{globalThis.fetch=original;}
+ assert.equal((await api(env,{action:"watch",seriesKey:"ps",ep:9})).status,403);
+ assert.equal((await api(env,{action:"watch",seriesKey:newKey,ep:9})).status,403);
+ const watch=await api(env,{action:"watch",seriesKey:other,ep:9});assert.equal(watch.status,200);
+ const {url}=await watch.json();
+ assert.equal((await premiumVideo(new Request(url,{method:"HEAD"}),env)).status,200);
+ const changed=new URL(url);changed.searchParams.set("series",newKey);
+ assert.equal((await premiumVideo(new Request(changed,{method:"HEAD"}),env)).status,403);
+ assert.equal((await api(env,{action:"checkout",seriesKey:other,plan:"episode",ep:9})).status,409);
+ const f=new FormData();for(const [k,v] of Object.entries({series:other,episode:"9",episode_access:"free",song_form:"1",release:"",action:"save"}))f.set(k,v);
+ await saveCMS(f,env);
+ assert.equal((await premiumVideo(new Request(url,{method:"HEAD"}),env)).status,403);
+ assert.equal((await livePurchase(env,uid,{action:"status"})).purchases[other].episodes[0],9);
+});

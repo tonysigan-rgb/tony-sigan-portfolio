@@ -2,7 +2,7 @@ import { isPublicOrigin, siteForOrigin } from "./public-origin.js";
 // Stripe Checkout sandbox integration. Never store keys in public JS or git.
 // Sandbox credentials and grants remain independent of the live integration.
 import { authenticatedViewer } from "./viewer-features.js";
-import { cmsList, purchaseCatalog, seriesKey } from "./studio-cms.js";
+import { cmsList, purchaseCatalog, seriesKey, episodeNumber, episodeStorageKey, episodePrefix } from "./studio-cms.js";
 const ORIGIN="https://tonysigan-rgb.github.io";
 const PREFIX="P.S. I Think, I Like You/";
 const STRIPE="https://api.stripe.com/v1/";
@@ -107,12 +107,24 @@ export async function stripeWebhook(req,env){
   return json({received:true});
  }catch{return json({error:"Retry delivery"},503);}
 }
-export function releaseAt(metadata,ep){
+export function releaseAt(metadata,ep,key="ps"){
  const date=metadata[String(ep)]?.release;
  if(typeof date==="string")return date?Date.parse(date+"T08:00:00+08:00"):0;
+ if(key!=="ps")return 0;
  return ep<4?0:ep===4?Date.parse("2026-11-09T08:00:00+08:00"):Date.parse("2026-11-23T08:00:00+08:00")+(ep-5)*7*864e5;
 }
-export const episodeObject=ep=>PREFIX+"ps-ep"+String(ep).padStart(2,"0")+".mp4";
+export const episodeObject=(ep,key="ps")=>episodeStorageKey(key,ep);
+async function seriesInventory(bucket){
+ const objects=[];let cursor;
+ for(let page=0;page<20;page++){
+  const result=await bucket.list({prefix:"series/",limit:1000,...(cursor?{cursor}:{})});
+  objects.push(...result.objects);
+  if(!result.truncated)return {objects,truncated:false};
+  if(!result.cursor||result.cursor===cursor)break;
+  cursor=result.cursor;
+ }
+ return {objects,truncated:true};
+}
 export async function paidAvailability(req,env){
  if(req.method!=="GET")return json({error:"Method not allowed"},405);
  try{
@@ -121,12 +133,27 @@ export async function paidAvailability(req,env){
   const episodes={};for(const item of listing.objects){const m=item.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(!m||!validPaidEp(+m[1]))continue;const ep=+m[1];const when=releaseAt(metadata,ep);
    episodes[ep]={uploaded:true,released:Number.isFinite(when)&&when<=Date.now()};
   }
-  const production=liveMode(env);
-  if(production)for(const [key,cfg] of Object.entries(catalog)){
-    cfg.sellableEpisodes=key==="ps"&&cfg.enabled&&!listing.truncated&&!publicListing.truncated?cfg.premiumEpisodes.filter(n=>episodes[n]?.uploaded&&episodes[n]?.released&&!publicEpisodes[n]):[];
-    cfg.liveSupported=key==="ps";cfg.passAvailable=cfg.sellableEpisodes.length>0;
+  const production=liveMode(env),seriesEpisodes={ps:episodes};
+  const hasOther=Object.entries(catalog).some(([key,cfg])=>key!=="ps"&&cfg.count);
+  const [newPrivate,newPublic]=hasOther?await Promise.all([seriesInventory(env.PAID_VIDEOS),seriesInventory(env.VIDEOS)]):[{objects:[]},{objects:[]}];
+  if(newPrivate.truncated||newPublic.truncated)throw Error("Series inventory too large to verify.");
+  const newNames=new Set(newPrivate.objects.map(o=>o.key));
+  for(const [key,cfg] of Object.entries(catalog)){
+    let privateFiles=listing,publicFiles=publicListing,items=episodes;
+    if(key!=="ps"){
+      items={};seriesEpisodes[key]=items;
+      if(cfg.count){
+        privateFiles=newPrivate;publicFiles=newPublic;
+        for(let n=1;n<=cfg.count;n++)if(newNames.has(episodeObject(n,key)))items[n]={uploaded:true,released:releaseAt(cfg.episodeInfo||{},n,key)<=Date.now()};
+      }
+    }
+    if(production){
+      const publicNames=new Set(publicFiles.objects.map(o=>o.key));
+      cfg.sellableEpisodes=cfg.enabled&&!privateFiles.truncated&&!publicFiles.truncated?cfg.premiumEpisodes.filter(n=>items[n]?.uploaded&&items[n]?.released&&!publicNames.has(episodeObject(n,key))):[];
+      cfg.liveSupported=true;cfg.passAvailable=cfg.sellableEpisodes.length>0;
+    }
   }
-  return json({episodes,publicEpisodes,catalog,paymentMode:production?"live":"test",testMode:!production,checkoutReady:production?liveReady(env):ready(env)});
+  return json({episodes,publicEpisodes,seriesEpisodes,catalog,paymentMode:production?"live":"test",testMode:!production,checkoutReady:production?liveReady(env):ready(env)});
  }catch{return json({error:"Availability unavailable",testMode:true,checkoutReady:false},503);}
 }
 export async function paymentsAPI(req,env){
@@ -208,18 +235,18 @@ export async function testVideo(req,env){
  return streamObject(req,env.PAID_VIDEOS,"test/preview.mp4");
 }
 // Free episodes after the guest preview use short-lived playback tickets, separate from payments.
-export const requiresViewerLogin=ep=>validPaidEp(ep)&&ep>=4;
+export const requiresViewerLogin=(ep,key="ps")=>episodeNumber(key,ep)&&ep>=4;
 const freeTicketKey=env=>typeof env.PREMIUM_VIDEO_SECRET==="string"&&env.PREMIUM_VIDEO_SECRET.length>=32;
 const freeKey=env=>crypto.subtle.importKey("raw",encoder.encode(env.PREMIUM_VIDEO_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
-export async function signFreeTicket(env,ep,expires){
+export async function signFreeTicket(env,ep,expires,key="ps"){
  const payload=[ep,expires,hex(crypto.getRandomValues(new Uint8Array(16)))].join(".");
- return payload+"."+hex(await crypto.subtle.sign("HMAC",await freeKey(env),encoder.encode("pluffy-free-v1:"+payload)));
+ return payload+"."+hex(await crypto.subtle.sign("HMAC",await freeKey(env),encoder.encode((key==="ps"?"pluffy-free-v1:":"pluffy-free-v2:"+key+":")+payload)));
 }
-export async function validFreeTicket(env,ep,ticket,now=Math.floor(Date.now()/1000)){
- if(!freeTicketKey(env)||!requiresViewerLogin(ep)||typeof ticket!=="string")return false;
- const m=/^(\d{1,2})\.(\d{10})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(ticket);
+export async function validFreeTicket(env,ep,ticket,now=Math.floor(Date.now()/1000),key="ps"){
+ if(!freeTicketKey(env)||!requiresViewerLogin(ep,key)||typeof ticket!=="string")return false;
+ const m=/^(\d{1,3})\.(\d{10})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(ticket);
  if(!m||+m[1]!==ep||+m[2]<=now||+m[2]>now+1800)return false;
- return crypto.subtle.verify("HMAC",await freeKey(env),unhex(m[4]),encoder.encode("pluffy-free-v1:"+m.slice(1,4).join(".")));
+ return crypto.subtle.verify("HMAC",await freeKey(env),unhex(m[4]),encoder.encode((key==="ps"?"pluffy-free-v1:":"pluffy-free-v2:"+key+":")+m.slice(1,4).join(".")));
 }
 export async function freeWatch(req,env){
  if(!isPublicOrigin(req.headers.get("Origin")))return json({error:"Unapproved origin"},403);
@@ -228,27 +255,30 @@ export async function freeWatch(req,env){
  if(!freeTicketKey(env))return json({error:"Viewer playback unavailable."},503);
  try{await authenticatedViewer((req.headers.get("Authorization")||"").replace(/^Bearer /,""),env);}catch{return json({error:"Sign in with Google again."},401);}
  try{
-  const [catalog,metadata,privateList,publicList]=await Promise.all([purchaseCatalog(env),cmsList(env),env.PAID_VIDEOS.list({prefix:PREFIX,limit:1000}),env.VIDEOS.list({prefix:PREFIX,limit:1000})]);
+  const body=await req.text();if(body.length>2048)return json({error:"Invalid request"},400);
+  const key=JSON.parse(body||"{}").seriesKey??"ps";if(!seriesKey(key))return json({error:"Unknown series"},404);
+  const catalog=await purchaseCatalog(env),cfg=catalog[key];if(!cfg)return json({error:"Unknown series"},404);
+  const [metadata,privateList,publicList]=await Promise.all([key==="ps"?cmsList(env):cfg.episodeInfo||{},env.PAID_VIDEOS.list({prefix:episodePrefix(key),limit:1000}),key==="ps"?env.VIDEOS.list({prefix:PREFIX,limit:1000}):{objects:[]}]);
   if(privateList.truncated||publicList.truncated)return json({error:"Video inventory unavailable."},503);
   const names=new Set([...privateList.objects,...publicList.objects].map(o=>o.key));
   const expires=Math.floor(Date.now()/1000)+1800,urls={};
-  await Promise.all(Array.from({length:Math.min(catalog.ps?.count||0,40)},(_,i)=>i+1).filter(ep=>requiresViewerLogin(ep)&&!isPremium(catalog.ps,ep)&&releaseAt(metadata,ep)<=Date.now()&&names.has(episodeObject(ep))).map(async ep=>{
-   urls[ep]="https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep="+ep+"&ticket="+await signFreeTicket(env,ep,expires);
+  await Promise.all(Array.from({length:cfg.count},(_,i)=>i+1).filter(ep=>requiresViewerLogin(ep,key)&&!isPremium(cfg,ep)&&releaseAt(metadata,ep,key)<=Date.now()&&names.has(episodeObject(ep,key))).map(async ep=>{
+   urls[ep]="https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep="+ep+(key==="ps"?"":"&series="+encodeURIComponent(key))+"&ticket="+await signFreeTicket(env,ep,expires,key);
   }));
   return json({urls,expiresAt:expires*1000});
  }catch{return json({error:"Viewer playback unavailable."},503);}
 }
 export async function freeVideo(req,env){
  if(!["GET","HEAD"].includes(req.method))return new Response(null,{status:405});
- const u=new URL(req.url),ep=Number(u.searchParams.get("ep"));
- if(!validPaidEp(ep))return new Response(null,{status:404});
+ const u=new URL(req.url),ep=Number(u.searchParams.get("ep")),key=u.searchParams.get("series")||"ps";
+ if(!episodeNumber(key,ep))return new Response(null,{status:404});
  try{
-  if(requiresViewerLogin(ep)&&!await validFreeTicket(env,ep,u.searchParams.get("ticket")))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
-  const [catalog,metadata]=await Promise.all([purchaseCatalog(env),cmsList(env)]);
-  if(!catalog.ps||ep>catalog.ps.count||isPremium(catalog.ps,ep)||!(releaseAt(metadata,ep)<=Date.now()))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
+  if(requiresViewerLogin(ep,key)&&!await validFreeTicket(env,ep,u.searchParams.get("ticket"),Math.floor(Date.now()/1000),key))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
+  const catalog=await purchaseCatalog(env),cfg=catalog[key],metadata=key==="ps"?await cmsList(env):cfg?.episodeInfo||{};
+  if(!cfg||ep>cfg.count||isPremium(cfg,ep)||!(releaseAt(metadata,ep,key)<=Date.now()))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
   // A verified private copy takes precedence. During migration, signed viewers can use the old bucket.
-  const name=episodeObject(ep);
-  const bucket=await env.PAID_VIDEOS.head(name)?env.PAID_VIDEOS:env.VIDEOS;
+  const name=episodeObject(ep,key);
+  const bucket=key!=="ps"||await env.PAID_VIDEOS.head(name)?env.PAID_VIDEOS:env.VIDEOS;
   return await streamObject(req,bucket,name);
  }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});
  }

@@ -3,7 +3,7 @@ import { paidAvailability, paymentsAPI, stripeWebhook, testVideo, freeVideo, fre
 import { livePaymentsAPI, stripeLiveWebhook, premiumVideo } from "./live-payments.js";
 import { PluffyViewerData, viewerAPI, reactionSummary } from "./viewer-features.js";
 export { PluffyViewerData };
-import { PluffyCMS, publicCMS, cmsList, saveCMS, cmsPanel, cmsFormScript, teaserList, saveTeaser, teaserPanel, SERIES, seriesKey, seriesList, studioEpisodes, saveSeries, seriesCards, seriesSettingsPanel, profileScript, saveProfile, publishProfile, seriesMedia, seriesArtwork, albumList, albumVisibility, saveAlbumVisibility, albumPanel, albumScript, saveAlbum, publishAlbum, publicAlbumsAPI, albumCommentsAPI, studioAlbumComments, removeAlbumComment } from "./studio-cms.js";
+import { PluffyCMS, publicCMS, cmsList, saveCMS, cmsPanel, cmsFormScript, teaserList, saveTeaser, teaserPanel, SERIES, seriesKey, episodePrefix, episodeStorageKey, episodeNumber, seriesList, studioEpisodes, saveSeries, seriesCards, seriesSettingsPanel, profileScript, saveProfile, publishProfile, seriesMedia, seriesArtwork, albumList, albumVisibility, saveAlbumVisibility, albumPanel, albumScript, saveAlbum, publishAlbum, publicAlbumsAPI, albumCommentsAPI, studioAlbumComments, removeAlbumComment } from "./studio-cms.js";
 export { PluffyCMS };
 import { ingest, audience, PluffyAudience } from "./audience-analytics.js";
 export { PluffyAudience };
@@ -51,18 +51,17 @@ function login(message="",status=200,extra={}){
   const token=csrfToken();
   return html('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Pluffy Studio — Sign in</title><style>*{box-sizing:border-box}body{margin:0;background:#0c0b10;color:#f4eff8;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}main{width:min(100%,420px);background:#17141f;border:1px solid #30263e;border-radius:22px;padding:28px}small{color:#d8b4fe;letter-spacing:.12em}h1{font-size:34px;margin:14px 0 4px}p{color:#b3a9c1;line-height:1.5}label{display:block;margin:20px 0 8px}input,button{width:100%;border-radius:10px;padding:14px;font:inherit}input{color:#fff;background:#0c0b10;border:1px solid #554565}button{background:#b896ef;color:#170d22;border:0;margin-top:24px;font-weight:700}input:focus,button:focus-visible{outline:2px solid #d8b4fe;outline-offset:2px}.error{color:#ffb4b4;background:#39232c;padding:12px;border-radius:10px}</style></head><body><main><small>PLUFFY MINIS / CREATOR ONLY</small><h1>Pluffy Studio</h1><p>Sign in to manage your series.</p>'+(message?'<p role="alert" class="error">'+esc(message)+'</p>':'')+'<form method="post" action="/login">'+csrfField(token)+'<label for="user">Username</label><input id="user" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="254"><label for="pass">Password</label><input id="pass" name="password" type="password" autocomplete="current-password" required maxlength="1024"><button type="submit">Sign in</button></form></main></body></html>',status,{...extra,"Set-Cookie":csrfCookie(token)});
 }
-async function videos(env){
-  const found=new Set(); let cursor;
-  do{
-    const page=await env.VIDEOS.list({prefix:PREFIX,limit:1000,...(cursor?{cursor}:{})});
-    for(const obj of page.objects){const m=obj.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(m&&Number(m[1])>=1&&Number(m[1])<=40){found.add(obj.key);found.add("public:"+obj.key);}}
-    cursor=page.truncated?page.cursor:undefined;
-  }while(cursor);
-  if(env.PAID_VIDEOS){
-    cursor=undefined;
+async function videos(env,key="ps"){
+  const found=new Set(),prefix=episodePrefix(key);
+  for(const [kind,bucket] of [["public",env.VIDEOS],["private",env.PAID_VIDEOS]]){
+    if(!bucket)continue;let cursor;
     do{
-      const page=await env.PAID_VIDEOS.list({prefix:PREFIX,limit:1000,...(cursor?{cursor}:{})});
-      for(const obj of page.objects){const m=obj.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(m&&Number(m[1])>=1&&Number(m[1])<=40){found.add(obj.key);found.add("private:"+obj.key);}}
+      const page=await bucket.list({prefix,limit:1000,...(cursor?{cursor}:{})});
+      for(const obj of page.objects){
+        if(!obj.key.startsWith(prefix))continue;
+        const m=obj.key.slice(prefix.length).match(key==="ps"?/^ps-ep(\d{2})\.mp4$/:/^ep(\d{2,3})\.mp4$/);
+        if(m&&episodeNumber(key,+m[1])&&obj.key===episodeStorageKey(key,+m[1])){if(key==="ps"||kind==="private")found.add(obj.key);found.add(kind+":"+obj.key);}
+      }
       cursor=page.truncated?page.cursor:undefined;
     }while(cursor);
   }
@@ -234,7 +233,7 @@ export default {async fetch(req,env){
   const days=[1,7,30].includes(Number(u.searchParams.get("days")))?Number(u.searchParams.get("days")):7;
   const settings=await seriesList(env).catch(()=>null),requested=u.searchParams.get("series"),creating=u.searchParams.get("new")==="1",candidate=seriesKey(requested)?requested:!requested&&u.searchParams.has("edit")?"ps":"",series=!creating&&settings&&Object.hasOwn(settings,candidate)?candidate:"";
   const [v,a,m,c,rx,t]=await Promise.allSettled([
-    series==="ps"?videos(env):null,series==="ps"?assets(env):null,!series&&!creating?audience(env,days):null,
+    series?videos(env,series):null,series==="ps"?assets(env):null,!series&&!creating?audience(env,days):null,
     series?studioEpisodes(env,series):null,!series&&!creating?reactionSummary(env):null,series?teaserList(env,true):null
   ]);
   const val=r=>r.status==="fulfilled"?r.value:null;

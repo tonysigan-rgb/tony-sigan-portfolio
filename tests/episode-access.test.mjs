@@ -32,7 +32,7 @@ test('defaults and noncontiguous changes are reflected in the catalog',async()=>
   const cms=new PluffyCMS(context(),{});
   assert.deepEqual(cms.purchaseCatalog().ps.premiumEpisodes,Array.from({length:32},(_,i)=>i+9));
   assert.equal(episodeAccess('ps',5,null),'free');
-  assert.deepEqual(premiumEpisodeNumbers('i-dont-want-to-live-yet',5,{1:{access:'paid'},4:{access:'free'}},{free:2}),[1,3,5]);
+  assert.deepEqual(premiumEpisodeNumbers('i-dont-want-to-live-yet',5,{1:{access:'paid'},4:{access:'free'}},{free:2}),[1]);
   const env={CMS:stub(cms),VIDEOS:r2()};
   await saveCMS(form(3,'paid'),env);
   await saveCMS(form(9,'free'),env);

@@ -149,7 +149,7 @@ export class PluffyViewerData extends DurableObject {
      return Response.json({ok:true});
     }
    }
-   const key=b.seriesKey??"ps",validKey=key==="ps"||!live&&(key==="i-dont-want-to-live-yet"||typeof key==="string"&&/^s-[a-f0-9]{32}$/.test(key));
+   const key=b.seriesKey??"ps",validKey=key==="ps"||(key==="i-dont-want-to-live-yet"||typeof key==="string"&&/^s-[a-f0-9]{32}$/.test(key));
    const localItem=b.plan==="series"&&b.ep===0?"series":b.plan==="episode"&&Number.isInteger(b.ep)&&b.ep>=1&&b.ep<=(key==="ps"?40:999)?"ep:"+b.ep:null;
    const item=validKey&&localItem?(key==="ps"?localItem:key+":"+localItem):null;
    const get=()=>item?this.sql.exec("SELECT * FROM sandbox_orders WHERE item=?",item).toArray()[0]:null;

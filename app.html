@@ -111,7 +111,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261218-support-icon"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261219-availability-v2"></script>
+    <script src="pluffy-data.js?v=20261219-series-access-v3"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script src="pluffy-album-carousel.js?v=2"></script>
     <script>
@@ -152,7 +152,11 @@
       const outCount=availability.displayAvailability?status.filter(s=>s.out).length:null;
       const isPaid=n=>status[n-1]?.paid??availability.isPremium("ps",n);
       const early=availability.accessReady?status.find(s=>!isPaid(s.n)&&s.early):null;
-      const label=(s)=>!s.player?"UPCOMING":outCount===null?"CHECK AVAILABILITY":outCount>1?`${outCount} EPISODES OUT NOW`:outCount===1?"1 EPISODE OUT NOW":"COMING SOON";
+      const releasedCount=s=>s.key==="ps"?outCount:availability.accessReady?Object.values(availability.seriesEpisodes[s.key]||{}).filter(e=>e.released).length:null;
+      const label=s=>{const n=releasedCount(s);return n===null?"CHECK AVAILABILITY":n>1?`${n} EPISODES OUT NOW`:n===1?"1 EPISODE OUT NOW":"UPCOMING";};
+      const genericWatch=(key,n)=>"pluffy-watch.html?series="+encodeURIComponent(key)+"&ep="+n;
+      const firstGeneric=s=>Object.keys(availability.seriesEpisodes[s.key]||{}).map(Number).sort((a,b)=>a-b).find(n=>availability.seriesEpisodes[s.key][n]?.released);
+
 
       // Continue watching (saved on this device)
       const rp = window.PLUFFY.resumePoint();
@@ -182,23 +186,33 @@
       }
 
       function seriesPage(s) {
-        const total = eps.length || 40;
+        const total = s.key==="ps"?eps.length||40:availability.catalog[s.key]?.count||0;
         const top = `<div class="page">
           <div class="topbar"><a class="back" href="#/">‹&nbsp; All Series</a><div id="libraryMenu"></div></div>
           <div class="hero">
             <div class="bg" style="background-image:url('${s.poster}')"></div>
             <img src="${s.poster}" alt="${esc(s.title)} poster" />
-            <span class="badge${!s.player ? " dark" : ""}">${!s.player ? "◷ COMING SOON" : "● NOW STREAMING"} · PLUFFY MINIS ORIGINAL</span>
+            <span class="badge${!s.player&&!firstGeneric(s) ? " dark" : ""}">${!s.player&&!firstGeneric(s) ? "◷ COMING SOON" : "● NOW STREAMING"} · PLUFFY MINIS ORIGINAL</span>
             <h2${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h2>
-            <div class="tags">${esc(s.tags.join(" · "))}${s.player ? ` · ${total} EPISODES` : ""}</div>
+            <div class="tags">${esc(s.tags.join(" · "))}${total ? ` · ${total} EPISODES` : ""}</div>
             <p class="blurb">${esc(s.blurb)}</p>
             ${s.teaser ? `<a class="btn" href="${s.teaser}&app=1">▶ Watch teaser</a>`
-              : !s.player ? `<p class="small">Release date to be announced.</p>` : rp ? `<a class="btn" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`
+              : !s.player ? (firstGeneric(s)?"":`<p class="small">Release date to be announced.</p>`) : rp ? `<a class="btn" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`
               : `<a class="btn" href="${s.player}?ep=1&app=1">▶ Start watching · EP01</a>`}
             ${s.trailer ? `<a class="btn ghost" href="${s.trailer}&app=1">Watch teaser</a>` : ""}
             <div>${saveButton(s)}</div><div style="margin-top:.7rem"><a class="pluffy-explore-link" href="pluffy-explore.html#characters">Meet the characters</a><span data-album-link hidden> · <a class="pluffy-explore-link" href="pluffy-albums.html?series=${encodeURIComponent(s.key)}">Albums</a></span></div>
           </div>`;
-        if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p>${window.PLUFFY.catalog[s.key]?.enabled&&(window.PLUFFY.paymentMode!=="live"||window.PLUFFY.catalog[s.key]?.liveSupported)?`<a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">Purchase options →</a>`:""}</div>${FOOTER}</div>`;
+        if(s.key!=="ps"){
+          const cfg=availability.catalog[s.key],items=availability.seriesEpisodes[s.key]||{};
+          if(!availability.accessReady)return top+`<p class="small">Episode availability could not be checked. <button class="pluffy-explore-link" onclick="location.reload()">Retry</button></p>${FOOTER}</div>`;
+          const first=firstGeneric(s);
+          return top+`${first?`<a class="btn" href="${genericWatch(s.key,first)}">▶ Start watching · EP${pad(first)}</a>`:""}
+            <p class="small">EP01–03: watch as a guest. Free episodes from EP04: sign in to watch. Premium episodes require a purchase.</p>
+            ${cfg?.enabled?`<a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">🔒 Full series pass · US$6.99</a>`:""}
+            <div class="eps-head"><h3>Episodes</h3><span class="small">${total?pad(releasedCount(s)||0)+" / "+pad(total)+" RELEASED":"UPCOMING"}</span></div>
+            ${total?`<div class="eps">${Array.from({length:total},(_,i)=>{const n=i+1,paid=availability.isPremium(s.key,n),out=!!items[n]?.released,href=paid?"pluffy-unlock.html?series="+encodeURIComponent(s.key)+"&ep="+n:genericWatch(s.key,n),mark=paid?"🔒 $0.99":out?(n>=4?"SIGN IN":"PLAY"):(n>=4?"SOON · LOGIN":"SOON");return `<a class="ep ${paid?"paid-tile":out?"out":"locked"}" href="${href}"><b>${n}</b><small>${mark}</small></a>`;}).join("")}</div>`:`<div class="soon"><p>Episodes are coming soon.</p></div>`}${FOOTER}</div>`;
+        }
+
         return top + `
           ${early ? `<a class="early" href="${s.player}?ep=${early.n}&app=1">EP${pad(early.n)} UNLOCKS IN <span class="cd" data-at="${rel(eps[early.n - 1])}">${window.PLUFFY.countdown(rel(eps[early.n - 1]))}</span> · RELEASE SCHEDULE →</a>` : ""}
           ${!window.PLUFFY.accessReady?`<p class="small">${availability.displayAvailability?"Showing last confirmed availability. Connect to refresh before watching.":"Unable to check episode availability. Released episodes are not necessarily unavailable."} <button class="pluffy-explore-link" type="button" onclick="location.reload()">Retry</button></p>`:window.PLUFFY.catalog[s.key]?.enabled?`<div style="margin:1rem 0"><a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">🔒 Full series pass · US$6.99</a><p class="small" style="margin:.5rem 0">${eps.filter(e=>!e.paid).length} free · ${eps.filter(e=>e.paid).length} premium · ${window.PLUFFY.paymentMode==="live"?"One-time purchase":"Stripe test mode"}</p></div>`:""}<p class="small">EP01–03: watch as a guest. Free episodes from EP04: sign in to watch. Premium episodes require a purchase.</p><div class="eps-head"><h3>Episodes</h3><span class="small">${outCount===null?"—":pad(outCount)} / ${pad(total)} RELEASED${!availability.accessReady&&outCount!==null?" · LAST CHECK":""}</span></div>

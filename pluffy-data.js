@@ -208,7 +208,7 @@ window.PLUFFY.soundtrack = {
     const name = e.video || (P.videoPattern || "").replace("{nn}", String(i + 1).padStart(2, "0"));
     return !name ? "" : /^https?:/.test(name) ? name : base + name;
   };
-  P.catalog={};P.accessReady=false;
+  P.catalog={};P.seriesEpisodes={};P.accessReady=false;
   // Display-only snapshot: never authorizes playback, checkout, or access.
   const DISPLAY_KEY="pluffy-availability-display-v1";
   P.displayAvailability=null;
@@ -219,8 +219,8 @@ window.PLUFFY.soundtrack = {
       value.status.every(x=>x&&typeof x.out==="boolean"&&typeof x.early==="boolean"&&typeof x.paid==="boolean")?value.status:null;
   }catch{return null;}};
   P.episodeDisplayStatus=i=>P.displayAvailability?.[i]||null;
-  P.isPremium=(key,n)=>{const cfg=P.catalog[key];return cfg?(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(n):n>cfg.free&&n<=cfg.count):key==="ps"&&n>=9&&n<=40;};
-  P.requiresLogin=(key,n)=>key==="ps"&&Number.isInteger(n)&&n>=4&&!P.isPremium(key,n);
+  P.isPremium=(key,n)=>{const cfg=P.catalog[key];return cfg?(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(n):n>cfg.free&&n<=cfg.count):Number.isInteger(n)&&n>=9&&n<=(key==="ps"?40:999);};
+  P.requiresLogin=(key,n)=>Number.isInteger(n)&&n>=4&&n<=(key==="ps"?40:999)&&!P.isPremium(key,n);
   P.fileUrl=i=>P.accessReady&&!P.isPremium("ps",i+1)?P.episodes[i]?.playbackURL||"":"";
   // true / false per episode, or null if the check couldn't run
   const KEY = "pluffy-uploaded-v2", LAST = "pluffy-uploaded-last-v2", MAX_AGE = 5 * 60 * 1000;
@@ -298,7 +298,7 @@ window.PLUFFY.soundtrack = {
         }
         P.checked = !!paid;
         const list = fresh || lastKnown() || [];
-        P.catalog=paid?.catalog||{};P.paymentMode=paid?.paymentMode||"test";P.checkoutReady=!!paid?.checkoutReady;P.accessReady=!!paid?.catalog?.ps;
+        P.catalog=paid?.catalog||{};P.seriesEpisodes=paid?.seriesEpisodes||{};P.paymentMode=paid?.paymentMode||"test";P.checkoutReady=!!paid?.checkoutReady;P.accessReady=!!paid?.catalog?.ps;
         P.episodes.forEach((e,i)=>{
           const n=i+1,privateItem=paid?.episodes?.[n],publicUploaded=paid?.publicEpisodes?!!paid.publicEpisodes[n]:i<3&&!!list[i];
           e.paid=P.isPremium("ps",n);e.paidReleased=e.paid&&!!privateItem?.released;
