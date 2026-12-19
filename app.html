@@ -90,12 +90,12 @@
       .watch-title h2 { margin:0; font-size:1.35rem; }
       .series-soundtrack { margin-top:1.8rem; }
       .series-soundtrack h2 { margin:0 0 .75rem; font-size:1.35rem; }
-      .soundtrack-card { display:flex; flex-wrap:wrap; gap:.85rem; align-items:center; border:1px solid rgba(255,255,255,.16); border-radius:1rem; padding:1rem; background:linear-gradient(125deg,rgba(193,10,10,.2),var(--card) 65%); }
-      .soundtrack-disc { flex:none; width:3.25rem; height:3.25rem; border-radius:50%; background:radial-gradient(circle,var(--red2) 0 16%,#151515 18% 54%,#29292b 55% 68%,#18181a 69%); }
-      .soundtrack-copy { min-width:0; flex:1; }
+      .soundtrack-card { display:grid; grid-template-columns:3.25rem minmax(0,1fr); gap:.8rem .85rem; align-items:center; border:1px solid rgba(255,255,255,.16); border-radius:1rem; padding:1rem; background:linear-gradient(125deg,rgba(193,10,10,.2),var(--card) 65%); }
+      .soundtrack-disc { width:3.25rem; height:3.25rem; border-radius:50%; background:radial-gradient(circle,var(--red2) 0 16%,#151515 18% 54%,#29292b 55% 68%,#18181a 69%); }
+      .soundtrack-copy { min-width:0; }
       .soundtrack-copy h3 { font-size:1rem; margin:.15rem 0 .25rem; line-height:1.25; }
       .soundtrack-copy p { color:var(--muted); margin:0; font-size:.77rem; line-height:1.4; }
-      .soundtrack-card .soundtrack-link { display:inline-block; margin:0; border-radius:.65rem; padding:.65rem .9rem; font-size:.8rem; }
+      .soundtrack-card .soundtrack-link { grid-column:1 / -1; display:flex; justify-content:center; align-items:center; width:100%; min-width:0; margin:0; border-radius:.65rem; padding:.8rem .9rem; font-size:.85rem; line-height:1.3; text-align:center; white-space:normal; }
       html[data-pluffy-theme="day"] .soundtrack-card { background:var(--day-card); color:var(--day-ink); border-color:var(--day-line); }
       html[data-pluffy-theme="day"] .soundtrack-copy p { color:var(--day-muted); }
       .watch-empty { border:1px dashed var(--line); border-radius:.8rem; padding:.85rem; color:var(--muted); font-size:.85rem; }
@@ -215,7 +215,7 @@
             <div class="soundtrack-card">
               <span class="soundtrack-disc" aria-hidden="true"></span>
               <div class="soundtrack-copy"><h3>P.S. I Think, I Like You</h3><p>Official series playlist</p></div>
-              <a class="btn soundtrack-link" href="https://www.epidemicsound.com/playlist/73t08f4w20qjr9vem29r618nku6jr8bw/" target="_blank" rel="noopener noreferrer">Listen on Epidemic Sound ↗</a>
+              <a class="btn soundtrack-link" href="https://www.epidemicsound.com/playlist/73t08f4w20qjr9vem29r618nku6jr8bw/" target="_blank" rel="noopener noreferrer">Listen on Epidemic Sound <span aria-hidden="true">↗︎</span></a>
             </div>
           </section>
           ${FOOTER}
