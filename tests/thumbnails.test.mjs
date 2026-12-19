@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 registerHooks({resolve(specifier,context,next){if(specifier==="cloudflare:workers")return {url:"data:text/javascript,export class DurableObject {}",shortCircuit:true};return next(specifier,context);}});
 const {default:worker}=await import("../cloudflare/studio-worker.js");
-const {thumbnailJobs,studioThumbnail,publicThumbnail,thumbKey}=await import("../cloudflare/thumbnails.js");
+const {thumbnailJobs,studioThumbnail,publicThumbnail,thumbKey,customThumbKey,thumbnailState,thumbnailPanel,thumbnailScript}=await import("../cloudflare/thumbnails.js");
 const {episodeStorageKey}=await import("../cloudflare/studio-cms.js");
 const jpg=Uint8Array.of(255,216,255,224,0,255,217);
 class Bucket{
@@ -11,6 +11,7 @@ class Bucket{
  async head(k){const v=this.map.get(k);return v?{...v,body:undefined}:null}
  async get(k,opt){const v=this.map.get(k);if(!v)return null;const range=opt?.range;return {...v,body:range?v.body.slice(range.offset,range.offset+range.length):v.body}}
  async list({prefix}){return {objects:[...this.map.values()].filter(o=>o.key.startsWith(prefix)),truncated:false}}
+ async delete(key){this.map.delete(key)}
  async put(key,body,opt={}){this.map.set(key,{key,size:body.length,etag:"v"+(this.map.get(key)?.etag||"0"),body,customMetadata:opt.customMetadata||{}})}
 }
 function setup(){
@@ -36,4 +37,39 @@ test("anonymous requests cannot read source videos or write images; released thu
  const future=jobs.find(j=>j.ep===9);await env.PAID_VIDEOS.put(thumbKey("ps",9),jpg,{customMetadata:{source:future.source}});
  assert.equal((await publicThumbnail(new Request("https://studio.test/api/thumbnail?series=ps&ep=9"),env)).status,404);
  assert.equal((await worker.fetch(new Request("https://studio.test/studio/thumbnail-source?series=ps&ep=8&source="+encodeURIComponent(job.source)),env)).status,401);
+});
+
+test("custom thumbnail stays selected after automatic regeneration and can be reset",async()=>{
+ const {env}=setup(),name=episodeStorageKey("ps",8);
+ await env.PAID_VIDEOS.put(name,new Uint8Array(10));
+ const job=(await thumbnailJobs(env))[0],custom=Uint8Array.of(255,216,255,224,99,255,217);
+ const autoURL="https://studio.test/studio/thumbnail?series=ps&ep=8&source="+encodeURIComponent(job.source);
+ const customURL="https://studio.test/studio/custom-thumbnail?series=ps&ep=8";
+ const upload=(url,bytes)=>new Request(url,{method:"POST",headers:{"Content-Length":String(bytes.length),"Content-Type":"image/jpeg"},body:bytes});
+ assert.equal((await worker.fetch(upload(customURL,custom),env)).status,401);
+ assert.equal((await studioThumbnail(upload(customURL,custom),env)).status,403);
+ assert.equal((await studioThumbnail(upload(customURL,custom),env,{writeAuthorized:true})).status,204);
+ assert.equal(await thumbnailState(env,"ps",8),"custom");
+ assert.equal((await studioThumbnail(upload(autoURL,jpg),env,{writeAuthorized:true})).status,204);
+ const read=()=>publicThumbnail(new Request("https://studio.test/api/thumbnail?series=ps&ep=8"),env);
+ assert.deepEqual(new Uint8Array(await (await read()).arrayBuffer()),custom);
+ const reset=new Request(customURL+"&action=auto",{method:"POST"});
+ assert.equal((await studioThumbnail(reset,env,{writeAuthorized:true})).status,204);
+ assert.equal(await thumbnailState(env,"ps",8),"automatic");
+ assert.deepEqual(new Uint8Array(await (await read()).arrayBuffer()),jpg);
+ assert.match(thumbnailPanel("ps",8,"custom"),/Use automatic thumbnail/);
+ assert.doesNotThrow(()=>new Function(thumbnailScript));
+});
+test("custom thumbnail can be prepared before video upload, but cannot expose an unreleased episode",async()=>{
+ const {env}=setup();
+ const url="https://studio.test/studio/custom-thumbnail?series=ps&ep=9";
+ const req=new Request(url,{method:"POST",headers:{"Content-Type":"image/jpeg"},body:jpg});
+ assert.equal((await studioThumbnail(req,env,{writeAuthorized:true})).status,204);
+ assert.equal(await thumbnailState(env,"ps",9),"custom");
+ const preview=await studioThumbnail(new Request("https://studio.test/studio/thumbnail?series=ps&ep=9"),env);
+ assert.equal(preview.status,200);
+ const pub=new Request("https://studio.test/api/thumbnail?series=ps&ep=9");
+ assert.equal((await publicThumbnail(pub,env)).status,404);
+ await env.PAID_VIDEOS.put(episodeStorageKey("ps",9),new Uint8Array(10));
+ assert.equal((await publicThumbnail(pub,env)).status,404);
 });

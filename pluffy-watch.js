@@ -24,7 +24,7 @@ const signIn=paid=>{
 const checkout=()=>location.replace("pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+ep);
 function setVideo(url){
  const u=new URL(url);if(u.origin!=="https://pluffy-studio.tonysigan.workers.dev"||!["/api/free-video","/api/premium-video"].includes(u.pathname))throw Error("Unexpected playback link.");
- const video=$("video");video.src=u.href;video.hidden=false;status("");
+ const video=$("video");video.src=u.href;video.hidden=false;$("other").hidden=true;status("");
  video.onerror=()=>{status("Video could not load. Refresh to retry.");$("retry").hidden=false;};
  if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});
  if(play)video.play().catch(()=>{});
@@ -39,7 +39,7 @@ async function start(){
   const data=await r.json(),cfg=data.catalog?.[key],item=key==="ps"?data.episodes?.[ep]:data.seriesEpisodes?.[key]?.[ep];
   if(!cfg||ep>cfg.count){status("This episode is not listed yet.");return;}
   $("title").textContent=cfg.title;document.title=cfg.title+" · EP"+ep+" · pluffyminis";
-  const details=cfg.episodeInfo?.[ep];$("plot").textContent=details?.plot||"";
+  const details=cfg.episodeInfo?.[ep];
   if(details?.name)$("episode").textContent="Episode "+ep+" — "+details.name;
   const paid=Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free;
   if(ACCESS.requiresAccount(ep,paid)&&!ACCESS.signedIn()){signIn(paid);return;}

@@ -88,6 +88,16 @@
       .watch-item .save-series { margin-top:.6rem; width:100%; font-size:.75rem; }
       .watch-title { display:flex; align-items:baseline; justify-content:space-between; margin:1.6rem 0 .7rem; }
       .watch-title h2 { margin:0; font-size:1.35rem; }
+      .series-soundtrack { margin-top:1.8rem; }
+      .series-soundtrack h2 { margin:0 0 .75rem; font-size:1.35rem; }
+      .soundtrack-card { display:flex; flex-wrap:wrap; gap:.85rem; align-items:center; border:1px solid rgba(255,255,255,.16); border-radius:1rem; padding:1rem; background:linear-gradient(125deg,rgba(193,10,10,.2),var(--card) 65%); }
+      .soundtrack-disc { flex:none; width:3.25rem; height:3.25rem; border-radius:50%; background:radial-gradient(circle,var(--red2) 0 16%,#151515 18% 54%,#29292b 55% 68%,#18181a 69%); }
+      .soundtrack-copy { min-width:0; flex:1; }
+      .soundtrack-copy h3 { font-size:1rem; margin:.15rem 0 .25rem; line-height:1.25; }
+      .soundtrack-copy p { color:var(--muted); margin:0; font-size:.77rem; line-height:1.4; }
+      .soundtrack-card .soundtrack-link { display:inline-block; margin:0; border-radius:.65rem; padding:.65rem .9rem; font-size:.8rem; }
+      html[data-pluffy-theme="day"] .soundtrack-card { background:var(--day-card); color:var(--day-ink); border-color:var(--day-line); }
+      html[data-pluffy-theme="day"] .soundtrack-copy p { color:var(--day-muted); }
       .watch-empty { border:1px dashed var(--line); border-radius:.8rem; padding:.85rem; color:var(--muted); font-size:.85rem; }
       .watch-note { color:var(--muted); font-size:.75rem; }
       .hero .save-series { margin-top:.7rem; }
@@ -200,6 +210,14 @@
           <div class="watch-title"><h2>Browse series</h2><div class="pluffy-feature-links"><a class="pluffy-explore-link" href="pluffy-explore.html">Explore</a></div></div>
           <div class="grid2">${SERIES.map(seriesCard).join("")}</div>
           <section class="album-carousel" id="home-album-carousel" aria-label="Albums" hidden></section>
+          <section class="series-soundtrack" id="soundtrack" aria-labelledby="series-soundtrack-title">
+            <h2 id="series-soundtrack-title">Soundtrack</h2>
+            <div class="soundtrack-card">
+              <span class="soundtrack-disc" aria-hidden="true"></span>
+              <div class="soundtrack-copy"><h3>P.S. I Think, I Like You</h3><p>Official series playlist</p></div>
+              <a class="btn soundtrack-link" href="https://www.epidemicsound.com/playlist/73t08f4w20qjr9vem29r618nku6jr8bw/" target="_blank" rel="noopener noreferrer">Listen on Epidemic Sound ↗</a>
+            </div>
+          </section>
           ${FOOTER}
         </div>`;
       }
