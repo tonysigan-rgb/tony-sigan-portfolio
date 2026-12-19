@@ -136,7 +136,8 @@ window.PLUFFY.soundtrack = {
   const KEY = "pluffy-progress-v1";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null") || { eps: {} }; } catch (_) { return { eps: {} }; } };
   const save = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (_) {} };
-  P.thumbUrl = (n) => `assets/thumbs/ps-ep${String(n).padStart(2, "0")}.jpg`;
+  P.legacyThumbUrl = (n) => `assets/thumbs/ps-ep${String(n).padStart(2, "0")}.jpg`;
+  P.thumbUrl = (n,key="ps") => `https://pluffy-studio.tonysigan.workers.dev/api/thumbnail?series=${encodeURIComponent(key)}&ep=${encodeURIComponent(n)}`;
   // remember where the viewer is in episode n (seconds t of dur)
   P.saveProgress = (n, t, dur) => {
     if (!(n > 0) || !(dur > 0)) return;

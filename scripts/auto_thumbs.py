@@ -1,10 +1,7 @@
-"""Episode thumbnails (runs in GitHub Actions with the auto-subtitles job).
+"""Episode thumbnails from private/public R2, via authenticated Pluffy Studio.
 
-For every ps-epNN.mp4 in the Cloudflare folder without assets/thumbs/ps-epNN.jpg, pick a striking frame
-and save a 360x640 JPEG: from the middle of the episode (after the opening titles and name captions),
-preferring frames with clear faces, then sharp, well lit and colourful, and never the same shot as another
-episode's thumbnail (scenes replayed in later episodes). An episode can name its exact frame with
-thumbAt: seconds in pluffy-data.js. Run with FORCE=1 to remake all.
+Sample six distributed frames and publish the selected 360x640 JPEG to private R2.
+The public thumbnail endpoint only exposes images for released episodes.
 """
 import io, os, re, sys, tempfile, urllib.request
 
@@ -20,25 +17,6 @@ except Exception:          # face detection is a bonus; without OpenCV the picke
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "thumbs")
 UA = {"User-Agent": "Mozilla/5.0 (pluffy-auto-thumbs)"}
-
-
-def config():
-    js = open(os.path.join(ROOT, "pluffy-data.js"), encoding="utf-8").read()
-    base = re.search(r'videoBase:\s*"([^"]+)"', js).group(1).rstrip("/") + "/"
-    pattern = re.search(r'videoPattern:\s*"([^"]+)"', js).group(1)
-    eps = re.findall(r'\{\s*title:\s*"Episode (\d+)"[^}]*\}', js)
-    total = len(eps)
-    at = {}
-    for m in re.finditer(r'\{\s*title:\s*"Episode (\d+)"[^}]*?thumbAt:\s*([\d.]+)', js):
-        at[int(m.group(1))] = float(m.group(2))
-    return base, pattern, total, at
-
-
-def exists(url):
-    try:
-        return urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=UA), timeout=30).status == 200
-    except Exception:
-        return False
 
 
 def fingerprint(img):
@@ -70,77 +48,111 @@ def score(img):
     return base
 
 
-def frame_at(path, sec):
-    with av.open(path) as box:
-        st = box.streams.video[0]
-        box.seek(int(sec / st.time_base), stream=st, any_frame=False, backward=True)
-        for frame in box.decode(st):
-            if frame.time is not None and frame.time >= sec - 0.05:
-                return frame.to_image()
-    return None
-
-
 def best_frame(path, avoid=()):
     with av.open(path) as box:
-        st = box.streams.video[0]
-        dur = float(box.duration / av.time_base) if box.duration else float(st.duration * st.time_base)
-        best, best_s = None, -1
-        t = dur * 0.15
-        while t < dur * 0.80:
-            box.seek(int(t / st.time_base), stream=st, any_frame=False, backward=True)
+        st=box.streams.video[0]
+        dur=float(box.duration/av.time_base) if box.duration else float(st.duration*st.time_base)
+        best,best_s=None,-float("inf")
+        for fraction in (0.18,0.30,0.43,0.55,0.67,0.77):
+            t=max(0,dur*fraction)
+            box.seek(int(t/st.time_base),stream=st,any_frame=False,backward=True)
             for frame in box.decode(st):
-                if frame.time is not None and frame.time >= t - 0.05:
-                    img = frame.to_image()
-                    s = score(img)
-                    if s > 0 and similar(fingerprint(img), avoid):
-                        s *= 0.05                       # same shot as another episode's thumbnail
-                    if s > best_s:
-                        best, best_s = img, s
+                if frame.time is not None and frame.time>=t-0.05:
+                    img=frame.to_image()
+                    rating=score(img)
+                    if rating>0 and similar(fingerprint(img),avoid):rating*=0.05
+                    if rating>best_s:best,best_s=img,rating
                     break
-            t += 1.0
-    return best
+        return best
 
+
+# Studio session and CSRF use the existing encrypted Actions secrets.
+# Range requests keep video sampling fast and avoid downloading whole episodes.
+import http.cookiejar
+import json
+import urllib.parse
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+
+STUDIO = "https://pluffy-studio.tonysigan.workers.dev"
+
+class Studio:
+    def __init__(self):
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        self.request("/")
+        cookies = self.opener.handlers
+        jar = next(h.cookiejar for h in cookies if isinstance(h, urllib.request.HTTPCookieProcessor))
+        csrf = next(c.value for c in jar if c.name == "__Host-pluffy_csrf")
+        form = urllib.parse.urlencode({"csrf":csrf,"username":os.environ["ADMIN_USER"],"password":os.environ["ADMIN_PASSWORD"]}).encode()
+        self.request("/login",form,{"Content-Type":"application/x-www-form-urlencoded","Origin":STUDIO})
+        self.csrf = json.loads(self.request("/csrf"))["csrf"]
+
+    def request(self, path, data=None, headers=None, timeout=45):
+        req=urllib.request.Request(STUDIO+path,data=data,headers={**UA,**(headers or {})})
+        with self.opener.open(req,timeout=timeout) as response:
+            return response.read()
+
+class RangeVideo(io.RawIOBase):
+    """Seekable MP4 data with a small LRU block cache."""
+    block=2*1024*1024
+    def __init__(self,studio,job):
+        super().__init__()
+        self.studio=studio;self.size=int(job["size"]);self.pos=0
+        self.path="/studio/thumbnail-source?"+urllib.parse.urlencode({k:job[k] for k in ("series","ep","source")})
+        self.cache=OrderedDict()
+    def readable(self):return True
+    def seekable(self):return True
+    def tell(self):return self.pos
+    def seek(self,offset,whence=0):
+        base=0 if whence==0 else self.pos if whence==1 else self.size if whence==2 else None
+        if base is None or base+offset<0:raise OSError("Invalid video seek")
+        self.pos=base+offset;return self.pos
+    def read(self,n=-1):
+        if self.pos>=self.size:return b""
+        end=self.size if n is None or n<0 else min(self.size,self.pos+n)
+        pieces=[]
+        while self.pos<end:
+            start=self.pos//self.block*self.block
+            if start not in self.cache:
+                stop=min(self.size,start+self.block)
+                data=self.studio.request(self.path,headers={"Range":f"bytes={start}-{stop-1}"})
+                if len(data)!=stop-start:raise OSError("Unexpected range response")
+                self.cache[start]=data
+                if len(self.cache)>8:self.cache.popitem(last=False)
+            self.cache.move_to_end(start)
+            data=self.cache[start];offset=self.pos-start;count=min(end-self.pos,len(data)-offset)
+            pieces.append(data[offset:offset+count]);self.pos+=count
+        return b"".join(pieces)
+    def readinto(self,buf):
+        result=self.read(len(buf));buf[:len(result)]=result;return len(result)
+
+def generate(studio,job):
+    label=f"{job['series']} EP{job['ep']:02d}"
+    try:
+        with RangeVideo(studio,job) as video:
+            img=best_frame(video)
+        if img is None:raise RuntimeError("No usable frame")
+        w,h=img.size
+        tw=min(w,max(1,int(h*9/16)))
+        image=img.crop(((w-tw)//2,0,(w-tw)//2+tw,h)).resize((360,640),Image.Resampling.LANCZOS)
+        out=io.BytesIO()
+        image.save(out,"JPEG",quality=82,optimize=True)
+        url="/studio/thumbnail?"+urllib.parse.urlencode({k:job[k] for k in ("series","ep","source")})
+        studio.request(url,out.getvalue(),{"Content-Type":"image/jpeg","Origin":STUDIO,"X-CSRF-Token":studio.csrf})
+        print(f"{label}: saved {len(out.getvalue())//1024} KB",flush=True)
+        return True
+    except Exception as exc:
+        print(f"{label}: thumbnail pending ({type(exc).__name__})",flush=True)
+        return False
 
 def main():
-    base, pattern, total, thumb_at = config()
-    os.makedirs(OUT, exist_ok=True)
-    force = os.environ.get("FORCE") == "1"
-    made = 0
-    # fingerprints of the thumbnails we keep, so a new one never repeats another episode's shot
-    kept = {}
-    for n in range(1, total + 1):
-        f = os.path.join(OUT, f"ps-ep{n:02d}.jpg")
-        if os.path.exists(f) and not force:
-            kept[n] = fingerprint(Image.open(f))
-    for n in range(1, total + 1):
-        dst = os.path.join(OUT, f"ps-ep{n:02d}.jpg")
-        if os.path.exists(dst) and not force:
-            continue
-        url = base + pattern.replace("{nn}", f"{n:02d}")
-        if not exists(url):
-            continue
-        with tempfile.TemporaryDirectory() as tmp:
-            mp4 = os.path.join(tmp, "ep.mp4")
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r, open(mp4, "wb") as f:
-                while True:
-                    chunk = r.read(1 << 20)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-            img = frame_at(mp4, thumb_at[n]) if n in thumb_at else best_frame(mp4, [v for k, v in kept.items() if k != n])
-        if img is None:
-            print(f"EP{n:02d}: no usable frame")
-            continue
-        w, h = img.size
-        tw = min(w, int(h * 9 / 16))                # crop to 9:16 if needed
-        img = img.crop(((w - tw) // 2, 0, (w - tw) // 2 + tw, h)).resize((360, 640), Image.LANCZOS)
-        img.save(dst, "JPEG", quality=82, optimize=True, progressive=True)
-        kept[n] = fingerprint(img)
-        print(f"EP{n:02d}: thumbnail saved ({os.path.getsize(dst) // 1024} KB)")
-        made += 1
-    print(f"{made} thumbnail(s) made")
-    return 0
-
+    studio=Studio()
+    jobs=json.loads(studio.request("/studio/thumbnail-jobs"))
+    print(f"{len(jobs)} pending or changed episode(s)",flush=True)
+    # Prioritize new/highest numbered episodes and bound simultaneous video decoding.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results=list(pool.map(lambda job:generate(studio,job),jobs))
+    return 0 if all(results) else 1
 
 if __name__ == "__main__":
     sys.exit(main())

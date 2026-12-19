@@ -549,7 +549,7 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261219-series-access-v3"></script>
+    <script src="pluffy-data.js?v=20261219-thumbnails-v1"></script>
     <script src="pluffy-auth.js?v=20261219-gate-v2"></script>
     
     <script src="pluffy-features.js?v=1"></script>
@@ -676,7 +676,7 @@
           b.innerHTML = `<span class="n">${i + 1}</span>${ep.gated&&ep.id&&!ep.cf?'<span class="login-mark">SIGN IN</span>':""}`;
           if (ep.id || ep.early) {
             const im = new Image(); im.className = "th"; im.alt = ""; im.loading = "lazy"; im.src = window.PLUFFY.thumbUrl(i + 1);
-            im.onerror = () => { im.remove(); b.classList.remove("has-thumb"); };
+            im.onerror = () => { im.onerror=()=>{im.remove();b.classList.remove("has-thumb");};im.src=window.PLUFFY.legacyThumbUrl(i+1); };
             b.prepend(im); b.classList.add("has-thumb");
             const pr = window.PLUFFY.progressOf(i + 1);
             if (pr && pr.dur) { const w = document.createElement("span"); w.className = "w"; w.style.width = `${pr.done ? 100 : Math.min(100, (pr.t / pr.dur) * 100)}%`; b.appendChild(w); }

@@ -121,7 +121,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261219-shared-header"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261219-series-access-v3"></script>
+    <script src="pluffy-data.js?v=20261219-thumbnails-v1"></script>
     <script src="pluffy-auth.js?v=20261219-gate-v2"></script>
     
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
@@ -180,7 +180,7 @@
       const rp = window.PLUFFY.resumePoint();
       const tile = (e) => {
         const pr = window.PLUFFY.progressOf(e.n);
-        const img = e.out || e.early ? `<img src="${window.PLUFFY.thumbUrl(e.n)}" alt="" loading="lazy" onerror="this.remove()" />` : "";
+        const img = e.out || e.early ? `<img src="${window.PLUFFY.thumbUrl(e.n)}" alt="" loading="lazy" onerror="this.onerror=()=>this.remove();this.src=window.PLUFFY.legacyThumbUrl(${e.n})" />` : "";
         const w = pr && pr.dur && (e.out || e.early) ? `<span class="w" style="width:${pr.done ? 100 : Math.min(100, (pr.t / pr.dur) * 100)}%"></span>` : "";
         return `${img}<b>${e.n}</b><small>${mark("ps",e.n,isPaid(e.n),e.out,e.unknown)}</small>${w}`;
 
@@ -229,7 +229,7 @@
             <p class="small">EP01–03: watch as a guest. Free episodes from EP04: sign in to watch. Premium episodes require a purchase.</p>
             ${cfg?.enabled?`<a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">🔒 Full series pass · US$6.99</a>`:""}
             <div class="eps-head"><h3>Episodes</h3><span class="small">${total?pad(releasedCount(s)||0)+" / "+pad(total)+" RELEASED":"UPCOMING"}</span></div>
-            ${total?`<div class="eps">${Array.from({length:total},(_,i)=>{const n=i+1,paid=availability.isPremium(s.key,n),out=!!items[n]?.released,href=entry(s.key,n,paid),caption=mark(s.key,n,paid,out);return `<a class="ep ${paid?(owns(s.key,n)&&out?"out":"paid-tile"):out?"out":guestGate(n,paid)?"locked gate":"locked"}" href="${href}"><b>${n}</b><small>${caption}</small></a>`;}).join("")}</div>`:`<div class="soon"><p>Episodes are coming soon.</p></div>`}${FOOTER}</div>`;
+            ${total?`<div class="eps">${Array.from({length:total},(_,i)=>{const n=i+1,paid=availability.isPremium(s.key,n),out=!!items[n]?.released,href=entry(s.key,n,paid),caption=mark(s.key,n,paid,out);return `<a class="ep ${paid?(owns(s.key,n)&&out?"out":"paid-tile"):out?"out":guestGate(n,paid)?"locked gate":"locked"}" href="${href}">${out?`<img src="${availability.thumbUrl(n,s.key)}" alt="" loading="lazy" onerror="this.remove()">`:""}<b>${n}</b><small>${caption}</small></a>`;}).join("")}</div>`:`<div class="soon"><p>Episodes are coming soon.</p></div>`}${FOOTER}</div>`;
         }
 
         return top + `

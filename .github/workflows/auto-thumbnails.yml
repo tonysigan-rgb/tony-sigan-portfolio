@@ -1,0 +1,33 @@
+name: Fast episode thumbnails
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy private Pluffy Studio"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: fast-episode-thumbnails
+  cancel-in-progress: false
+jobs:
+  thumbnails:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install fast frame sampler
+        run: python -m pip install --quiet av pillow numpy
+      - name: Capture missing or changed episode thumbnails
+        env:
+          ADMIN_USER: ${{ secrets.STUDIO_ADMIN_USER }}
+          ADMIN_PASSWORD: ${{ secrets.STUDIO_ADMIN_PASSWORD }}
+        run: python scripts/auto_thumbs.py

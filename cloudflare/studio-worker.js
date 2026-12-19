@@ -1,3 +1,4 @@
+import { studioThumbnail, publicThumbnail } from "./thumbnails.js";
 import { publicCors } from "./public-origin.js";
 import { paidAvailability, paymentsAPI, stripeWebhook, testVideo, freeVideo, freeWatch, protectFreeEpisode, liveMode, liveReady } from "./payments.js";
 import { livePaymentsAPI, stripeLiveWebhook, premiumVideo } from "./live-payments.js";
@@ -74,7 +75,9 @@ async function assets(env){
   if(!r.ok)throw new Error("GitHub status unavailable");
   const j=await r.json();
   if(j.truncated||!Array.isArray(j.tree))throw new Error("Incomplete tree");
-  return new Set(j.tree.filter(x=>x.type==="blob").map(x=>x.path));
+  const files=new Set(j.tree.filter(x=>x.type==="blob").map(x=>x.path));
+  if(env.PAID_VIDEOS){let cursor;do{const page=await env.PAID_VIDEOS.list({prefix:"thumbnail/ps/",limit:1000,...(cursor?{cursor}:{})});for(const o of page.objects){const m=o.key.match(/^thumbnail\/ps\/ep(\d{2})\.jpg$/);if(m)files.add("generated/ps-ep"+m[1]+".jpg");}cursor=page.truncated?page.cursor:undefined;}while(cursor);}
+  return files;
 }
 const pad=n=>String(n).padStart(2,"0");
 function status(value,yes,no){return '<span class="status '+(value==null?'unknown':value?'ok':'missing')+'">'+(value==null?'Unknown':value?yes:no)+'</span>';}
@@ -105,13 +108,13 @@ function page({v,a,token,analytics,days,overrides,selected,message,reactions,tea
   const detailURL=albumView?"/?albums=1"+(albumOptions?.selected?"&album="+encodeURIComponent(albumOptions.selected):albumOptions?.creating?"&newAlbum=1":""):detail?"/?series="+encodeURIComponent(series):"/";
   let uploaded=0, thumbs=0, captions=0;
   const rows=isPS?Array.from({length:total},(_,i)=>{
-    const n=i+1,k="ps-ep"+pad(n),video=v?v.has(PREFIX+k+".mp4"):null,thumb=a?a.has("assets/thumbs/"+k+".jpg"):null;
+    const n=i+1,k="ps-ep"+pad(n),video=v?v.has(PREFIX+k+".mp4"):null,thumb=a?(a.has("generated/"+k+".jpg")||a.has("assets/thumbs/"+k+".jpg")):null;
     const langs=["en","ms","zh","ko","tl","th","vi"].filter(l=>a&&a.has("subs/"+k+"."+l+".vtt"));
     if(video)uploaded++;if(thumb)thumbs++;if(langs.includes("en"))captions++;
-    return '<tr><td><div class="ep">'+(thumb?'<img loading="lazy" src="'+SITE+'assets/thumbs/'+k+'.jpg" alt="">':'<span class="placeholder">EP</span>')+'<b>Episode '+n+'</b></div></td><td>'+status(video,"Uploaded","Missing")+(v?.has("private:"+PREFIX+k+".mp4")?' <small>Private</small>':'')+(v?.has("public:"+PREFIX+k+".mp4")?' <small>Public</small>':'')+'</td><td>'+status(thumb,"Ready","Pending")+'</td><td>'+(a?(langs.length?esc(langs.map(x=>x.toUpperCase()).join(" · ")):"Pending"):"Unknown")+'</td><td>'+(n<=40?'<a href="'+SITE+'drama.html?ep='+n+'" target="_blank" rel="noopener">View</a>':'Studio only')+'</td></tr>';
+    return '<tr><td><div class="ep">'+(thumb?'<img loading="lazy" src="'+(a?.has("generated/"+k+".jpg")?"/studio/thumbnail?series=ps&amp;ep="+n:SITE+"assets/thumbs/"+k+".jpg")+'" alt="">':'<span class="placeholder">EP</span>')+'<b>Episode '+n+'</b></div></td><td>'+status(video,"Uploaded","Missing")+(v?.has("private:"+PREFIX+k+".mp4")?' <small>Private</small>':'')+(v?.has("public:"+PREFIX+k+".mp4")?' <small>Public</small>':'')+'</td><td>'+status(thumb,"Ready","Pending")+'</td><td>'+(a?(langs.length?esc(langs.map(x=>x.toUpperCase()).join(" · ")):"Pending"):"Unknown")+'</td><td>'+(n<=40?'<a href="'+SITE+'drama.html?ep='+n+'" target="_blank" rel="noopener">View</a>':'Studio only')+'</td></tr>';
   }).join(""):"";
   const card=(label,value)=>'<div class="card"><small>'+label+'</small><strong>'+value+'</strong></div>';
-  const shortcuts='<h2>Management shortcuts</h2><div class="actions"><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Upload episodes (R2)</a><a href="'+REPO+'/actions/workflows/auto-subtitles.yml" target="_blank" rel="noopener">Thumbnail &amp; subtitle automation</a><a href="'+REPO+'/blob/main/pluffy-data.js" target="_blank" rel="noopener">Episode metadata &amp; releases</a><a href="'+SITE+'drama.html?admin=1" target="_blank" rel="noopener">Comment moderation</a><a href="'+SITE+'pluffyminis.html" target="_blank" rel="noopener">Public site</a></div>';
+  const shortcuts='<h2>Management shortcuts</h2><div class="actions"><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Upload episodes (R2)</a><a href="'+REPO+'/actions/workflows/auto-thumbnails.yml" target="_blank" rel="noopener">Thumbnail automation</a><a href="'+REPO+'/blob/main/pluffy-data.js" target="_blank" rel="noopener">Episode metadata &amp; releases</a><a href="'+SITE+'drama.html?admin=1" target="_blank" rel="noopener">Comment moderation</a><a href="'+SITE+'pluffyminis.html" target="_blank" rel="noopener">Public site</a></div>';
   const home='<nav class="actions series-nav"><a href="#series">Series update</a><a href="/?albums=1">Album management</a><a href="#audience">Audience analytics</a><a href="#reactions">Episode reactions</a><a href="#monetisation">Monetisation</a></nav><div id="teasers"></div>'+seriesCards(settings)+'<section id="audience">'+analyticsPanel(analytics,days)+'</section>'+reactionPanel(reactions)+'<section id="monetisation" class="panel"><h2>Monetisation</h2><p class="muted">Ko-fi and PayPal support links are enabled on the public Support page. Contributions are processed by those providers; pluffyminis does not collect payment details. Episode access can be managed independently in each series workspace. <a href="https://tonysigan-rgb.github.io/tony-sigan-portfolio/pluffy-explore.html#support" target="_blank" rel="noopener">View support page ↗</a></p><h3>Stripe Checkout — production</h3><p class="notice">'+(productionReady?'Live checkout configured. Only released private premium episodes are offered for payment.':productionMode?'Live mode selected but credentials or video signing secret are missing. No real checkout available.':'Real payments are disabled until live credentials, webhook and explicit activation are configured.')+'</p><p class="muted">The live webhook is separate from the test webhook. Production orders never use sandbox grants. Use Stripe Dashboard for real payment, refund and dispute records.</p><div class="actions"><a href="https://dashboard.stripe.com/payments" target="_blank" rel="noopener">Live transactions ↗</a><a href="https://dashboard.stripe.com/webhooks" target="_blank" rel="noopener">Webhook setup ↗</a></div><h3>Stripe Checkout — sandbox</h3><p class="notice">'+(stripeConnected?'Test credentials configured. Run a test checkout to verify the connection.':'Waiting for Stripe test key and webhook signing secret.')+'</p><p>US$0.99 per selected premium episode · Full series pass US$6.99.</p><p class="muted">Test purchases are isolated from production. Do not upload paid episodes to the public bucket. Paid episode inventory uses pluffy-minis-paid; optional test sample: test/preview.mp4.</p><div class="actions"><a href="'+SITE+'pluffy-unlock.html?ep=9" target="_blank" rel="noopener">Test checkout ↗</a><a href="https://dashboard.stripe.com/sandboxes" target="_blank" rel="noopener">Stripe Sandbox ↗</a><a href="https://dash.cloudflare.com/7a7b128dc09e7d861aae8642a64f6ca5/r2/default/buckets/pluffy-minis-paid" target="_blank" rel="noopener">Private paid bucket ↗</a></div></section>'+shortcuts;
   const inventory=isPS?'<div class="cards">'+card("Episodes uploaded",v?uploaded+" / "+total:"Unknown")+card("Thumbnails",a?thumbs+" / "+total:"Unknown")+card("English subtitles",a?captions+" / "+total:"Unknown")+card("Production progress",v&&total?Math.round(uploaded/total*100)+"%":"—")+'</div>'+((!v||!a)?'<p class="notice">One or more data sources are unavailable. Unknown does not mean missing. Refresh later.</p>':'')+'<h2 id="inventory">Episode inventory</h2><div class="table"><table><thead><tr><th>Episode</th><th>R2 video</th><th>Thumbnail</th><th>Subtitles</th><th>Player</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">No planned episodes.</td></tr>')+'</tbody></table></div>'+shortcuts:"";
   const detailBody=detail?'<nav class="actions series-nav"><a href="/#series">‹ All series</a><a href="#series-settings">Series settings</a><a href="#cms">Episode manager</a><a href="#teasers">Teaser manager</a><a href="/?albums=1&amp;forSeries='+esc(series)+'">Album management</a>'+(isPS?'<a href="#inventory">Episode inventory</a><a href="/protect-episodes">Protect video files</a>':'')+'</nav><div class="series-heading">'+seriesArtwork(settings[series])+'<div><h2>'+esc(settings[series].title)+'</h2><p class="muted">Series workspace</p></div></div>'+seriesSettingsPanel(series,settings,token,seriesMessage)+cmsPanel(series,settings,overrides,selected,token,message,v)+teaserPanel(teasers,token,teaserMessage,series,settings)+inventory:"";
@@ -122,6 +125,7 @@ function page({v,a,token,analytics,days,overrides,selected,message,reactions,tea
 export default {async fetch(req,env){
   const u=new URL(req.url);
   const viewer=async (handler,previewRead=false)=>publicCors(req,await handler(req,env),previewRead);
+  if(u.pathname==="/api/thumbnail")return viewer(publicThumbnail,true);
   if(u.pathname==="/api/paid-availability")return viewer(paidAvailability,true);
   if(u.pathname==="/api/payments")return viewer(paymentsAPI);
   if(u.pathname==="/api/live-payments")return viewer(livePaymentsAPI);
@@ -141,6 +145,11 @@ export default {async fetch(req,env){
   if(u.pathname==="/studio-profile.js"&&req.method==="GET")return reply(profileScript,200,{"Content-Type":"application/javascript; charset=utf-8"});
   if(u.pathname==="/cms-form.js"&&req.method==="GET")return reply(cmsFormScript,200,{"Content-Type":"application/javascript; charset=utf-8"});
   if(!env.ADMIN_USER||!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16||!env.LOGIN_LIMITER||!env.VIDEOS)return reply("Studio not configured. Check the deployment secrets and bindings.",503);
+  if(["/studio/thumbnail-jobs","/studio/thumbnail-source","/studio/thumbnail"].includes(u.pathname)){
+    if(!await auth(req,env))return reply("Unauthorized",401);
+    const writeAuthorized=req.method==="POST"&&req.headers.get("Origin")===u.origin&&await validStudioCsrf(req,env,req.headers.get("X-CSRF-Token"));
+    return studioThumbnail(req,env,{writeAuthorized});
+  }
   if(u.pathname==="/csrf"&&req.method==="GET"){
     if(!await auth(req,env))return reply("Sign in again.",401);
     if(req.headers.get("Sec-Fetch-Site")==="cross-site")return reply("Invalid request origin",403);
