@@ -1,0 +1,5 @@
+/* Official pluffyminis horizontal lockup. The existing page theme is unchanged. */
+.pluffy-brand{display:inline-flex;align-items:center;min-width:0;flex:0 1 auto;text-decoration:none}
+.pluffy-brand-image{display:block;width:clamp(104px,35vw,152px);height:auto;max-width:100%;min-width:0;object-fit:contain;flex-shrink:1}
+.topbar .header{min-width:0;flex:0 1 auto}
+.nav .pluffy-brand-image{width:clamp(100px,23vw,145px)}
