@@ -363,6 +363,30 @@
       }
       .scroll-cue { display:none; position:absolute; left:50%; bottom:.25rem; transform:translateX(-50%); width:1.4rem; height:.2rem; border-radius:1rem; background:rgba(255,255,255,.35); }
       .player.fs .scroll-cue { display:none; }
+
+      /* The page header already accounts for the notch in normal playback.
+         Keep fullscreen on its own top row; the side rail may never reach it.
+         On very short displays, the rail scrolls independently instead of
+         overlapping the title or hiding a control behind another button. */
+      .player { --rail-top-clearance:4.65rem; --rail-bottom-clearance:clamp(2.25rem, calc(100% - 34rem), 6.8rem); }
+      .player:not(.fs) .bar { padding:.8rem; }
+      .bar { z-index:4; }
+      #fsBtn { position:relative; flex-shrink:0; }
+      .rail {
+        bottom:var(--rail-bottom-clearance);
+        max-height:calc(100% - var(--rail-top-clearance) - var(--rail-bottom-clearance));
+        gap:.5rem; overflow-y:auto; overflow-x:hidden;
+        scrollbar-width:none; -webkit-overflow-scrolling:touch;
+        overscroll-behavior:contain; touch-action:pan-y; pointer-events:auto;
+      }
+      .rail::-webkit-scrollbar { display:none; }
+      .rail button { flex:0 0 auto; min-width:2.75rem; }
+      .player.fs {
+        --rail-top-clearance:calc(max(.8rem, env(safe-area-inset-top, 0px)) + 3.85rem);
+        --rail-bottom-clearance:max(2.2rem, env(safe-area-inset-bottom, 0px));
+      }
+      .player.fs .rail { bottom:var(--rail-bottom-clearance); }
+      .player.fs.reveal .ui .rail { pointer-events:auto !important; }
     </style>
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
