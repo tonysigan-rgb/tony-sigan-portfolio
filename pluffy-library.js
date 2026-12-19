@@ -9,7 +9,7 @@
   const list=root.querySelector(".pluffy-library-list"),P=window.PLUFFY,series=config.series;
   root.querySelectorAll("[data-library-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.libraryTab===tab)));
   list.replaceChildren();
-  if(tab==="watchlist"){for(const key of window.PLUFFY_WATCHLIST.list()){const s=series.find(x=>x.key===key);if(s)list.append(row(s.title,(config.app?"":"app.html")+"#/series/"+s.key,s.poster));}}
+  if(tab==="watchlist"){for(const key of window.PLUFFY_WATCHLIST.list()){const s=series.find(x=>x.key===key);if(s)list.append(row(s.title,(document.documentElement.dataset.pluffyPage==="app"?"":"app.html")+"#/series/"+s.key,s.poster));}}
   else if(P.seriesHistory){for(const item of P.seriesHistory()){
     const s=series.find(x=>x.key===item.key);if(!s)continue;
     const player=s.player||s.link||"drama.html";
@@ -22,7 +22,7 @@
   window.pluffyFitTitles?.();
  }
  window.pluffyLibraryMount=(host,series,app=false)=>{
-  if(!host)return;root=host;config={series,app};pinned=false;hovered=false;root.className="pluffy-library-menu";
+  if(!host)return;if(root===host&&panel()){config={series,app};window.PLUFFY_FEATURES?.badges();render();return;}root=host;config={series,app};pinned=false;hovered=false;root.className="pluffy-library-menu";
   const toggle=make("button","pluffy-library-toggle");toggle.type="button";toggle.setAttribute("aria-label","Watchlist and history");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-controls","pluffy-library-panel");
   toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="12" rx="2"/><path d="M8 7h8M8 11h8M6 18h12M8 21h8"/></svg>';
   const p=make("div","pluffy-library-panel");p.id="pluffy-library-panel";p.hidden=true;p.setAttribute("aria-label","Your library");
@@ -55,4 +55,46 @@
  window.addEventListener("pluffy-history-change",render);
  window.addEventListener("storage",e=>{if(e.key==="pluffy-progress-v1")render();});
  window.addEventListener("pageshow",render);
+ // Mount the same working viewer navigation on every platform page. The home
+ // screen may later supply its full catalogue without recreating this menu.
+ function mountSharedHeader(){
+  const host=document.getElementById("libraryMenu");
+  if(!host||!host.closest(".pluffy-global-header"))return;
+  const page=document.documentElement.dataset.pluffyPage, params=new URLSearchParams(location.search);
+  const app=page==="app"||(page!=="web"&&params.get("from")!=="web"&&(!["player","teaser"].includes(page)||params.get("app")==="1"));
+  const brand=document.querySelector("[data-pluffy-home]");
+  if(brand)brand.href=app?"app.html#/":"pluffyminis.html";
+  const playerBack=document.getElementById("pluffy-player-back");
+  if(playerBack&&app)playerBack.href="app.html#/series/ps";
+  const catalogue=[
+   {key:"ps",title:"P.S. I Think, I Like You",poster:"assets/projects/ps-i-like-you-poster.jpg",player:"drama.html"},
+   {key:"i-dont-want-to-live-yet",title:"I Don't Want To Live (Yet)",poster:"assets/projects/i-dont-want-to-live-yet-poster.webp"}
+  ];
+  if(!root)window.pluffyLibraryMount(host,catalogue,app);
+  window.PLUFFY?.whenReady(()=>{
+   window.PLUFFY.applyCatalogue?.(catalogue);
+   // Main view supplies its own catalogue, which it also uses for episode cards.
+   if(!["app","web"].includes(page))window.pluffyLibraryMount(host,catalogue,app);
+  });
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountSharedHeader,{once:true});else mountSharedHeader();
+ // Use browser history only for navigation from another pluffyminis page.
+ // A directly opened page (or an external referrer) has a real parent link.
+ document.addEventListener("click",event=>{
+  const back=event.target.closest?.("[data-pluffy-back]");
+  if(!back||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  if(document.documentElement.dataset.pluffyPage==="app")return;
+  if(/\/pluffy-albums(?:\.html)?$/.test(location.pathname)&&location.hash&&document.getElementById("album-detail")?.hidden===false){
+   event.preventDefault();document.getElementById("all-albums")?.click();return;
+  }
+  try{
+   const prior=new URL(document.referrer);
+   const pageName=prior.pathname.split("/").pop().replace(/\.html$/,"");
+   const viewer=["app","pluffyminis","pluffy-explore","pluffy-account","pluffy-notifications","pluffy-albums","pluffy-login","pluffy-watch","pluffy-unlock","drama","teaser","privacy","terms"];
+   const home=prior.hostname==="pluffyminis.tonysiganlapok.com"&&["/","/index.html"].includes(prior.pathname);
+   if(prior.origin===location.origin&&(home||viewer.includes(pageName))&&history.length>1){
+    event.preventDefault();history.back();
+   }
+  }catch(_){}
+ });
 })();
