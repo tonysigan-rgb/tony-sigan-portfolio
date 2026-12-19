@@ -198,3 +198,22 @@ html[data-pluffy-page="teaser"] .stage{position:relative;inset:auto;flex:1;min-h
 html[data-pluffy-page="teaser"] .stage .player{height:100%;width:auto;max-width:100%;aspect-ratio:9/16}
 @media(max-width:600px){html[data-pluffy-page="teaser"] .stage .player{width:100%;aspect-ratio:auto}}
 html[data-pluffy-page="teaser"] .stage .bar{padding-top:.8rem}
+
+
+/* Keep the navigation in sight, including when opening Explore at #support.
+   Symmetric scrollbar space prevents desktop logo/icon movement between pages. */
+html[data-pluffy-page]{
+  scrollbar-gutter:stable both-edges;
+  --pluffy-header-height:calc(100px + env(safe-area-inset-top,0px));
+  scroll-padding-top:calc(var(--pluffy-header-height) + .5rem);
+}
+html[data-pluffy-page="app"] body{overflow-x:clip;overflow-y:visible}
+.pluffy-global-header{position:sticky;top:0}
+html[data-pluffy-page="player"] .stage{top:calc(var(--pluffy-header-height) + .5rem)}
+html[data-pluffy-page="player"] .stage .player:not(.fs){max-height:calc(100svh - var(--pluffy-header-height) - 2rem)}
+html[data-pluffy-page="viewer"] main.login-page{min-height:calc(100svh - var(--pluffy-header-height))}
+@media(max-width:400px){html[data-pluffy-page]{--pluffy-header-height:calc(92px + env(safe-area-inset-top,0px))}}
+@media(max-width:820px){
+  html[data-pluffy-page="player"] .stage{top:0}
+  html[data-pluffy-page="player"] .stage .player:not(.fs){height:calc(100svh - var(--pluffy-header-height));max-height:none}
+}
