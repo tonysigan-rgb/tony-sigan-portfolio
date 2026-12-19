@@ -231,7 +231,13 @@
       .player.fs .rail .eps-btn span:last-child { font-size:.62rem; }
       .player.fs .shade.b { height:9rem; }
       .player.fs.paused .transport .center { opacity:1; }
-      .player.immersive { position:fixed; inset:0; z-index:100; width:100vw; height:100vh; height:100dvh; max-height:none; aspect-ratio:auto; margin:0; }
+      /* Keep the video canvas at the largest viewport height. On iOS, 100dvh
+         can shrink when browser chrome animates, revealing the page below. */
+      html.pluffy-fullscreen, html.pluffy-fullscreen body { background:#000 !important; overflow:hidden; overscroll-behavior:none; scrollbar-gutter:auto; }
+      .player.immersive { position:fixed; inset:0; z-index:100; width:100%; height:100%; min-height:100vh; min-height:100lvh; max-width:none; max-height:none; aspect-ratio:auto; margin:0; border:0; box-shadow:none; background:#000; }
+      #player:fullscreen { width:100%; height:100%; min-height:100%; max-width:none; max-height:none; aspect-ratio:auto; border:0; border-radius:0; margin:0; }
+      #player:-webkit-full-screen { width:100%; height:100%; min-height:100%; max-width:none; max-height:none; aspect-ratio:auto; border:0; border-radius:0; margin:0; }
+      .player.fs .cfv { width:100%; height:100%; object-fit:cover; }
       .swipe-hint { position:absolute; z-index:4; left:50%; top:36%; transform:translate(-50%,-50%); padding:.6rem .9rem; border-radius:.6rem; background:rgba(0,0,0,.6); color:#fff; font:.65rem var(--mono); opacity:0; transition:opacity .3s; pointer-events:none; text-align:center; white-space:nowrap; }
       .swipe-hint.show { opacity:1; }
 
@@ -323,6 +329,15 @@
       }
       .player.fs .rail { bottom:var(--rail-bottom-clearance); }
       .player.fs.reveal .ui .rail { pointer-events:auto !important; }
+      /* Only the controls follow a temporary smaller visual viewport, not the
+         video. This keeps the seek bar, subtitles and drawers reachable. */
+      .player.immersive .ui { bottom:var(--fs-obscured-bottom,0px); }
+      .player.immersive .sheet { bottom:var(--fs-obscured-bottom,0px); max-height:min(68%,calc(100% - var(--fs-obscured-bottom,0px) - 3rem)); }
+      .player.immersive:not(.sheet-open) .sheet { transform:translateY(calc(102% + var(--fs-obscured-bottom,0px))); }
+      .player.immersive .st-panel { bottom:calc(max(9rem, env(safe-area-inset-bottom,0px) + 8rem) + var(--fs-obscured-bottom,0px)); }
+      .player.immersive .cm-panel { bottom:calc(max(2.2rem, env(safe-area-inset-bottom,0px)) + var(--fs-obscured-bottom,0px)); max-height:min(72%,calc(100% - var(--fs-obscured-bottom,0px) - 5rem)); }
+      .player.immersive .subs { bottom:calc(max(5.5rem, env(safe-area-inset-bottom,0px) + 4.5rem) + var(--fs-obscured-bottom,0px)); }
+      .player.immersive .cc-menu { bottom:calc(max(6rem, env(safe-area-inset-bottom,0px) + 5rem) + var(--fs-obscured-bottom,0px)); }
       @media (min-width:821px) {
         html[data-pluffy-page="player"] .stage .player:not(.fs) { width:min(100%,calc((100svh - var(--pluffy-header-height,100px) - 5.5rem) * .5625)); max-height:none; }
       }
@@ -1147,10 +1162,12 @@
         P.classList.toggle("fs", on);
         P.classList.remove("reveal");
         document.body.classList.toggle("lock", on);
+        document.documentElement.classList.toggle("pluffy-fullscreen", on);
+        if (!on) P.style.removeProperty("--fs-obscured-bottom");
         $("fsIcon").innerHTML = on ? ICON_FS_OUT : ICON_FS_IN;
         $("fsBtn").setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
         if (on) hint("TAP FOR EPISODES · SWIPE UP FOR NEXT", 2200);
-        requestAnimationFrame(fitVideo); setTimeout(fitVideo, 300);
+        scheduleFullscreenLayout(); setTimeout(scheduleFullscreenLayout, 300);
       }
 
       /* Size the YouTube frame like "cover": the video fills the screen edge to edge,
@@ -1163,14 +1180,30 @@
         const crop = Math.round(Math.max(64, vh * 0.1));
         Object.assign(f.style, { width: vw + "px", height: vh + crop * 2 + "px", left: (W - vw) / 2 + "px", top: (H - vh) / 2 - crop + "px" });
       }
-      window.addEventListener("resize", fitVideo);
-      window.addEventListener("orientationchange", () => setTimeout(fitVideo, 300));
+      let fsLayoutFrame=0;
+      function scheduleFullscreenLayout() {
+        if(fsLayoutFrame) return;
+        fsLayoutFrame=requestAnimationFrame(()=>{
+          fsLayoutFrame=0;
+          if(immersive){
+            const v=window.visualViewport,visibleBottom=v?v.offsetTop+v.height:window.innerHeight;
+            const obscured=Math.max(0,Math.round(P.getBoundingClientRect().bottom-visibleBottom));
+            // Update control clearance only. The video frame stays fixed.
+            P.style.setProperty("--fs-obscured-bottom",obscured+"px");
+          }else P.style.removeProperty("--fs-obscured-bottom");
+          fitVideo();
+        });
+      }
+      window.addEventListener("resize", scheduleFullscreenLayout);
+      window.visualViewport?.addEventListener("resize", scheduleFullscreenLayout);
+      window.visualViewport?.addEventListener("scroll", scheduleFullscreenLayout);
+      window.addEventListener("orientationchange", () => setTimeout(scheduleFullscreenLayout, 300));
       const isStandalone = () => window.navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
       function enterFs() {
         const req = P.requestFullscreen || P.webkitRequestFullscreen;
         if (req) {
           // Android / desktop: true full screen. navigationUI:"hide" asks Chrome to hide its bars completely.
-          let r; try { r = req.call(P, { navigationUI: "hide" }); } catch (_) { r = req.call(P); }
+          let r; try { r = req.call(P, { navigationUI: "hide" }); } catch (_) { try { r = req.call(P); } catch (_) { iphoneFs(); return; } }
           if (r && r.then) r.then(() => { try { screen.orientation.lock("portrait").catch(() => {}); } catch (_) {} }, iphoneFs);
         } else iphoneFs();
       }
@@ -1203,7 +1236,7 @@
         if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
         if (immersive) { immersive = false; P.classList.remove("immersive"); setFs(false); }
       }
-      const fsChange = () => setFs(!!(document.fullscreenElement || document.webkitFullscreenElement) || immersive);
+      const fsChange = () => setFs(document.fullscreenElement === P || document.webkitFullscreenElement === P || immersive);
       document.addEventListener("fullscreenchange", fsChange);
       document.addEventListener("webkitfullscreenchange", fsChange);
       $("fsBtn").onclick = () => (nativeMode ? leaveNative() : P.classList.contains("fs") ? exitFs() : enterFs());
