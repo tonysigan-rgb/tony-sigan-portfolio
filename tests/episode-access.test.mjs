@@ -157,3 +157,37 @@ test('login page and player use existing Google account session, with no forced 
  assert.match(script,/A.restore/);
  assert.doesNotThrow(()=>new Function(script));
 });
+
+test('availability retries after a failed request; live policy controls playback',async()=>{
+  const data={catalog:{ps:{count:40,free:8,premiumEpisodes:Array.from({length:32},(_,i)=>i+9)}},episodes:{},publicEpisodes:Object.fromEntries(Array.from({length:7},(_,i)=>[i+1,true]))};
+  const memory=new Map(),storage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)};
+  const script=readFileSync(new URL('../pluffy-data.js',import.meta.url),'utf8');
+  const init=async fetch=>{
+    const context={window:{},localStorage:storage,sessionStorage:storage,location:{pathname:'/app.html'},fetch,AbortController,setTimeout,clearTimeout,Date,URL,URLSearchParams,console};
+    runInNewContext(script,context);
+    const P=context.window.PLUFFY;await new Promise(ok=>P.whenReady(ok));return P;
+  };
+  let attempts=0;
+  const live=await init(async url=>{
+    if(url.includes('paid-availability'))return ++attempts===1?new Response(null,{status:503}):Response.json(data);
+    if(url.includes('/api/cms'))return Response.json({});
+    assert.fail('Current availability includes public files; no separate HEAD needed');
+  });
+  assert.equal(attempts,2);assert.equal(live.accessReady,true);
+  assert.equal(live.displayAvailability.filter(e=>e.out).length,7);
+  assert.equal(live.episodeDisplayStatus(7).out,false);
+  assert.match(live.fileUrl(0),/ps-ep01\.mp4$/);
+  assert.equal(live.fileUrl(3),'');
+  const unavailable=async url=>url.includes('/api/cms')?Response.json({}):new Response(null,{status:503});
+  const cached=await init(unavailable);
+  assert.equal(cached.accessReady,false);
+  assert.equal(cached.displayAvailability.filter(e=>e.out).length,7);
+  assert.equal(cached.episodes.filter(e=>e.uploaded).length,0);
+  assert.equal(cached.fileUrl(0),'');
+  assert.equal(cached.fileUrl(3),'');
+  memory.clear();
+  const noSnapshot=await init(unavailable);
+  assert.equal(noSnapshot.accessReady,false);
+  assert.equal(noSnapshot.displayAvailability,null);
+  assert.equal(noSnapshot.episodeDisplayStatus(0),null);
+});

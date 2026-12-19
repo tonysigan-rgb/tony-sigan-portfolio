@@ -252,7 +252,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261218-support-icon"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261219-login-v1"></script>
+    <script src="pluffy-data.js?v=20261219-availability-v2"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script src="pluffy-album-carousel.js?v=2"></script>
     <script>
@@ -292,10 +292,10 @@
       const relT = (e) => window.PLUFFY.releaseAt(e);
       const ytOk = (e) => !!e.uploaded;   // its video is in the Cloudflare folder
       const eps = window.PLUFFY.episodes;
-      const outCount = eps.filter((e) => ytOk(e) && relT(e) <= Date.now()).length;
+      const outCount = window.PLUFFY.displayAvailability ? window.PLUFFY.displayAvailability.filter(e=>e.out).length : null;
       const earlyEp = eps.findIndex((e,i) => !e.paid&&ytOk(e) && relT(e) > Date.now());
       const p2 = (n) => String(n).padStart(2, "0");
-      SERIES[0].label = outCount > 1 ? `${outCount} EPISODES OUT NOW` : outCount===1?"1 EPISODE OUT NOW":"COMING SOON";
+      SERIES[0].label = outCount===null?"CHECK AVAILABILITY":outCount > 1 ? `${outCount} EPISODES OUT NOW` : outCount===1?"1 EPISODE OUT NOW":"COMING SOON";
       const $ = (id) => document.getElementById(id);
       const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>';

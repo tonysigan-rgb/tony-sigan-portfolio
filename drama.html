@@ -270,6 +270,7 @@
       .ep.active.has-thumb { background:#000; border:2px solid var(--red); }
       .ep.active.has-thumb img.th { opacity:.9; }
       .ep .w { position:absolute; left:0; bottom:0; height:3px; background:var(--red); z-index:2; }
+      .ep.locked.status-unknown::after { content:"RETRY"; }
       .ep.early::after, .ep.locked::after { z-index:1; }
       .ep.active::before { z-index:2; }
       .ep.active::before { content:""; position:absolute; top:.3rem; right:.3rem; width:.35rem; height:.35rem; border-radius:50%; background:var(--white); animation:blink 1.2s infinite; }
@@ -520,7 +521,7 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261219-login-v1"></script>
+    <script src="pluffy-data.js?v=20261219-availability-v2"></script>
     <script src="pluffy-auth.js?v=1"></script>
     <script src="pluffy-features.js?v=1"></script>
     <script>
@@ -641,6 +642,7 @@
           const ep = EPISODES[i];
           const b = document.createElement("button");
           b.className = "ep" + (ep.paid?" paid":ep.early ? " early" : ep.id ? "" : " locked") + (i === current ? " active" : "");
+          if(!window.PLUFFY.accessReady&&!ep.paid)b.classList.add("status-unknown");
           if (ep.early) b.dataset.day = dayLabel(ep).split(" ").slice(1).join(" ");
           b.innerHTML = `<span class="n">${i + 1}</span>${ep.gated&&ep.id&&!ep.cf?'<span class="login-mark">SIGN IN</span>':""}`;
           if (ep.id || ep.early) {
@@ -650,8 +652,8 @@
             const pr = window.PLUFFY.progressOf(i + 1);
             if (pr && pr.dur) { const w = document.createElement("span"); w.className = "w"; w.style.width = `${pr.done ? 100 : Math.min(100, (pr.t / pr.dur) * 100)}%`; b.appendChild(w); }
           }
-          b.setAttribute("aria-label", ep.paid?`Premium episode ${i+1}, unlock options`:ep.id ? (ep.gated&&!ep.cf?`Sign in for free episode ${i+1}`:`Play episode ${i + 1}`) : `Episode ${i + 1}, coming soon`);
-          b.onclick = () => { if(EPISODES[i]?.paid){location.href="pluffy-unlock.html?series=ps&ep="+(i+1);return;} if (!ep.id && !ep.early) return; closeSheet(); play(i, true); };
+          b.setAttribute("aria-label", ep.paid?`Premium episode ${i+1}, unlock options`:ep.id ? (ep.gated&&!ep.cf?`Sign in for free episode ${i+1}`:`Play episode ${i + 1}`) : `Episode ${i + 1}, ${window.PLUFFY.accessReady?"coming soon":"availability unavailable, retry"}`);
+          b.onclick = () => { if(EPISODES[i]?.paid){location.href="pluffy-unlock.html?series=ps&ep="+(i+1);return;} if (!window.PLUFFY.accessReady){location.reload();return;} if (!ep.id && !ep.early) return; closeSheet(); play(i, true); };
           gridEl.appendChild(b);
         }
       }

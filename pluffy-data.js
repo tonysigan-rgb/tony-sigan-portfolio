@@ -209,6 +209,16 @@ window.PLUFFY.soundtrack = {
     return !name ? "" : /^https?:/.test(name) ? name : base + name;
   };
   P.catalog={};P.accessReady=false;
+  // Display-only snapshot: never authorizes playback, checkout, or access.
+  const DISPLAY_KEY="pluffy-availability-display-v1";
+  P.displayAvailability=null;
+  const readDisplay=()=>{try{
+    const value=JSON.parse(localStorage.getItem(DISPLAY_KEY)||"null");
+    return value && Date.now()-value.t<24*60*60*1000 && Date.now()>=value.t &&
+      Array.isArray(value.status)&&value.status.length===P.episodes.length &&
+      value.status.every(x=>x&&typeof x.out==="boolean"&&typeof x.early==="boolean"&&typeof x.paid==="boolean")?value.status:null;
+  }catch{return null;}};
+  P.episodeDisplayStatus=i=>P.displayAvailability?.[i]||null;
   P.isPremium=(key,n)=>{const cfg=P.catalog[key];return cfg?(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(n):n>cfg.free&&n<=cfg.count):key==="ps"&&n>=9&&n<=40;};
   P.requiresLogin=(key,n)=>key==="ps"&&Number.isInteger(n)&&n>=4&&!P.isPremium(key,n);
   P.fileUrl=i=>P.accessReady&&!P.isPremium("ps",i+1)?P.episodes[i]?.playbackURL||"":"";
@@ -266,14 +276,27 @@ window.PLUFFY.soundtrack = {
   }
   P.loadCMS = loadCMS;
   async function loadPaid(){
-    try{const r=await fetch("https://pluffy-studio.tonysigan.workers.dev/api/paid-availability",{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(5000)});if(!r.ok)return null;const data=await r.json();return data.catalog?.ps?data:null;}catch{return null;}
+    // A slow mobile connection must not turn a released episode into "SOON".
+    // AbortController also works on browsers lacking AbortSignal.timeout.
+    for(let attempt=0;attempt<2;attempt++){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+      try{
+        const r=await fetch("https://pluffy-studio.tonysigan.workers.dev/api/paid-availability",{cache:"no-store",credentials:"omit",signal:controller.signal});
+        if(r.ok){const data=await r.json();if(data.catalog?.ps&&data.episodes&&typeof data.episodes==="object")return data;}
+      }catch(_){}finally{clearTimeout(timer);}
+    }
+    return null;
   }
   let done = null;
   P.whenReady = (fn) => {
     if (!done) {
-      const timeout = new Promise((ok) => setTimeout(() => ok(null), 6000));
-      done = Promise.all([Promise.race([check().catch(() => null), timeout]),loadCMS(),loadPaid()]).then(([fresh,_,paid]) => {
-        P.checked = !!fresh;
+      done = Promise.all([loadCMS(),loadPaid()]).then(async ([_,paid]) => {
+        // Modern availability replies include public storage status. Avoid redundant HEADs.
+        let fresh=null;
+        if(paid&&!paid.publicEpisodes){
+          let timer;try{fresh=await Promise.race([check().catch(()=>null),new Promise(ok=>{timer=setTimeout(()=>ok(null),6000)})]);}finally{clearTimeout(timer);}
+        }
+        P.checked = !!paid;
         const list = fresh || lastKnown() || [];
         P.catalog=paid?.catalog||{};P.paymentMode=paid?.paymentMode||"test";P.checkoutReady=!!paid?.checkoutReady;P.accessReady=!!paid?.catalog?.ps;
         P.episodes.forEach((e,i)=>{
@@ -282,6 +305,13 @@ window.PLUFFY.soundtrack = {
           e.playbackURL=P.accessReady&&!e.paid&&!P.requiresLogin("ps",n)?(publicUploaded?publicFileUrl(i):privateItem?.released?"https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep="+n:""):"";
           e.uploaded=P.accessReady&&(e.paid?!!privateItem?.uploaded:publicUploaded||!!privateItem?.uploaded);
         });
+        if(P.accessReady){
+          const now=Date.now();
+          P.displayAvailability=P.episodes.map(e=>({out:!!e.uploaded&&P.releaseAt(e)<=now,early:!!e.uploaded&&P.releaseAt(e)>now,paid:!!e.paid}));
+          try{localStorage.setItem(DISPLAY_KEY,JSON.stringify({t:now,status:P.displayAvailability}));}catch(_){}
+        }else{
+          P.displayAvailability=readDisplay();
+        }
         return list;
       });
     }
