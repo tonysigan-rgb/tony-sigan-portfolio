@@ -4,7 +4,7 @@
  const key=q.get("series")||"ps",ep=Number(q.get("ep")),ACCESS=window.PLUFFY_ACCESS,valid=ACCESS.valid(key,ep),allowed=ACCESS.valid(key,1);
  if(allowed&&key!=="ps"){
    $("seriesBack").href="app.html#/series/"+encodeURIComponent(key);
-   $("guestLink").href="pluffy-watch.html?series="+encodeURIComponent(key)+"&ep=1";
+   $("guestLink").href=ACCESS.episodeURL(key,1,{play:true,app:true});
  }
  const status=t=>$("loginStatus").textContent=t;
  const at=q.has("at")?Number(q.get("at")):undefined;

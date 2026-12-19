@@ -6,7 +6,21 @@ const status=t=>$("status").textContent=t;
 const seriesLink=valid?"app.html#/series/"+encodeURIComponent(key):"app.html#/";
 $("back").href=$("other").href=seriesLink;
 $("retry").onclick=()=>location.reload();
-const signIn=paid=>location.replace(ACCESS.loginURL(key,ep,{paid,play:true,at,app}));
+const signIn=paid=>{
+ $("video").hidden=true;
+ $("login").hidden=false;
+ $("title").textContent="Sign in or register";
+ $("episode").textContent="Continue to episode "+ep;
+ status("Free episodes remain free. Premium episodes require a purchase.");
+ $("guest").href=ACCESS.episodeURL(key,1,{app:true,play:true});
+ if(!$("loginStart").dataset.mounted){
+  $("loginStart").dataset.mounted="1";
+  A.mount($("loginStart"),$("googleButton"),person=>{
+   if(person?.persistent===false){status("Enable browser site storage, then try again.");$("loginStart").hidden=false;$("loginStart").disabled=false;return;}
+   location.replace(ACCESS.watchURL(key,ep,{paid,play:true,at,app}));
+  },status);
+ }
+};
 const checkout=()=>location.replace("pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+ep);
 function setVideo(url){
  const u=new URL(url);if(u.origin!=="https://pluffy-studio.tonysigan.workers.dev"||!["/api/free-video","/api/premium-video"].includes(u.pathname))throw Error("Unexpected playback link.");

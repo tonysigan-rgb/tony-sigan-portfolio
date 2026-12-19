@@ -1,5 +1,6 @@
 (()=>{"use strict";
 const API="https://pluffy-studio.tonysigan.workers.dev/api/",A=window.PLUFFY_AUTH,$=id=>document.getElementById(id),q=new URLSearchParams(location.search);
+if(q.get("watch")==="1")return;
 const validKey=k=>k==="ps"||k==="i-dont-want-to-live-yet"||/^s-[a-f0-9]{32}$/.test(k||"");
 let key=validKey(q.get("series"))?q.get("series"):"ps",ep=Number(q.get("ep")),person=null,verified=false,ready=false,catalogLoaded=false,catalog={},grants={purchases:{},pending:null},busy=false,availability={},seriesAvailability={},session=q.get("session_id"),mode=q.get("mode")==="live"?"live":"test";
 if(session&&!/^cs_(?:test|live)_[A-Za-z0-9_]{10,180}$/.test(session))session=null;
@@ -79,4 +80,77 @@ $("buyEpisode").onclick=()=>checkout("episode");$("buySeries").onclick=()=>check
 $("preview").onclick=async()=>{busy=true;paint();try{const s=await req({action:live()?"watch":"preview",seriesKey:key,ep});const v=$("testPlayer");v.hidden=false;v.src=s.url;message(live()?"Playing your purchased episode. If your video session expires, press Watch purchased episode again.":"Playing dedicated sandbox sample, not a premium episode.");await v.play().catch(()=>{});}catch(e){message(e.message)}finally{busy=false;paint()}};
 paint();if(session)message("Restoring your payment with the same Google account…");
 fetch(API+"paid-availability",{cache:"no-store",credentials:"omit"}).then(r=>r.json()).then(s=>{availability=s.episodes||{};seriesAvailability=s.seriesEpisodes||{};mode=session?.startsWith("cs_live_")||q.get("mode")==="live"||s.paymentMode==="live"?"live":"test";if(session&&((live()&&!session.startsWith("cs_live_"))||(!live()&&!session.startsWith("cs_test_")))){session=null;try{sessionStorage.removeItem("pluffy-checkout-return-v2")}catch{}}modeCopy();ready=!!s.checkoutReady&&(!live()||s.paymentMode==="live");catalog=s.catalog||{};catalogLoaded=Object.keys(catalog).length>0;const select=$("seriesSelect");select.replaceChildren();for(const [k,d] of Object.entries(catalog)){const o=document.createElement("option");o.value=k;o.textContent=d.title+(availableForPurchase(d)?"":" · Not available yet");select.append(o)}select.disabled=!catalogLoaded;if(catalogLoaded){changeSeries(Object.hasOwn(catalog,key)?key:Object.keys(catalog)[0],ep,false);}else $("catalogStatus").textContent="Series catalogue is not available. Refresh to try again.";paint();if(!ready&&!person&&!session)message(live()?"Real checkout is not open yet.":"Stripe sandbox connection is pending.");restore()}).catch(()=>{$("catalogStatus").textContent="Could not load the series catalogue. Refresh to try again.";message("Availability could not be loaded. Please refresh.");modeCopy();});
+})();
+
+(()=>{
+"use strict";
+const $=id=>document.getElementById("watch-"+id),q=new URLSearchParams(location.search),key=q.get("series")||"ps",ep=Number(q.get("ep")),api="https://pluffy-studio.tonysigan.workers.dev/api/",A=window.PLUFFY_AUTH,ACCESS=window.PLUFFY_ACCESS;
+if(q.get("watch")!=="1")return;
+document.getElementById("purchaseMain").hidden=true;document.getElementById("watchMain").hidden=false;
+const valid=ACCESS.valid(key,ep),play=q.get("play")==="1",at=q.has("at")?Number(q.get("at")):undefined,app=q.get("app")==="1";
+const status=t=>$("status").textContent=t;
+const seriesLink=valid?"app.html#/series/"+encodeURIComponent(key):"app.html#/";
+$("back").href=$("other").href=seriesLink;
+$("retry").onclick=()=>location.reload();
+const signIn=paid=>{
+ $("video").hidden=true;
+ $("login").hidden=false;
+ $("title").textContent="Sign in or register";
+ $("episode").textContent="Continue to episode "+ep;
+ status("Free episodes remain free. Premium episodes require a purchase.");
+ $("guest").href=ACCESS.episodeURL(key,1,{app:true,play:true});
+ if(!$("loginStart").dataset.mounted){
+  $("loginStart").dataset.mounted="1";
+  A.mount($("loginStart"),$("googleButton"),person=>{
+   if(person?.persistent===false){status("Enable browser site storage, then try again.");$("loginStart").hidden=false;$("loginStart").disabled=false;return;}
+   location.replace(ACCESS.watchURL(key,ep,{paid,play:true,at,app}));
+  },status);
+ }
+};
+const checkout=()=>location.replace("pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+ep);
+function setVideo(url){
+ const u=new URL(url);if(u.origin!=="https://pluffy-studio.tonysigan.workers.dev"||!["/api/free-video","/api/premium-video"].includes(u.pathname))throw Error("Unexpected playback link.");
+ const video=$("video");video.src=u.href;video.hidden=false;status("");
+ video.onerror=()=>{status("Video could not load. Refresh to retry.");$("retry").hidden=false;};
+ if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});
+ if(play)video.play().catch(()=>{});
+}
+async function start(){
+ if(!valid){status("Unknown episode.");return;}
+ $("episode").textContent="Episode "+ep;
+ // A visitor who opens an EP04+ link directly always encounters the account page.
+ if(ACCESS.requiresAccount(ep,q.get("premium")==="1")&&!ACCESS.signedIn()){signIn(q.get("premium")==="1");return;}
+ try{
+  const r=await fetch(api+"paid-availability",{cache:"no-store"});if(!r.ok)throw Error("Availability unavailable.");
+  const data=await r.json(),cfg=data.catalog?.[key],item=key==="ps"?data.episodes?.[ep]:data.seriesEpisodes?.[key]?.[ep];
+  if(!cfg||ep>cfg.count){status("This episode is not listed yet.");return;}
+  $("title").textContent=cfg.title;document.title=cfg.title+" · EP"+ep+" · pluffyminis";
+  const details=cfg.episodeInfo?.[ep];$("plot").textContent=details?.plot||"";
+  if(details?.name)$("episode").textContent="Episode "+ep+" — "+details.name;
+  const paid=Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free;
+  if(ACCESS.requiresAccount(ep,paid)&&!ACCESS.signedIn()){signIn(paid);return;}
+  if(!paid&&key==="ps"){location.replace(ACCESS.episodeURL(key,ep,{app,play,at}));return;}
+  // Never show checkout for an unreleased episode or bypass real entitlement.
+  if(!item?.released){status("This episode has not been released yet.");return;}
+  if(paid){
+   if(data.paymentMode!=="live"){checkout();return;}
+   try{
+    const result=await A.request("live-payments",{action:"status"}),owned=result.purchases?.[key];
+    if(!owned?.series&&!owned?.episodes?.includes(ep)){checkout();return;}
+    const ticket=await A.request("live-payments",{action:"watch",seriesKey:key,ep});
+    setVideo(ticket.url);return;
+   }catch(e){if(e.status===401){signIn(true);return;}throw e;}
+  }
+  let url=api+"free-video?series="+encodeURIComponent(key)+"&ep="+ep;
+  if(ep>=4){
+   try{const response=await A.request("free-watch",{action:"watch",seriesKey:key});if(!response.urls?.[ep])throw Error("Playback not available.");url=response.urls[ep];}
+   catch(e){if(e.status===401){signIn(false);return;}throw e;}
+  }
+  setVideo(url);
+ }catch(e){status("Unable to load episode. Please retry.");$("retry").hidden=false;}
+}
+// Stop authorized playback on sign-out or account change, and re-check on browser return.
+window.addEventListener("storage",e=>{if(e.key===A.key||e.key===null){$("video").pause();$("video").removeAttribute("src");location.reload();}});
+window.addEventListener("pageshow",e=>{if(e.persisted){$("video").pause();$("video").removeAttribute("src");location.reload();}});
+start();
 })();

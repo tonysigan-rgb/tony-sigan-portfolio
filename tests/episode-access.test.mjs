@@ -193,32 +193,32 @@ test('availability retries after a failed request; live policy controls playback
 });
 
 test("shared episode entry routes all series and future keys through the correct account gate",()=>{
- const source=readFileSync(new URL("../pluffy-access.js",import.meta.url),"utf8");
+ const source=readFileSync(new URL("../pluffy-access.js",import.meta.url),"utf8");assert.ok(readFileSync(new URL("../pluffy-auth.js",import.meta.url),"utf8").endsWith(source));
  let signed=false;
  const window={PLUFFY_AUTH:{hasSession:()=>signed}};
  runInNewContext(source,{window,URLSearchParams,Number});
  const A=window.PLUFFY_ACCESS;
  for(const key of ["ps","i-dont-want-to-live-yet","s-"+"a".repeat(32)]){
   signed=false;
-  for(let n=1;n<=3;n++)assert.match(A.episodeURL(key,n),key==="ps"?/^drama\.html\?/:/^pluffy-watch\.html\?/);
-  for(let n=4;n<=8;n++)assert.match(A.episodeURL(key,n),/^pluffy-login\.html\?/);
-  const url=A.episodeURL(key,9,{paid:true,play:true});assert.match(url,/^pluffy-login\.html\?/);
+  for(let n=1;n<=3;n++)assert.match(A.episodeURL(key,n),key==="ps"?/^drama\.html\?/:/^pluffy-unlock\.html\?watch=1&/);
+  for(let n=4;n<=8;n++)assert.match(A.episodeURL(key,n),/^pluffy-unlock\.html\?watch=1&login=1&/);
+  const url=A.episodeURL(key,9,{paid:true,play:true});assert.match(url,/^pluffy-unlock\.html\?watch=1&login=1&/);
   assert.equal(new URL(url,"https://site/").searchParams.get("series"),key);
   signed=true;
-  for(let n=1;n<=8;n++)assert.match(A.episodeURL(key,n),key==="ps"?/^drama\.html\?/:/^pluffy-watch\.html\?/);
-  assert.match(A.episodeURL(key,9,{paid:true}),/^pluffy-watch\.html\?/);
-  signed=false;assert.match(A.episodeURL(key,2,{paid:true}),/^pluffy-login\.html\?/);
+  for(let n=1;n<=8;n++)assert.match(A.episodeURL(key,n),key==="ps"?/^drama\.html\?/:/^pluffy-unlock\.html\?watch=1&/);
+  assert.match(A.episodeURL(key,9,{paid:true}),/^pluffy-unlock\.html\?watch=1&/);
+  signed=false;assert.match(A.episodeURL(key,2,{paid:true}),/^pluffy-unlock\.html\?watch=1&login=1&/);
  }
  assert.equal(A.episodeURL("invalid",4),"app.html#/");
 });
 
 test("watch gateway sends guests to sign-in, unpaid premium viewers to checkout, and owners directly to playback",async()=>{
- const helper=readFileSync(new URL("../pluffy-access.js",import.meta.url),"utf8"),watch=readFileSync(new URL("../pluffy-watch.js",import.meta.url),"utf8");
+ const helper=readFileSync(new URL("../pluffy-access.js",import.meta.url),"utf8"),watch=readFileSync(new URL("../pluffy-unlock.js",import.meta.url),"utf8");
  const series="i-dont-want-to-live-yet",other="s-"+"b".repeat(32),worker="https://pluffy-studio.tonysigan.workers.dev";
  const simulate=async({key=series,ep,signed,owned={},released=true})=>{
-  const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,textContent:"",play:async()=>{},pause(){},addEventListener(){},removeAttribute(){}});return nodes.get(id);};
+  const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,textContent:"",dataset:{},play:async()=>{},pause(){},addEventListener(){},removeAttribute(){}});return nodes.get(id);};
   let redirect="",watchRequests=0;
-  const window={PLUFFY_AUTH:{hasSession:()=>signed,key:"session",request:async(route,b)=>{
+  const window={PLUFFY_AUTH:{hasSession:()=>signed,key:"session",mount(){},request:async(route,b)=>{
     if(b.action==="status")return {purchases:owned};
     if(b.action==="watch"&&route==="live-payments"){watchRequests++;assert.equal(b.seriesKey,key);return {url:worker+"/api/premium-video?ticket=mock"};}
     if(route==="free-watch")return {urls:{[ep]:worker+"/api/free-video?ep="+ep}};
@@ -226,12 +226,12 @@ test("watch gateway sends guests to sign-in, unpaid premium viewers to checkout,
   }},addEventListener(){}};
   const cfg={title:"Original",count:12,free:8,premiumEpisodes:[9,10,11,12],episodeInfo:{}};
   const item={uploaded:released,released};
-  const context={window,document:{getElementById:el},location:{search:"?series="+key+"&ep="+ep,replace:url=>{redirect=url;}},URL,URLSearchParams,Number,fetch:async()=>Response.json({paymentMode:"live",catalog:{[key]:cfg},episodes:{[ep]:item},seriesEpisodes:{[key]:{[ep]:item}}})};
+  const context={window,document:{getElementById:el},location:{search:"?watch=1&series="+key+"&ep="+ep,replace:url=>{redirect=url;}},URL,URLSearchParams,Number,fetch:async()=>Response.json({paymentMode:"live",catalog:{[key]:cfg},episodes:{[ep]:item},seriesEpisodes:{[key]:{[ep]:item}}})};
   runInNewContext(helper,context);runInNewContext(watch,context);await new Promise(ok=>setTimeout(ok,10));
-  return {redirect,video:el("video"),status:el("status").textContent,watchRequests};
+  return {redirect,video:el("watch-video"),login:el("watch-login"),status:el("watch-status").textContent,watchRequests};
  };
- assert.match((await simulate({ep:4,signed:false})).redirect,/pluffy-login\.html/);
- assert.match((await simulate({ep:9,signed:false})).redirect,/pluffy-login\.html/);
+ assert.equal((await simulate({ep:4,signed:false})).login.hidden,false);
+ assert.equal((await simulate({ep:9,signed:false})).login.hidden,false);
  assert.equal((await simulate({ep:1,signed:false})).video.hidden,false);
  assert.equal((await simulate({ep:4,signed:true})).video.hidden,false);
  assert.match((await simulate({ep:9,signed:true,owned:{[other]:{series:true,episodes:[]}}})).redirect,/pluffy-unlock\.html/);
@@ -239,7 +239,7 @@ test("watch gateway sends guests to sign-in, unpaid premium viewers to checkout,
  assert.equal((await simulate({ep:9,signed:true,owned:{[series]:{series:false,episodes:[9]}}})).watchRequests,1);
  assert.equal((await simulate({ep:10,signed:true,owned:{[series]:{series:true,episodes:[]}}})).video.hidden,false);
  assert.equal((await simulate({ep:10,signed:true,owned:{[series]:{series:true,episodes:[]}},released:false})).watchRequests,0);
- assert.match((await simulate({key:"ps",ep:9,signed:false})).redirect,/pluffy-login\.html/);
+ assert.equal((await simulate({key:"ps",ep:9,signed:false})).login.hidden,false);
  assert.match((await simulate({key:"ps",ep:4,signed:true})).redirect,/drama\.html/);
  assert.equal((await simulate({key:"ps",ep:9,signed:true,owned:{ps:{series:true,episodes:[]}}})).watchRequests,1);
 });
