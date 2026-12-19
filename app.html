@@ -99,7 +99,7 @@
       .card h3[data-fit-title] { font-size:.95rem; }
     </style>
     <link rel="stylesheet" href="pluffy-christmas.css?v=20261217">
-    <link rel="stylesheet" href="pluffy-album-carousel.css?v=1">
+    <link rel="stylesheet" href="pluffy-album-carousel.css?v=2">
     <script src="pluffy-christmas.js?v=20261217" defer></script>
     <link rel="stylesheet" href="pluffy-library.css?v=20261218-support-icon">
     <link rel="stylesheet" href="pluffy-features.css?v=1">
@@ -113,7 +113,7 @@
     <script src="pluffy-analytics.js?v=2"></script>
     <script src="pluffy-data.js?v=20261218-live-v1"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
-    <script src="pluffy-album-carousel.js?v=1"></script>
+    <script src="pluffy-album-carousel.js?v=2"></script>
     <script>
     window.PLUFFY.whenReady(function () {
       /* ---------- SERIES (add a new show here) ---------- */
@@ -176,7 +176,7 @@
           
           <div class="watch-title"><h2>Browse series</h2><div class="pluffy-feature-links"><a class="pluffy-explore-link" href="pluffy-explore.html">Explore</a></div></div>
           <div class="grid2">${SERIES.map(seriesCard).join("")}</div>
-          <section class="album-carousel" id="home-album-carousel" aria-label="Albums"></section>
+          <section class="album-carousel" id="home-album-carousel" aria-label="Albums" hidden></section>
           ${FOOTER}
         </div>`;
       }
@@ -196,7 +196,7 @@
               : !s.player ? `<p class="small">Release date to be announced.</p>` : rp ? `<a class="btn" href="${s.player}?ep=${rp.ep}${rp.t ? `&at=${rp.t}` : ""}&play=1&app=1">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`
               : `<a class="btn" href="${s.player}?ep=1&app=1">▶ Start watching · EP01</a>`}
             ${s.trailer ? `<a class="btn ghost" href="${s.trailer}&app=1">Watch teaser</a>` : ""}
-            <div>${saveButton(s)}</div><div style="margin-top:.7rem"><a class="pluffy-explore-link" href="pluffy-explore.html#characters">Meet the characters</a> · <a class="pluffy-explore-link" href="pluffy-albums.html?series=${encodeURIComponent(s.key)}">Albums</a></div>
+            <div>${saveButton(s)}</div><div style="margin-top:.7rem"><a class="pluffy-explore-link" href="pluffy-explore.html#characters">Meet the characters</a><span data-album-link hidden> · <a class="pluffy-explore-link" href="pluffy-albums.html?series=${encodeURIComponent(s.key)}">Albums</a></span></div>
           </div>`;
         if (!s.player) return top + `<div class="soon"><h3>Episodes</h3><p>Episodes are coming soon.${s.teaser ? " Watch the teaser while you wait." : " Save this series to your watchlist."}</p>${window.PLUFFY.catalog[s.key]?.enabled&&(window.PLUFFY.paymentMode!=="live"||window.PLUFFY.catalog[s.key]?.liveSupported)?`<a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">Purchase options →</a>`:""}</div>${FOOTER}</div>`;
         return top + `
@@ -222,6 +222,7 @@
         document.getElementById("app").innerHTML = s ? seriesPage(s) : library();
         window.pluffyLibraryMount(document.getElementById("libraryMenu"),SERIES,true);
         if(!s)window.PLUFFY_ALBUM_CAROUSEL?.mount(document.getElementById("home-album-carousel"));
+        else window.PLUFFY_ALBUM_CAROUSEL?.applyLinks(document.getElementById("app"));
         window.pluffyFitTitles();
         window.PLUFFY_FEATURES.badges();
         if(resetScroll)window.scrollTo(0, 0);

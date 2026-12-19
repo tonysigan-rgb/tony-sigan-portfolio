@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 registerHooks({resolve(specifier,context,next){if(specifier==='cloudflare:workers')return {url:'data:text/javascript,export class DurableObject {}',shortCircuit:true};return next(specifier,context);}});
-const {PluffyCMS,albumPanel,albumScript,albumCommentsAPI,studioAlbumComments,removeAlbumComment}=await import('../cloudflare/studio-cms.js');
+const {PluffyCMS,albumPanel,albumScript,albumCommentsAPI,studioAlbumComments,removeAlbumComment,publicAlbumsAPI,albumVisibility,saveAlbumVisibility}=await import('../cloudflare/studio-cms.js');
 const {PluffyViewerData}=await import('../cloudflare/viewer-features.js');
 const origin='https://tonysigan-rgb.github.io';
 const uid='a'.repeat(64),uid2='b'.repeat(64),secret='c'.repeat(64);
@@ -15,7 +15,7 @@ function form(album=''){const f=new FormData();f.set('album',album);f.set('serie
 async function create(cms){const f=form();f.append('album_photo',file());f.append('new_photo_caption','Owen at the fair');f.append('album_photo',file());f.append('new_photo_caption','Theo smiles');return (await cms.saveAlbum(f)).album;}
 
 test('multi-photo captions follow each image, published snapshot stays stable, and old albums keep working',async()=>{
- const cms=new PluffyCMS(context(),{}),id=await create(cms);
+ const cms=new PluffyCMS(context(),{}),id=await create(cms);cms.setAlbumsVisible(true);
  assert.equal(cms.publicAlbums().length,0);
  const d=cms.albums()[0].draft;assert.equal(d.photos.length,2);assert.deepEqual(d.photos.map(p=>d.captions[p]),['Owen at the fair','Theo smiles']);
  cms.publishAlbum(id,true);let a=cms.publicAlbums()[0];assert.equal(a.photos.length,2);assert.deepEqual(a.photoCaptions,['Owen at the fair','Theo smiles']);
@@ -31,7 +31,7 @@ test('multi-photo captions follow each image, published snapshot stays stable, a
 });
 
 test('only verified viewer comments can be posted; public responses do not reveal private IDs or emails; owners and Studio can remove comments',async()=>{
- const cms=new PluffyCMS(context(),{}),id=await create(cms),objects=new Map();
+ const cms=new PluffyCMS(context(),{}),id=await create(cms),objects=new Map();cms.setAlbumsVisible(true);
  const viewer={idFromName:key=>key,get:key=>{if(!objects.has(key))objects.set(key,new PluffyViewerData(context(),{}));return {fetch:(url,init)=>objects.get(key).fetch(new Request(url,init))};}};
  const env={CMS:stub(cms),VIEWER_DATA:viewer,FEATURE_LIMITER:{limit:async()=>({success:true})}};
  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pluffy-session-v1:'+secret));const hash=Buffer.from(buf).toString('hex');
@@ -60,4 +60,36 @@ test('only verified viewer comments can be posted; public responses do not revea
 test('home carousel appears after Browse series; public photo caption and comment sign-in UI are wired',()=>{
  const app=readFileSync(new URL('../app.html',import.meta.url),'utf8'),web=readFileSync(new URL('../pluffyminis.html',import.meta.url),'utf8'),album=readFileSync(new URL('../pluffy-albums.html',import.meta.url),'utf8');
  assert.ok(app.indexOf('id="home-album-carousel"')>app.indexOf('Browse series')&&app.indexOf('Browse series')>=0);assert.doesNotMatch(app,/href="pluffy-albums.html">Albums<\/a>/);assert.ok(web.indexOf('id="web-album-carousel"')<web.indexOf('id="gallery"'));assert.match(album,/id="large-caption"/);assert.match(album,/id="comment-form"/);assert.match(album,/pluffy-auth.js/);
+});
+
+test('the global Albums switch defaults to off, preserves publications and comments, and restores all public albums',async()=>{
+ const cms=new PluffyCMS(context(),{}),id=await create(cms),env={CMS:stub(cms)};
+ cms.publishAlbum(id,true);
+ const media=cms.albums()[0].draft.photos[0],request=()=>publicAlbumsAPI(new Request('https://worker/api/albums'),env);
+ assert.equal(await albumVisibility(env),false);
+ let result=await request();assert.equal(result.headers.get('X-Pluffy-Albums-Visible'),'0');assert.deepEqual(await result.json(),[]);
+ assert.equal(cms.albumCommentAccess(id),false);assert.equal(cms.albumCommentAccess(id,true),true);
+ assert.equal(cms.albumMediaPublic(media),false);assert.equal(cms.albums()[0].published,true);
+ assert.match(albumPanel(cms.albums(),cms.settings(),'token',{visibility:false}),/aria-checked="false" name="visible" value="1"/);
+ assert.equal(await saveAlbumVisibility(new URLSearchParams({visible:'1'}),env),true);
+ result=await request();assert.equal(result.headers.get('X-Pluffy-Albums-Visible'),'1');assert.match(result.headers.get('Access-Control-Expose-Headers'),/X-Pluffy-Albums-Visible/);assert.equal((await result.json())[0].id,id);
+ assert.equal(cms.albumMediaPublic(media),true);assert.equal(cms.albumCommentAccess(id),true);
+ assert.equal(cms.albumComments({album:id,action:'post',uid,body:'A comment',displayName:'Fan'}).status,201);
+ assert.match(albumPanel(cms.albums(),cms.settings(),'token',{visibility:true}),/aria-checked="true" name="visible" value="0"/);
+ assert.equal(await saveAlbumVisibility(new URLSearchParams({visible:'0'}),env),false);
+ assert.deepEqual(await (await request()).json(),[]);assert.equal(cms.albumComments({album:id}).status,404);
+ assert.equal((await studioAlbumComments(env,id)).comments.length,1);assert.equal(cms.albums()[0].published,true);
+ await assert.rejects(saveAlbumVisibility(new URLSearchParams({visible:'bad'}),env),/Invalid album visibility/);
+ await saveAlbumVisibility(new URLSearchParams({visible:'1'}),env);
+ assert.equal((await (await request()).json())[0].id,id);assert.equal((await cms.albumComments({album:id}).json()).comments.length,1);
+});
+
+test('viewer album entry points are hidden until the switch is read',()=>{
+ for(const f of ['app.html','pluffyminis.html','pluffy-explore.html']){
+  const s=readFileSync(new URL('../'+f,import.meta.url),'utf8');
+  assert.match(s,/pluffy-album-carousel.js\?v=2/);
+  assert.match(s,/(?:aria-label="Albums"|data-album-link) hidden/);
+ }
+ const js=readFileSync(new URL('../pluffy-album-carousel.js',import.meta.url),'utf8');
+ assert.match(js,/X-Pluffy-Albums-Visible/);assert.doesNotThrow(()=>new Function(js));
 });
