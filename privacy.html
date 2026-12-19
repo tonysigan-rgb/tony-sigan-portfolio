@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-pluffy-page="legal">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Privacy policy for pluffyminis." />
     <meta name="theme-color" content="#0b0b0d" />
-    <title>Privacy Policy — pluffyminis</title><link rel="icon" type="image/png" sizes="32x32" href="assets/pluffyminis-favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="assets/pluffyminis-favicon-48.png"><link rel="stylesheet" href="pluffy-brand.css?v=20261219-yellow">
+    <title>Privacy Policy — pluffyminis</title><link rel="icon" type="image/png" sizes="32x32" href="assets/pluffyminis-favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="assets/pluffyminis-favicon-48.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&display=swap" rel="stylesheet" />
@@ -30,9 +30,17 @@
       .box { border:1px solid var(--line); border-left:3px solid var(--red); border-radius:.6rem; padding:1rem 1.2rem; background:rgba(255,255,255,.03); }
       footer { border-top:1px solid var(--line); padding:1.6rem 0; font:.66rem "DM Mono",monospace; color:var(--muted); text-align:center; }
     </style>
-  </head>
+  <script>
+(function(){
+  var key="pluffyminis-theme-v1", root=document.documentElement, meta=document.querySelector('meta[name="theme-color"]'), nightColor=meta&&meta.content||"#0b0b0d";
+  function apply(mode){var day=mode==="day";root.dataset.pluffyTheme=day?"day":"night";if(meta)meta.content=day?"#FCF0D5":nightColor;}
+  var saved="night";try{saved=localStorage.getItem(key)||"night"}catch(e){}apply(saved);
+  document.addEventListener("click",function(event){if(!event.target.closest||!event.target.closest("[data-pluffy-theme-toggle]"))return;var next=root.dataset.pluffyTheme==="day"?"night":"day";apply(next);try{localStorage.setItem(key,next)}catch(e){}});
+  window.addEventListener("storage",function(event){if(event.key===key)apply(event.newValue||"night")});
+})();
+</script><link rel="stylesheet" href="pluffy-brand.css?v=20261219-autumn-day-night"></head>
   <body>
-    <header><div class="w"><a class="pluffy-brand" href="pluffyminis.html" aria-label="pluffyminis home"><img class="pluffy-brand-image" src="assets/pluffyminis-logo.png" alt="pluffyminis" width="1020" height="210"></a><nav><a href="pluffyminis.html">HOME</a><a href="terms.html">TERMS</a></nav></div></header>
+    <header><div class="w"><a class="pluffy-brand" href="pluffyminis.html" aria-label="pluffyminis home"><img class="pluffy-brand-image" src="assets/pluffyminis-logo.png" alt="pluffyminis" width="1020" height="210"></a><nav><a href="pluffyminis.html">HOME</a><a href="terms.html">TERMS</a><button type="button" class="pluffy-theme-toggle" data-pluffy-theme-toggle><svg class="theme-day-action" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><svg class="theme-night-action" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 15.3A9 9 0 0 1 8.7 3.2 9 9 0 1 0 20.8 15.3Z"/></svg><span class="theme-action-label theme-day-action">Switch to Day theme</span><span class="theme-action-label theme-night-action">Switch to Night theme</span></button></nav></div></header>
     <main>
       <h1>Privacy Policy</h1>
       <p class="meta">UPDATED 19 DECEMBER 2026</p>
