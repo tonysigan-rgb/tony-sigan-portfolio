@@ -117,3 +117,16 @@ html[data-pluffy-page="teaser"] .bar .pluffy-theme-toggle{margin-left:auto}
 @media(max-width:400px){html[data-pluffy-theme="day"] .topbar .pluffy-brand{padding:.25rem .3rem}html[data-pluffy-theme="day"] .nav .pluffy-brand{padding:.2rem .25rem}}
 
 html[data-pluffy-theme="day"][data-pluffy-page="player"] footer{background:var(--harvest-brown);color:#fff}
+
+/* Night-only champagne finish: soften the logo without changing the master image,
+   and use muted metallic borders so the artwork stays the visual focus. */
+html:not([data-pluffy-theme="day"]) .pluffy-brand-image{filter:grayscale(1) sepia(.55) saturate(.85) brightness(.88)}
+html:not([data-pluffy-theme="day"]) :is(.pluffy-library-toggle,.pluffy-viewer-icon,.pluffy-theme-toggle){
+  color:#C8B07E;border-color:#88734F;
+}
+html:not([data-pluffy-theme="day"]) :is(.pluffy-library-toggle,.pluffy-viewer-icon,.pluffy-theme-toggle):hover{
+  color:#E4CDA1;background:#29251F;border-color:#AB9368;
+}
+html:not([data-pluffy-theme="day"]) :is(.pluffy-library-toggle,.pluffy-viewer-icon,.pluffy-theme-toggle):focus-visible{
+  outline-color:#D7BD88;
+}
