@@ -8,7 +8,7 @@
     <!-- Lets the page open with no browser bars when saved to the phone's home screen -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Use iOS system status bar: translucent mode can reserve an unpaintable bottom strip. -->
     <meta name="apple-mobile-web-app-title" content="P.S. I Like You" />
     <link rel="manifest" href="drama.webmanifest" />
     <link rel="apple-touch-icon" href="drama-icon.png" />
@@ -240,7 +240,7 @@
       }
       #player.immersive {
         position:fixed; top:0; left:0; right:auto; bottom:auto; z-index:100;
-        width:100vw; height:100vh; height:max(100vh, 100lvh, var(--fs-device-height, 0px));
+        width:100vw; height:100vh; height:var(--fs-device-height, max(100vh, 100lvh));
         min-width:0; min-height:0; max-width:none; max-height:none; aspect-ratio:auto;
         margin:0; padding:0; border:0; border-radius:0; box-shadow:none; background:#000;
       }
@@ -1197,16 +1197,21 @@
           fsLayoutFrame=0;
           if(immersive){
             const v=window.visualViewport;
-            // Installed iOS Home Screen apps can report a layout viewport
-            // shorter than the physical display, even with viewport-fit=cover.
-            // Use the display's CSS-pixel height only in this chrome-free mode.
+            // iOS 26/27 Home Screen web apps can reserve part of the
+            // physical screen outside WebKit's drawable viewport. Fitting to
+            // screen.height or 100lvh overshoots it and hides our controls.
+            // With the standard status bar (fresh install), the drawable
+            // viewport ends at the actual bottom of the phone.
             const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
               (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
             if(appleMobile && isStandalone()){
-              const portrait=matchMedia("(orientation: portrait)").matches;
-              const displayHeight=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
-              const fullHeight=Math.ceil(Math.max(displayHeight||0,window.innerHeight,document.documentElement.clientHeight));
-              P.style.setProperty("--fs-device-height",fullHeight+"px");
+              const active=document.activeElement;
+              const editing=active && (/^(INPUT|TEXTAREA)$/.test(active.tagName) || active.isContentEditable);
+              const savedHeight=P.style.getPropertyValue("--fs-device-height");
+              if(!editing || !savedHeight){
+                const drawableHeight=Math.max(1,Math.ceil(v?.height || window.innerHeight || document.documentElement.clientHeight));
+                P.style.setProperty("--fs-device-height",drawableHeight+"px");
+              }
             } else P.style.removeProperty("--fs-device-height");
             const visibleBottom=v?v.offsetTop+v.height:window.innerHeight;
             const obscured=Math.max(0,Math.ceil(P.getBoundingClientRect().bottom-visibleBottom));
