@@ -1,6 +1,6 @@
 name: Auto subtitles (new episodes on Cloudflare)
 
-# Every 15 minutes, check Cloudflare R2 for newly uploaded episodes.
+# Every 15 minutes, check released public/private R2 episodes through the Studio inventory.
 # Fast episode thumbnails are handled independently by auto-thumbnails.yml.
 # GitHub scheduled runs may start later than the nominal schedule.
 # The Malay/Indonesian, Mandarin, Korean, Tagalog, Thai and Vietnamese lines are added afterwards by a scheduled Claude task.
@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/auto-subtitles.yml"
+      - "scripts/auto_subs.py"
   workflow_dispatch:
     inputs:
       test_episode:
@@ -38,27 +39,14 @@ jobs:
         id: check
         env:
           TEST_EPISODE: ${{ github.event.inputs.test_episode }}
-        run: |
-          if [ -n "$TEST_EPISODE" ]; then echo "new=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
-          python - <<'EOF'
-          import os, re, urllib.request
-          js = open("pluffy-data.js", encoding="utf-8").read()
-          base = re.search(r'videoBase:\s*"([^"]+)"', js).group(1).rstrip("/") + "/"
-          pat = re.search(r'videoPattern:\s*"([^"]+)"', js).group(1)
-          total = len(re.findall(r'\{\s*title:\s*"Episode \d+"', js))
-          new = []
-          for n in range(1, total + 1):
-              if os.path.exists(f"subs/data/ps-ep{n:02d}.json"):
-                  continue
-              try:
-                  req = urllib.request.Request(base + pat.replace("{nn}", f"{n:02d}"), method="HEAD", headers={"User-Agent": "Mozilla/5.0 (pluffy-auto-subs)"})
-                  if urllib.request.urlopen(req, timeout=30).status == 200:
-                      new.append(n)
-              except Exception:
-                  pass
-          print("new episodes:", new)
-          open(os.environ["GITHUB_OUTPUT"], "a").write(f"new={'yes' if new else ''}\n")
-          EOF
+        run: python scripts/auto_subs.py --check
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.new == 'yes'
+        with:
+          node-version: "22"
+      - name: Install authenticated R2 CLI
+        if: steps.check.outputs.new == 'yes'
+        run: npm install --global wrangler@4
       - name: Keep the Whisper model between runs
         if: steps.check.outputs.new == 'yes'
         uses: actions/cache@v4
@@ -72,6 +60,9 @@ jobs:
         if: steps.check.outputs.new == 'yes'
         env:
           TEST_EPISODE: ${{ github.event.inputs.test_episode }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
         run: python scripts/auto_subs.py
       - name: Publish subtitles
         if: github.event.inputs.test_episode == ''

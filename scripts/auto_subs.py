@@ -1,6 +1,6 @@
 """Auto-subtitles, step 1 (runs hourly in GitHub Actions).
 
-Looks in the Cloudflare R2 folder for ps-epNN.mp4 files that have no subs/data/ps-epNN.json yet,
+Looks at the Studio inventory for released public/private ps-epNN.mp4 files without subtitle data,
 transcribes their English dialogue with Whisper (word timings), and writes:
   subs/data/ps-epNN.json   status "needs-translation", English only
   subs/ps-epNN.en.vtt      (via subs/build.py)
@@ -25,13 +25,59 @@ def config():
     return base.rstrip("/") + "/", pattern, total
 
 
-def exists(url):
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0 (pluffy-auto-subs)"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status == 200
-    except Exception:
-        return False
+STUDIO_INVENTORY = "https://pluffy-studio.tonysigan.workers.dev/api/paid-availability"
+PRIVATE_BUCKET = "pluffy-minis-paid"
+PS_PREFIX = "P.S. I Think, I Like You/"
+UA = {"User-Agent": "Mozilla/5.0 (pluffy-auto-subs)"}
+
+
+def pending_episodes(test=None):
+    base, pattern, default_total = config()
+    req = urllib.request.Request(STUDIO_INVENTORY, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as response:
+        inventory = json.load(response)
+    public = inventory.get("publicEpisodes")
+    private = inventory.get("episodes")
+    if not isinstance(public, dict) or not isinstance(private, dict):
+        raise RuntimeError("Studio episode inventory unavailable; retry rather than silently skipping.")
+    total = int(inventory.get("catalog", {}).get("ps", {}).get("count", default_total))
+    if test and not 1 <= int(test) <= total:
+        raise ValueError("Episode is outside the series catalog")
+    todo = []
+    for n in ([int(test)] if test else range(1, total + 1)):
+        if not test and os.path.exists(os.path.join(DATA, f"ps-ep{n:02d}.json")):
+            continue
+        name = pattern.replace("{nn}", f"{n:02d}")
+        item = private.get(str(n), {})
+        if item.get("uploaded"):
+            if item.get("released"):
+                todo.append((n, "private", PS_PREFIX + name))
+            # Do not publish the dialogue of unreleased private episodes.
+        elif public.get(str(n)):
+            todo.append((n, "public", base + name))
+        if len(todo) >= MAX_PER_RUN:
+            break
+    return todo
+
+
+def download_episode(kind, location, path):
+    if kind == "private":
+        if not os.environ.get("CLOUDFLARE_API_TOKEN") or not os.environ.get("CLOUDFLARE_ACCOUNT_ID"):
+            raise RuntimeError("Existing Cloudflare Actions credentials are missing.")
+        # The authenticated CLI reads the object into a temporary runner file.
+        # No bucket visibility, ACL, playback or payment setting is changed.
+        subprocess.run(["wrangler", "r2", "object", "get", PRIVATE_BUCKET+"/"+location,
+                        "--remote", "--file", path], check=True, timeout=900)
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            raise RuntimeError("Private episode download produced no video.")
+        return
+    req = urllib.request.Request(location, headers=UA)
+    with urllib.request.urlopen(req, timeout=300) as response, open(path, "wb") as f:
+        while True:
+            chunk = response.read(1 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
 
 
 def load_audio(path):
@@ -101,39 +147,34 @@ def cues_from(segments):
 
 
 def main():
-    base, pattern, total = config()
-    test = os.environ.get("TEST_EPISODE")   # test run: transcribe this episode, print it, change nothing
-    todo = []
-    for n in ([int(test)] if test else range(1, total + 1)):
-        if not test and os.path.exists(os.path.join(DATA, f"ps-ep{n:02d}.json")):
-            continue
-        url = base + pattern.replace("{nn}", f"{n:02d}")
-        if exists(url):
-            todo.append((n, url))
-        if len(todo) >= MAX_PER_RUN:
-            break
+    test = os.environ.get("TEST_EPISODE")
+    todo = pending_episodes(test)
+    print("New released episodes:", [f"EP{n:02d} ({kind})" for n, kind, _ in todo], flush=True)
+    if "--check" in sys.argv:
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                out.write(f"new={'yes' if todo else 'no'}\n")
+        return 0
     if not todo:
+        if test:
+            raise RuntimeError("Requested episode not uploaded and released.")
         print("No new episodes without subtitles.")
         return 0
     from faster_whisper import WhisperModel
     model = WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3"), device="cpu", compute_type="int8")
     os.makedirs(DATA, exist_ok=True)
-    for n, url in todo:
-        print(f"EP{n:02d}: downloading {url}", flush=True)
+    for n, kind, location in todo:
+        print(f"EP{n:02d}: downloading from {kind} R2", flush=True)
         with tempfile.TemporaryDirectory() as tmp:
             mp4 = os.path.join(tmp, "ep.mp4")
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (pluffy-auto-subs)"})
-            with urllib.request.urlopen(req, timeout=300) as r, open(mp4, "wb") as f:
-                while True:
-                    chunk = r.read(1 << 20)
-                    if not chunk:
-                        break
-                    f.write(chunk)
+            download_episode(kind, location, mp4)
             audio = load_audio(mp4)
             segs, info = model.transcribe(audio, beam_size=5, vad_filter=True, vad_parameters={"min_silence_duration_ms": 400},
                                           word_timestamps=True, condition_on_previous_text=False, initial_prompt=PROMPT)
             segs = list(segs)
         cues = cues_from(segs)
+        if not cues:
+            raise RuntimeError(f"EP{n:02d}: transcription produced no readable dialogue; retry after review.")
         if test:
             print(f"TEST EP{n:02d} ({info.language}):")
             for c in cues:
