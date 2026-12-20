@@ -1,119 +1,251 @@
 {
  "episode": 8,
- "status": "needs-translation",
+ "status": "translated",
  "language": "en",
  "source": "whisper large-v3 (automatic)",
  "cues": [
   {
    "s": 4.66,
    "e": 8.67,
-   "en": "I, sorry, you first."
+   "en": "I, sorry, you first.",
+   "ms": "Aku—maaf, kau dulu.",
+   "zh": "我——抱歉，你先说。",
+   "ko": "나… 미안, 너 먼저 말해.",
+   "tl": "Ako—sorry, ikaw muna.",
+   "th": "ฉัน—ขอโทษ นายพูดก่อนเลย",
+   "vi": "Tớ… xin lỗi, cậu nói trước đi."
   },
   {
    "s": 9.69,
    "e": 12.3,
-   "en": "Um, thank you for walking me home."
+   "en": "Um, thank you for walking me home.",
+   "ms": "Em, terima kasih sebab hantar aku balik.",
+   "zh": "嗯，谢谢你送我回家。",
+   "ko": "음, 집까지 데려다줘서 고마워.",
+   "tl": "Uhm, salamat sa paghatid sa akin pauwi.",
+   "th": "เอ่อ ขอบคุณที่เดินมาส่งฉันถึงบ้านนะ",
+   "vi": "Ừm, cảm ơn cậu đã đưa tớ về nhà."
   },
   {
    "s": 12.69,
-   "e": 14.0,
-   "en": "Yeah, of course."
+   "e": 14,
+   "en": "Yeah, of course.",
+   "ms": "Ya, mestilah.",
+   "zh": "嗯，当然。",
+   "ko": "응, 당연하지.",
+   "tl": "Oo naman.",
+   "th": "อื้ม แน่นอนสิ",
+   "vi": "Ừ, tất nhiên rồi."
   },
   {
    "s": 14.07,
    "e": 15.07,
-   "en": "Anytime."
+   "en": "Anytime.",
+   "ms": "Bila-bila masa.",
+   "zh": "随时都可以。",
+   "ko": "언제든지.",
+   "tl": "Kahit kailan.",
+   "th": "ได้ทุกเมื่อเลย",
+   "vi": "Lúc nào cũng được."
   },
   {
    "s": 15.84,
    "e": 17.15,
-   "en": "Can I do it again tomorrow?"
+   "en": "Can I do it again tomorrow?",
+   "ms": "Boleh aku buat lagi esok?",
+   "zh": "明天我还能再送你吗？",
+   "ko": "내일도 데려다줘도 돼?",
+   "tl": "Puwede ko bang ulitin bukas?",
+   "th": "พรุ่งนี้ฉันทำแบบนี้อีกได้ไหม?",
+   "vi": "Ngày mai tớ lại đưa cậu về nhé?"
   },
   {
    "s": 17.68,
    "e": 18.68,
-   "en": "Walk me home?"
+   "en": "Walk me home?",
+   "ms": "Hantar aku balik?",
+   "zh": "送我回家？",
+   "ko": "집까지 데려다준다고?",
+   "tl": "Ihahatid mo ako pauwi?",
+   "th": "เดินมาส่งฉันที่บ้านเหรอ?",
+   "vi": "Đưa tớ về nhà á?"
   },
   {
    "s": 18.76,
    "e": 20.23,
-   "en": "Yeah. From where?"
+   "en": "Yeah. From where?",
+   "ms": "Ya. Dari mana?",
+   "zh": "嗯。从哪里出发？",
+   "ko": "응. 어디서부터?",
+   "tl": "Oo. Mula saan?",
+   "th": "อื้ม จากที่ไหนล่ะ?",
+   "vi": "Ừ. Từ đâu?"
   },
   {
    "s": 20.85,
    "e": 22.74,
-   "en": "I can figure that out tomorrow."
+   "en": "I can figure that out tomorrow.",
+   "ms": "Esok aku fikirkan.",
+   "zh": "我明天再想办法。",
+   "ko": "그건 내일 생각해 볼게.",
+   "tl": "Iisipin ko 'yan bukas.",
+   "th": "พรุ่งนี้ค่อยคิดก็ได้",
+   "vi": "Mai tớ tính sau."
   },
   {
    "s": 23.42,
    "e": 24.32,
-   "en": "Good night, Owen."
+   "en": "Good night, Owen.",
+   "ms": "Selamat malam, Owen.",
+   "zh": "晚安，欧文。",
+   "ko": "잘 자, 오웬.",
+   "tl": "Good night, Owen.",
+   "th": "ฝันดีนะ โอเว่น",
+   "vi": "Chúc ngủ ngon, Owen."
   },
   {
    "s": 24.36,
    "e": 25.36,
-   "en": "Good night."
+   "en": "Good night.",
+   "ms": "Selamat malam.",
+   "zh": "晚安。",
+   "ko": "잘 자.",
+   "tl": "Good night.",
+   "th": "ฝันดีนะ",
+   "vi": "Chúc ngủ ngon."
   },
   {
    "s": 26.24,
    "e": 27.85,
-   "en": "Text me when you get home, okay?"
+   "en": "Text me when you get home, okay?",
+   "ms": "Mesej aku bila kau dah sampai rumah, okey?",
+   "zh": "到家了给我发消息，好吗？",
+   "ko": "집에 도착하면 문자해, 알겠지?",
+   "tl": "I-text mo ako pag nakauwi ka na, okay?",
+   "th": "ถึงบ้านแล้วส่งข้อความมาหาฉันด้วยนะ",
+   "vi": "Về đến nhà thì nhắn cho tớ nhé?"
   },
   {
    "s": 28.42,
    "e": 29.49,
-   "en": "Yes, sir!"
+   "en": "Yes, sir!",
+   "ms": "Baik, tuan!",
+   "zh": "遵命！",
+   "ko": "넵, 알겠습니다!",
+   "tl": "Yes, sir!",
+   "th": "รับทราบครับ!",
+   "vi": "Rõ, thưa sếp!"
   },
   {
    "s": 38.58,
    "e": 39.58,
-   "en": "Idiot."
+   "en": "Idiot.",
+   "ms": "Bodoh.",
+   "zh": "笨蛋。",
+   "ko": "바보.",
+   "tl": "Tanga.",
+   "th": "ไอ้บ้า",
+   "vi": "Đồ ngốc."
   },
   {
    "s": 48.09,
    "e": 49.09,
    "en": "Both of us.",
-   "check": "unclear word(s): Both"
+   "check": "unclear word(s): Both",
+   "ms": "Kami berdua.",
+   "zh": "我们两个。",
+   "ko": "우리 둘 다.",
+   "tl": "Kaming dalawa.",
+   "th": "เราสองคน",
+   "vi": "Cả hai chúng ta."
   },
   {
    "s": 55.5,
    "e": 56.99,
-   "en": "Can I do it again tomorrow?"
+   "en": "Can I do it again tomorrow?",
+   "ms": "Boleh aku buat lagi esok?",
+   "zh": "明天我还能再送你吗？",
+   "ko": "내일도 데려다줘도 돼?",
+   "tl": "Puwede ko bang ulitin bukas?",
+   "th": "พรุ่งนี้ฉันทำแบบนี้อีกได้ไหม?",
+   "vi": "Ngày mai tớ lại đưa cậu về nhé?"
   },
   {
    "s": 59.76,
    "e": 61.06,
-   "en": "From where, Owen?"
+   "en": "From where, Owen?",
+   "ms": "Dari mana, Owen?",
+   "zh": "从哪儿送，欧文？",
+   "ko": "어디서부터, 오웬?",
+   "tl": "Mula saan, Owen?",
+   "th": "จากที่ไหนล่ะ โอเว่น?",
+   "vi": "Từ đâu chứ, Owen?"
   },
   {
    "s": 61.1,
    "e": 62.51,
-   "en": "From where?!"
+   "en": "From where?!",
+   "ms": "Dari mana?!",
+   "zh": "从哪儿啊？！",
+   "ko": "어디서부터?!",
+   "tl": "Mula saan?!",
+   "th": "จากที่ไหน?!",
+   "vi": "Từ đâu chứ?!"
   },
   {
    "s": 68.43,
    "e": 69.33,
-   "en": "Brilliant."
+   "en": "Brilliant.",
+   "ms": "Bijak.",
+   "zh": "真聪明。",
+   "ko": "기가 막히네.",
+   "tl": "Ang galing.",
+   "th": "ฉลาดจริง ๆ",
+   "vi": "Thông minh thật."
   },
   {
    "s": 69.37,
    "e": 70.62,
-   "en": "Absolutely brilliant."
+   "en": "Absolutely brilliant.",
+   "ms": "Memang bijak.",
+   "zh": "简直太聪明了。",
+   "ko": "아주 기가 막혀.",
+   "tl": "Sobrang galing talaga.",
+   "th": "ฉลาดสุด ๆ เลย",
+   "vi": "Thông minh hết sức."
   },
   {
    "s": 71.17,
    "e": 72.96,
-   "en": "Text me when you get home, okay?"
+   "en": "Text me when you get home, okay?",
+   "ms": "Mesej aku bila kau dah sampai rumah, okey?",
+   "zh": "到家了给我发消息，好吗？",
+   "ko": "집에 도착하면 문자해, 알겠지?",
+   "tl": "I-text mo ako pag nakauwi ka na, okay?",
+   "th": "ถึงบ้านแล้วส่งข้อความมาหาฉันด้วยนะ",
+   "vi": "Về đến nhà thì nhắn cho tớ nhé?"
   },
   {
-   "s": 76.0,
+   "s": 76,
    "e": 77.49,
-   "en": "He wants me to text him."
+   "en": "He wants me to text him.",
+   "ms": "Dia nak aku mesej dia.",
+   "zh": "他想让我给他发消息。",
+   "ko": "나한테 문자하래.",
+   "tl": "Gusto niyang i-text ko siya.",
+   "th": "เขาอยากให้ฉันส่งข้อความหาเขา",
+   "vi": "Cậu ấy muốn tớ nhắn tin cho cậu ấy."
   },
   {
    "s": 97.91,
    "e": 98.91,
-   "en": "Raymond?"
+   "en": "Raymond?",
+   "ms": "Raymond?",
+   "zh": "雷蒙德？",
+   "ko": "레이먼드?",
+   "tl": "Raymond?",
+   "th": "เรย์มอนด์?",
+   "vi": "Raymond?"
   }
  ]
 }
