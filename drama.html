@@ -231,13 +231,23 @@
       .player.fs .rail .eps-btn span:last-child { font-size:.62rem; }
       .player.fs .shade.b { height:9rem; }
       .player.fs.paused .transport .center { opacity:1; }
-      /* Keep the video canvas at the largest viewport height. On iOS, 100dvh
-         can shrink when browser chrome animates, revealing the page below. */
-      html.pluffy-fullscreen, html.pluffy-fullscreen body { background:#000 !important; overflow:hidden; overscroll-behavior:none; scrollbar-gutter:auto; }
-      .player.immersive { position:fixed; inset:0; z-index:100; width:100%; height:100%; min-height:100vh; min-height:100lvh; max-width:none; max-height:none; aspect-ratio:auto; margin:0; border:0; box-shadow:none; background:#000; }
-      #player:fullscreen { width:100%; height:100%; min-height:100%; max-width:none; max-height:none; aspect-ratio:auto; border:0; border-radius:0; margin:0; }
-      #player:-webkit-full-screen { width:100%; height:100%; min-height:100%; max-width:none; max-height:none; aspect-ratio:auto; border:0; border-radius:0; margin:0; }
-      .player.fs .cfv { width:100%; height:100%; object-fit:cover; }
+      /* Fullscreen is a separate edge-to-edge canvas: never inherit the
+         shared header's reserved space or the normal player's aspect ratio. */
+      html[data-pluffy-page="player"].pluffy-fullscreen,
+      html[data-pluffy-page="player"].pluffy-fullscreen body {
+        background:#000 !important; overflow:hidden; overscroll-behavior:none;
+        scrollbar-gutter:auto !important;
+      }
+      #player.immersive {
+        position:fixed; top:0; left:0; right:auto; bottom:auto; z-index:100;
+        width:100vw; height:100vh; height:max(100vh, 100lvh, var(--fs-device-height, 0px));
+        min-width:0; min-height:0; max-width:none; max-height:none; aspect-ratio:auto;
+        margin:0; padding:0; border:0; border-radius:0; box-shadow:none; background:#000;
+      }
+      #player:fullscreen { width:100vw; height:100vh; min-width:0; min-height:0; max-width:none; max-height:none; aspect-ratio:auto; border:0; border-radius:0; margin:0; padding:0; }
+      #player:-webkit-full-screen { width:100vw; height:100vh; min-width:0; min-height:0; max-width:none; max-height:none; aspect-ratio:auto; border:0; border-radius:0; margin:0; padding:0; }
+      #player.fs .cfv { position:absolute; inset:0; display:none; width:100%; height:100%; max-width:none; max-height:none; object-fit:cover; object-position:center; }
+      #player.fs.cf .cfv.on { display:block; }
       .swipe-hint { position:absolute; z-index:4; left:50%; top:36%; transform:translate(-50%,-50%); padding:.6rem .9rem; border-radius:.6rem; background:rgba(0,0,0,.6); color:#fff; font:.65rem var(--mono); opacity:0; transition:opacity .3s; pointer-events:none; text-align:center; white-space:nowrap; }
       .swipe-hint.show { opacity:1; }
 
@@ -1163,7 +1173,7 @@
         P.classList.remove("reveal");
         document.body.classList.toggle("lock", on);
         document.documentElement.classList.toggle("pluffy-fullscreen", on);
-        if (!on) P.style.removeProperty("--fs-obscured-bottom");
+        if (!on) { P.style.removeProperty("--fs-obscured-bottom"); P.style.removeProperty("--fs-device-height"); }
         $("fsIcon").innerHTML = on ? ICON_FS_OUT : ICON_FS_IN;
         $("fsBtn").setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
         if (on) hint("TAP FOR EPISODES · SWIPE UP FOR NEXT", 2200);
@@ -1186,11 +1196,26 @@
         fsLayoutFrame=requestAnimationFrame(()=>{
           fsLayoutFrame=0;
           if(immersive){
-            const v=window.visualViewport,visibleBottom=v?v.offsetTop+v.height:window.innerHeight;
-            const obscured=Math.max(0,Math.round(P.getBoundingClientRect().bottom-visibleBottom));
-            // Update control clearance only. The video frame stays fixed.
+            const v=window.visualViewport;
+            // Installed iOS Home Screen apps can report a layout viewport
+            // shorter than the physical display, even with viewport-fit=cover.
+            // Use the display's CSS-pixel height only in this chrome-free mode.
+            const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+              (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+            if(appleMobile && isStandalone()){
+              const portrait=matchMedia("(orientation: portrait)").matches;
+              const displayHeight=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+              const fullHeight=Math.ceil(Math.max(displayHeight||0,window.innerHeight,document.documentElement.clientHeight));
+              P.style.setProperty("--fs-device-height",fullHeight+"px");
+            } else P.style.removeProperty("--fs-device-height");
+            const visibleBottom=v?v.offsetTop+v.height:window.innerHeight;
+            const obscured=Math.max(0,Math.ceil(P.getBoundingClientRect().bottom-visibleBottom));
+            // Keep controls and drawers reachable while the video stays full size.
             P.style.setProperty("--fs-obscured-bottom",obscured+"px");
-          }else P.style.removeProperty("--fs-obscured-bottom");
+          }else{
+            P.style.removeProperty("--fs-obscured-bottom");
+            P.style.removeProperty("--fs-device-height");
+          }
           fitVideo();
         });
       }
@@ -1198,8 +1223,13 @@
       window.visualViewport?.addEventListener("resize", scheduleFullscreenLayout);
       window.visualViewport?.addEventListener("scroll", scheduleFullscreenLayout);
       window.addEventListener("orientationchange", () => setTimeout(scheduleFullscreenLayout, 300));
+      window.addEventListener("pageshow", scheduleFullscreenLayout);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleFullscreenLayout(); });
       const isStandalone = () => window.navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
       function enterFs() {
+        // Installed apps already have no browser chrome. Keep the custom
+        // player and its controls rather than entering a partial native view.
+        if (isStandalone() && isPhone()) { immersive = true; P.classList.add("immersive"); setFs(true); return; }
         const req = P.requestFullscreen || P.webkitRequestFullscreen;
         if (req) {
           // Android / desktop: true full screen. navigationUI:"hide" asks Chrome to hide its bars completely.
