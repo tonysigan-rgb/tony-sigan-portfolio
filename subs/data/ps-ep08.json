@@ -1,0 +1,119 @@
+{
+ "episode": 8,
+ "status": "needs-translation",
+ "language": "en",
+ "source": "whisper large-v3 (automatic)",
+ "cues": [
+  {
+   "s": 4.66,
+   "e": 8.67,
+   "en": "I, sorry, you first."
+  },
+  {
+   "s": 9.69,
+   "e": 12.3,
+   "en": "Um, thank you for walking me home."
+  },
+  {
+   "s": 12.69,
+   "e": 14.0,
+   "en": "Yeah, of course."
+  },
+  {
+   "s": 14.07,
+   "e": 15.07,
+   "en": "Anytime."
+  },
+  {
+   "s": 15.84,
+   "e": 17.15,
+   "en": "Can I do it again tomorrow?"
+  },
+  {
+   "s": 17.68,
+   "e": 18.68,
+   "en": "Walk me home?"
+  },
+  {
+   "s": 18.76,
+   "e": 20.23,
+   "en": "Yeah. From where?"
+  },
+  {
+   "s": 20.85,
+   "e": 22.74,
+   "en": "I can figure that out tomorrow."
+  },
+  {
+   "s": 23.42,
+   "e": 24.32,
+   "en": "Good night, Owen."
+  },
+  {
+   "s": 24.36,
+   "e": 25.36,
+   "en": "Good night."
+  },
+  {
+   "s": 26.24,
+   "e": 27.85,
+   "en": "Text me when you get home, okay?"
+  },
+  {
+   "s": 28.42,
+   "e": 29.49,
+   "en": "Yes, sir!"
+  },
+  {
+   "s": 38.58,
+   "e": 39.58,
+   "en": "Idiot."
+  },
+  {
+   "s": 48.09,
+   "e": 49.09,
+   "en": "Both of us.",
+   "check": "unclear word(s): Both"
+  },
+  {
+   "s": 55.5,
+   "e": 56.99,
+   "en": "Can I do it again tomorrow?"
+  },
+  {
+   "s": 59.76,
+   "e": 61.06,
+   "en": "From where, Owen?"
+  },
+  {
+   "s": 61.1,
+   "e": 62.51,
+   "en": "From where?!"
+  },
+  {
+   "s": 68.43,
+   "e": 69.33,
+   "en": "Brilliant."
+  },
+  {
+   "s": 69.37,
+   "e": 70.62,
+   "en": "Absolutely brilliant."
+  },
+  {
+   "s": 71.17,
+   "e": 72.96,
+   "en": "Text me when you get home, okay?"
+  },
+  {
+   "s": 76.0,
+   "e": 77.49,
+   "en": "He wants me to text him."
+  },
+  {
+   "s": 97.91,
+   "e": 98.91,
+   "en": "Raymond?"
+  }
+ ]
+}
