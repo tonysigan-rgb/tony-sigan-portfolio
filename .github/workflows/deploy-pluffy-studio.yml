@@ -133,11 +133,11 @@ jobs:
               const init={cache:"no-store",signal:AbortSignal.timeout(10000)};
               const s=await fetch(worker+"/api/site-status",init),data=await s.json();
               result.statusConfirmed=s.ok&&typeof data.live==="boolean";result.live=data.live;
-              const [a,b,c]=await Promise.all([fetch(official+"app.html?check=maintenance-v1",init),fetch(legacy+"app.html?check=maintenance-v1",init),fetch(official+"maintenance.html?check=maintenance-v1",init)]);
-              const at=await a.text(),bt=await b.text(),ct=await c.text();
+              const [a,b,c,d]=await Promise.all([fetch(official+"app.html?check=maintenance-v2",init),fetch(legacy+"app.html?check=maintenance-v2",init),fetch(official+"maintenance?preview=1",init),fetch(legacy+"maintenance.html?preview=1",init)]);
+              const at=await a.text(),bt=await b.text(),ct=await c.text(),dt=await d.text();
               result.pagesMiddleware=data.live===true?a.headers.get("X-Pluffy-Site-Gate")==="live":a.status===503&&a.headers.get("X-Pluffy-Site-Gate")==="maintenance";
               result.officialFrontend=c.ok&&ct.includes("We're making a few updates.")&&(data.live===true?at.includes("pluffy-maintenance.js?v=20261221-1"):a.status===503);
-              result.legacyFrontend=b.ok&&bt.includes("pluffy-maintenance.js?v=20261221-1");
+              result.legacyFrontend=b.ok&&bt.includes("pluffy-maintenance.js?v=20261221-1")&&d.ok&&dt.includes("We're making a few updates.");
               if(result.statusConfirmed&&result.officialFrontend&&result.legacyFrontend&&result.pagesMiddleware)break;
             }catch{}
             await delay(5000);

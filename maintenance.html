@@ -64,6 +64,14 @@
       }catch{status.textContent="Unable to connect. Please try again shortly.";}
       finally{clearTimeout(timer);busy=false;button.disabled=false;}
     }
+    // A deliberate preview never changes the live status or redirects automatically.
+    const preview=/\/maintenance(?:\.html)?\/?$/.test(location.pathname)&&new URLSearchParams(location.search).get("preview")==="1";
+    if(preview){
+      status.textContent="Preview only · This does not change your website status.";
+      button.textContent="Return to Pluffyminis";
+      button.addEventListener("click",()=>location.replace(new URL("app.html",location.href).href));
+      return;
+    }
     button.addEventListener("click",check);check();setInterval(check,15000);
   })();
   </script>

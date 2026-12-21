@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {onRequest} from "../functions/_middleware.js";
+import {onRequest,MAINTENANCE_HTML} from "../functions/_middleware.js";
 test("streaming Pages middleware returns HTTP 503 if off, passes through when on, and excludes policy pages, assets and personal portfolio",async()=>{
  const originalFetch=globalThis.fetch;
  let live=false,passed=0,read=0;
@@ -12,14 +12,16 @@ test("streaming Pages middleware returns HTTP 503 if off, passes through when on
    next:async()=>{passed++;return new Response("website");}
  });
  try{
-  const paused=await onRequest(ctx("/app.html"));assert.equal(paused.status,503);assert.equal(paused.headers.get("Retry-After"),"30");assert.match(await paused.text(),/maintenance/);assert.equal(passed,0);
+  const paused=await onRequest(ctx("/app.html"));assert.equal(paused.status,503);assert.equal(paused.headers.get("Retry-After"),"30");assert.match(await paused.text(),/We're making a few updates/);assert.equal(passed,0);
   const head=await onRequest(ctx("/drama",undefined,"HEAD"));assert.equal(head.status,503);assert.equal(await head.text(),"");
-  for(const [path,host] of [["/privacy.html"],["/terms"],["/assets/logo.png"],["/maintenance.html"],["/","tonysiganlapok.com"]]){
+  for(const [path,host] of [["/privacy.html"],["/terms"],["/assets/logo.png"],["/","tonysiganlapok.com"]]){
    assert.equal((await onRequest(ctx(path,host))).status,200);
   }
+  const direct=await onRequest(ctx("/maintenance.html"));assert.equal(direct.status,200);assert.equal(direct.headers.get("X-Pluffy-Site-Gate"),"maintenance-document");assert.equal(await direct.text(),MAINTENANCE_HTML);
+  assert.equal(MAINTENANCE_HTML,readFileSync(new URL("../maintenance.html",import.meta.url),"utf8"));
   live=true;
   const open=await onRequest(ctx("/app.html"));assert.equal(open.status,200);assert.equal(open.headers.get("X-Pluffy-Site-Gate"),"live");assert.match(open.headers.get("Cache-Control"),/no-store/);
-  assert.equal(passed,6);assert.equal(read,3);
+  assert.equal(passed,5);assert.equal(read,3);
   globalThis.fetch=async()=>{throw new Error("temporary unavailable");};
   assert.equal((await onRequest(ctx("/app.html"))).status,503);
  }finally{globalThis.fetch=originalFetch;}
