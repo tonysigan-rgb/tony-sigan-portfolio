@@ -1,50 +1,47 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Tony Sigan's YouTube video library." />
-    <meta name="theme-color" content="#1b1c1f" />
-    <title>Tony Sigan — Video Library</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=getapp-20261105" />
-  </head>
-  <body class="library-page">
-    <div class="outer-shell">
-      <div class="monitor-shell video-monitor">
-        <header class="library-header">
-          <a class="brand" href="index.html" aria-label="Return to Tony Sigan portfolio">TONY SIGAN<span>/ VIDEO LIBRARY</span></a>
-          <a class="library-back" href="index.html">← FRONT SELECT</a>
-        </header>
-
-        <main id="videoContent" class="frame-scroll">
+<html lang="en" data-portfolio-theme="night">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Tony Sigan’s YouTube video library.">
+<meta name="theme-color" content="#0d0d10">
+<title>Tony Sigan — Video Library</title>
+<script>try{if(localStorage.getItem('tony-portfolio-theme')==='day')document.documentElement.dataset.portfolioTheme='day'}catch{}</script>
+<link rel="stylesheet" href="styles.css?v=pluffy-portfolio-20261222">
+<script defer src="script.js?v=pluffy-portfolio-20261222"></script>
+</head>
+<body class="portfolio-site" id="top">
+<a class="skip-link" href="#mainContent">Skip to content</a>
+<header class="site-header"><div class="header-inner">
+<a href="index.html" class="brand" aria-label="Tony Sigan home">tony<span>sigan.</span></a>
+<nav class="site-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="index.html#work">Work</a><a href="videos.html" aria-current="page">Videos</a><a href="profile.html">Design</a><a href="index.html#contact">Contact</a></nav>
+<div class="header-actions"><a class="icon-button stream-link" href="https://pluffyminis.tonysiganlapok.com/" aria-label="Visit pluffyminis" title="Visit pluffyminis"><img src="assets/pluffyminis-favicon-48.png" alt=""></a><button type="button" id="theme-toggle" class="icon-button" aria-label="Switch to Day theme" title="Switch to Day theme"><span class="sun-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></span><span class="moon-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 14.1A9 9 0 0 1 9.9 3.1a9 9 0 1 0 11 11Z"/></svg></span></button></div>
+</div></header><main class="page library-page" id="mainContent"><a href="index.html" class="button back-button">← Back</a>
           <section class="library-hero" aria-labelledby="library-title">
-            <div class="library-intro"><p class="eyebrow"><i></i> TONY SIGAN PRESENTS</p><p class="library-kicker">NOW STREAMING / 03 PLAYLISTS</p><h1 id="library-title">THE VIDEO<br /><em>LIBRARY.</em></h1><p>Personal films, Iban folklore, vlogs, short stories and soundtracks—made to be watched one episode at a time.</p><div class="library-links"><a href="https://www.youtube.com/@tinuttslOfficial" target="_blank" rel="noreferrer">TINUTTSL OFFICIAL ↗</a><a href="https://www.youtube.com/@itsmetslFilms" target="_blank" rel="noreferrer">IT'S ME TSL FILMS ↗</a></div></div>
-            <aside class="top-views" aria-labelledby="top-views-title"><p>LIVE FROM @TINUTTSLOFFICIAL</p><h2 id="top-views-title">TOP VIEWS</h2><div class="top-views-grid" id="topViews" aria-live="polite"><p class="top-views-loading">LOADING TOP VIEWS…</p></div><small id="topViewsUpdated"></small></aside>
+            <div class="library-intro"><p class="meta">Films &amp; playlists</p><h1 id="library-title">Video library<span>.</span></h1><p>Personal films, Iban folklore, vlogs, short stories and soundtracks—made to be watched one episode at a time.</p><div class="library-links"><a href="https://www.youtube.com/@tinuttslOfficial" target="_blank" rel="noreferrer">Tinuttsl Official ↗</a><a href="https://www.youtube.com/@itsmetslFilms" target="_blank" rel="noreferrer">It's Me TSL Films ↗</a></div></div>
+            <aside class="top-views" aria-labelledby="top-views-title"><p>@tinuttslOfficial</p><h2 id="top-views-title">Popular videos</h2><div class="top-views-grid" id="topViews" aria-live="polite"><p class="top-views-loading">Loading popular videos…</p></div><small id="topViewsUpdated"></small></aside>
           </section>
 
           <section class="playlist-section" aria-labelledby="folklore-title">
-            <div class="playlist-heading"><div><p>CHANNEL 01 / @TINUTTSLOFFICIAL</p><h2 id="folklore-title">IBAN FOLKLORE<br />&amp; <em>MORE.</em></h2></div><a href="https://www.youtube.com/@tinuttslOfficial/playlists" target="_blank" rel="noreferrer">VIEW CHANNEL ↗</a></div>
+            <div class="playlist-heading"><div><p>@tinuttslOfficial</p><h2 id="folklore-title">Iban folklore &amp; more</h2></div><a href="https://www.youtube.com/@tinuttslOfficial/playlists" target="_blank" rel="noreferrer">View channel ↗</a></div>
             <div class="playlist-row" aria-label="Tinuttsl Official playlists">
-              <article class="playlist-card"><a class="clean-thumbnail" href="https://www.youtube.com/playlist?list=PLOWA8ghhcARoHg7eEQ6IceuKpigXAlE1a" target="_blank" rel="noreferrer" aria-label="Open IBANFOLKLORE Season 1 playlist"><img src="https://i.ytimg.com/vi/6gqRU4UR0MA/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/6gqRU4UR0MA/hqdefault.jpg';" alt="" /></a><div><p>09 EPISODES</p><h3>#IBANFOLKLORE S01</h3><a href="https://www.youtube.com/playlist?list=PLOWA8ghhcARoHg7eEQ6IceuKpigXAlE1a" target="_blank" rel="noreferrer">OPEN PLAYLIST ↗</a></div></article>
-              <article class="playlist-card"><a class="clean-thumbnail" href="https://www.youtube.com/playlist?list=PLOWA8ghhcARowWCV2jOofK0RMqdKQ7iJ_" target="_blank" rel="noreferrer" aria-label="Open IBANFOLKLORE Season 2 playlist"><img src="https://i.ytimg.com/vi/XRf2eBZU9XE/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/XRf2eBZU9XE/hqdefault.jpg';" alt="" /></a><div><p>02 VIDEOS</p><h3>#IBANFOLKLORE S02</h3><a href="https://www.youtube.com/playlist?list=PLOWA8ghhcARowWCV2jOofK0RMqdKQ7iJ_" target="_blank" rel="noreferrer">OPEN PLAYLIST ↗</a></div></article>
+              <article class="playlist-card"><a class="clean-thumbnail" href="https://www.youtube.com/playlist?list=PLOWA8ghhcARoHg7eEQ6IceuKpigXAlE1a" target="_blank" rel="noreferrer" aria-label="Open IBANFOLKLORE Season 1 playlist"><img src="https://i.ytimg.com/vi/6gqRU4UR0MA/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/6gqRU4UR0MA/hqdefault.jpg';" alt="" /></a><div><p>09 EPISODES</p><h3>#IBANFOLKLORE S01</h3><a href="https://www.youtube.com/playlist?list=PLOWA8ghhcARoHg7eEQ6IceuKpigXAlE1a" target="_blank" rel="noreferrer">Open playlist ↗</a></div></article>
+              <article class="playlist-card"><a class="clean-thumbnail" href="https://www.youtube.com/playlist?list=PLOWA8ghhcARowWCV2jOofK0RMqdKQ7iJ_" target="_blank" rel="noreferrer" aria-label="Open IBANFOLKLORE Season 2 playlist"><img src="https://i.ytimg.com/vi/XRf2eBZU9XE/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/XRf2eBZU9XE/hqdefault.jpg';" alt="" /></a><div><p>02 VIDEOS</p><h3>#IBANFOLKLORE S02</h3><a href="https://www.youtube.com/playlist?list=PLOWA8ghhcARowWCV2jOofK0RMqdKQ7iJ_" target="_blank" rel="noreferrer">Open playlist ↗</a></div></article>
             </div>
           </section>
 
           <section class="playlist-section solo-section" aria-labelledby="films-title">
-            <div class="playlist-heading"><div><p>CHANNEL 02 / @ITSMETSLFILMS</p><h2 id="films-title">FROM TONY'S<br /><em>POINT OF VIEW.</em></h2></div><a href="https://www.youtube.com/@itsmetslFilms/playlists" target="_blank" rel="noreferrer">VIEW CHANNEL ↗</a></div>
+            <div class="playlist-heading"><div><p>@itsmetslFilms</p><h2 id="films-title">From Tony’s point of view</h2></div><a href="https://www.youtube.com/@itsmetslFilms/playlists" target="_blank" rel="noreferrer">View channel ↗</a></div>
             <div class="playlist-row" aria-label="It's Me TSL Films playlists">
-              <article class="playlist-card"><a class="clean-thumbnail" href="https://www.youtube.com/playlist?list=PLLK0N2IK-S1o" target="_blank" rel="noreferrer" aria-label="Open Hi, it's me Tony playlist"><img src="hi-its-me-tony-take-five.png?v=just-start-20260904" alt="Just Start artwork for Hi, It's Me Tony" /></a><div><p>02 VIDEOS</p><h3>HI, IT'S ME TONY</h3><a href="https://www.youtube.com/playlist?list=PLLK0N2IK-S1o" target="_blank" rel="noreferrer">OPEN PLAYLIST ↗</a></div></article>
+              <article class="playlist-card"><a class="clean-thumbnail" href="https://www.youtube.com/playlist?list=PLLK0N2IK-S1o" target="_blank" rel="noreferrer" aria-label="Open Hi, it's me Tony playlist"><img src="hi-its-me-tony-take-five.png?v=just-start-20260904" alt="Just Start artwork for Hi, It's Me Tony" /></a><div><p>02 VIDEOS</p><h3>HI, IT'S ME TONY</h3><a href="https://www.youtube.com/playlist?list=PLLK0N2IK-S1o" target="_blank" rel="noreferrer">Open playlist ↗</a></div></article>
             </div>
           </section>
 
           <section class="playlist-section solo-section pluffy-section" aria-labelledby="drama-title">
-            <div class="playlist-heading"><div><p>SHORT DRAMA / AI SERIES</p><h2 id="drama-title">PLUFFY MINIS<br /><em>ORIGINAL.</em></h2></div></div>
-            <a class="pluffy-cta" href="pluffyminis.html"><span>ENTER PLUFFY MINIS</span><b>→</b></a>
+            <div class="playlist-heading"><div><p>Original short dramas</p><h2 id="drama-title">Pluffyminis originals</h2></div></div>
+            <a class="pluffy-cta" href="https://pluffyminis.tonysiganlapok.com/"><span>Explore pluffyminis</span><b>→</b></a>
             <div class="getapp-card">
-              <p class="ga-k">THE PLUFFY MINIS APP</p>
+              <p class="ga-k">Pluffyminis app</p>
               <h3>Watch on your phone.</h3>
               <p class="ga-t">Every series in one app, with the same player. New designs and episodes appear automatically — no app updates needed.</p>
               <div class="ga-btns">
@@ -52,7 +49,7 @@
                   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.5l1.7-3a.4.4 0 0 0-.7-.4l-1.7 3a10.6 10.6 0 0 0-9.8 0l-1.7-3a.4.4 0 1 0-.7.4l1.7 3A9.9 9.9 0 0 0 1.5 17h21a9.9 9.9 0 0 0-4.9-7.5zM7 14.3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm10 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
                   <span><small>DOWNLOAD FOR</small>Android (APK)</span>
                 </a>
-                <a class="ga-store ghost" href="app.html">
+                <a class="ga-store ghost" href="https://pluffyminis.tonysiganlapok.com/">
                   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9a4.8 4.8 0 0 0-3.8-2c-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9a5 5 0 0 0-4.2 2.6c-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6s1.7-.8 3.3-.8 2 .8 3.4.8 2.2-1.3 3-2.5a10 10 0 0 0 1.4-2.8 4.4 4.4 0 0 1-2.4-4.2zM13.9 5a4.3 4.3 0 0 0 1-3.2 4.5 4.5 0 0 0-2.9 1.5 4.2 4.2 0 0 0-1.1 3.1A3.7 3.7 0 0 0 13.9 5z"/></svg>
                   <span><small>ON IPHONE</small>Add to Home Screen</span>
                 </a>
@@ -61,10 +58,4 @@
             </div>
           </section>
 
-          <footer class="library-footer"><p>© 2026 TONY SIGAN ANAK LAPOK</p><a href="index.html">RETURN TO FRONT SELECT ↑</a></footer>
-        </main>
-      </div>
-    </div>
-    <script src="video-library.js?v=topviews-20260811"></script>
-  </body>
-</html>
+          </main><script defer src="video-library.js?v=topviews-20260811"></script><footer class="site-footer"><div class="footer-inner"><a href="index.html" class="brand">tony<span>sigan.</span></a><p>© 2026 Tony Sigan Anak Lapok</p><a href="#top">Back to top ↑</a></div></footer></body></html>
