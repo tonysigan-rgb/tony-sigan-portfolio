@@ -80,8 +80,15 @@ test("mock live checkout, webhook, entitlement, range playback, duplicate preven
   assert.equal(start.status,200);assert.equal(created,1);assert.equal(customerCreated,1);
   assert.ok(createParams.get("success_url").startsWith("https://pluffyminis.tonysiganlapok.com/pluffy-unlock.html?"));assert.ok(createParams.get("cancel_url").startsWith("https://pluffyminis.tonysiganlapok.com/pluffy-unlock.html?"));
   assert.equal(createParams.get("line_items[0][price_data][unit_amount]"),"99");assert.equal(createParams.get("payment_intent_data[metadata][uid]"),uid);
+  const setLive=async live=>env.CMS.get().fetch("https://cms.internal/site-status",{method:"POST",body:JSON.stringify({live})});
+  await setLive(false);
+  assert.equal((await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:9})).status,503);
+  assert.equal(created,1); // maintenance never creates a new Stripe checkout
   assert.equal((await eventRequest("checkout.session.completed",stripeSession,env)).status,200);
   assert.equal((await eventRequest("checkout.session.completed",stripeSession,env)).status,200);
+  assert.deepEqual((await (await api(env,{action:"status"})).json()).episodes,[9]);
+  assert.equal((await api(env,{action:"watch",seriesKey:"ps",ep:9})).status,503);
+  await setLive(true);
   const status=await (await api(env,{action:"status"})).json();assert.deepEqual(status.episodes,[9]);
   const watch=await api(env,{action:"watch",seriesKey:"ps",ep:9});assert.equal(watch.status,200);const {url}=await watch.json();
   const playback=await premiumVideo(new Request(url,{headers:{Range:"bytes=2-4"}}),env);assert.equal(playback.status,206);assert.equal(await playback.text(),"234");

@@ -3,7 +3,7 @@ import { isPublicOrigin, siteForOrigin } from "./public-origin.js";
 // Stripe Checkout sandbox integration. Never store keys in public JS or git.
 // Sandbox credentials and grants remain independent of the live integration.
 import { authenticatedViewer } from "./viewer-features.js";
-import { cmsList, purchaseCatalog, seriesKey, episodeNumber, episodeStorageKey, episodePrefix, legacyBucketPrivate } from "./studio-cms.js";
+import { cmsList, purchaseCatalog, seriesKey, episodeNumber, episodeStorageKey, episodePrefix, legacyBucketPrivate, siteLive, maintenanceResponse } from "./studio-cms.js";
 const ORIGIN="https://tonysigan-rgb.github.io";
 const PREFIX="P.S. I Think, I Like You/";
 const STRIPE="https://api.stripe.com/v1/";
@@ -174,6 +174,7 @@ export async function paymentsAPI(req,env){
  let b;try{const raw=await req.text();if(raw.length>8192)return json({error:"Too large"},413);b=JSON.parse(raw);}catch{return json({error:"Invalid request"},400);}
  try{
   if(b.action==="status")return json({...await purchase(env,uid,{action:"status"}),checkoutReady:ready(env),testMode:true,email});
+  if(["checkout","preview"].includes(b.action)&&!await siteLive(env).catch(()=>false))return maintenanceResponse();
   if(!ready(env))return json({error:"Sandbox Checkout is not connected. Please try later."},503);
   if(b.action==="preview"){
     if((b.seriesKey??"ps")!=="ps"||!validPaidEp(b.ep))return json({error:"Invalid sandbox sample episode"},400);

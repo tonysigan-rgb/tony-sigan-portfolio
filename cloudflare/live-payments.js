@@ -1,7 +1,7 @@
 import { isPublicOrigin, siteForOrigin } from "./public-origin.js";
 // Live Stripe checkout. Sandbox data, API keys, customers and webhook are isolated.
 import {authenticatedViewer} from "./viewer-features.js";
-import {cmsList,purchaseCatalog,seriesKey,episodeNumber,episodePrefix,legacyBucketPrivate} from "./studio-cms.js";
+import {cmsList,purchaseCatalog,seriesKey,episodeNumber,episodePrefix,legacyBucketPrivate,siteLive,maintenanceResponse} from "./studio-cms.js";
 import {verifyStripeSignature,validPaidEp,isPremium,releaseAt,episodeObject,episodeVideoBucket,streamObject,liveMode,liveReady} from "./payments.js";
 const ORIGIN="https://tonysigan-rgb.github.io",WORKER="https://pluffy-studio.tonysigan.workers.dev";
 const APP="pluffyminis-live-v1",STRIPE="https://api.stripe.com/v1/";
@@ -145,6 +145,7 @@ export async function livePaymentsAPI(req,env){
  const status=async extra=>json({...await livePurchase(env,uid,{action:"status"}),...extra,checkoutReady:liveReady(env),testMode:false,email});
  try{
   if(b.action==="status")return await status({});
+  if(["checkout","watch"].includes(b.action)&&!await siteLive(env).catch(()=>false))return maintenanceResponse();
   if(b.action==="watch"){phase="watch";
    const key=b.seriesKey;if(!seriesKey(key)||!ticketReady(env)||!await mayWatch(env,uid,b.ep,key))return json({error:"A real purchase and released episode are required."},403);
    if(!await episodeVideoBucket(env,episodeObject(b.ep,key)))return json({error:"Episode video is not available yet."},404);

@@ -24,7 +24,7 @@ test("private layout keeps Studio login, CMS routes, and complete controls",asyn
  const get=async path=>worker.fetch(request(path,{headers:{Cookie:cookie}}),env);
  const home=await get("/?days=7"),html=await home.text();
  assert.match(home.headers.get("Content-Security-Policy"),/script-src 'self'/);
- for(const view of ["overview","series","audience","reactions","monetisation","tools"])assert.ok(html.includes('data-studio-view="'+view+'"'),view);
+ for(const view of ["overview","series","audience","reactions","monetisation","site-status","tools"])assert.ok(html.includes('data-studio-view="'+view+'"'),view);
  assert.match(html,/data-studio-mode="home"/);
  assert.match(html,/action="\/logout"/);
  assert.match(html,/name="csrf" value="[a-f0-9]{64}"/);
@@ -51,4 +51,31 @@ test("overview data uses actual counts and treats unavailable metrics as unknown
  assert.match(overview,/2026-12-21: 12 arrivals, 8 watched/);
  const unknown=studioOverview(null,null,7,false);
  assert.match(unknown,/>—<\/strong>/);assert.match(unknown,/Audience data is currently unavailable/);
+});
+
+test("site status is admin-only, durable, and does not take Studio or read-only operations offline",async()=>{
+ const headers={Cookie:cookie,"Content-Type":"application/x-www-form-urlencoded",Origin:"https://studio.test"};
+ const status=async()=>worker.fetch(request("/api/site-status",{headers:{Origin:"https://pluffyminis.tonysiganlapok.com"}}),env);
+ const change=(live,csrf,opts={})=>worker.fetch(request("/cms/site-status",{method:"POST",headers:{...headers,...opts},body:new URLSearchParams({live,csrf})}),env);
+ assert.equal((await (await status()).json()).live,true);
+ const noAdmin=await change("0","not-a-token",{Cookie:""});
+ assert.equal(noAdmin.status,401);assert.equal((await (await status()).json()).live,true);
+ const token=(await (await worker.fetch(request("/csrf",{headers:{Cookie:cookie}}),env)).json()).csrf;
+ assert.equal((await change("0","bad")).status,403);
+ assert.equal((await change("0",token,{Origin:"https://other.test"})).status,403);
+ assert.equal((await change("invalid",token)).status,400);
+ const paused=await change("0",token);assert.equal(paused.status,303);assert.match(paused.headers.get("Location"),/#site-status$/);
+ assert.equal((await (await status()).json()).live,false);
+ assert.match((await status()).headers.get("Cache-Control"),/no-store/);
+ for(const route of ["/api/free-video?ep=1","/api/premium-video","/api/free-watch","/api/test-video"]){
+  const response=await worker.fetch(request(route,{headers:{Origin:"https://pluffyminis.tonysiganlapok.com"}}),env);
+  assert.equal(response.status,503,route);assert.equal((await response.json()).maintenance,true);
+ }
+ const home=await worker.fetch(request("/",{headers:{Cookie:cookie}}),env);assert.equal(home.status,200);
+ const markup=await home.text();assert.match(markup,/role="switch" aria-label="Website live" aria-checked="false"/);
+ assert.equal((await worker.fetch(request("/api/paid-availability"),env)).status,200);
+ assert.equal((await change("1",token)).status,303);
+ assert.equal((await (await status()).json()).live,true);
+ const on=await worker.fetch(request("/",{headers:{Cookie:cookie}}),env);
+ assert.match(await on.text(),/role="switch" aria-label="Website live" aria-checked="true"/);
 });

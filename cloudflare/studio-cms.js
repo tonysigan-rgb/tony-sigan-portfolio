@@ -131,6 +131,17 @@ export class PluffyCMS extends DurableObject{
       return [key,{title:pub.title,poster:pub.poster,enabled:premiumEpisodes.length>0,count,free,guestEpisodes:Math.min(3,count),premiumEpisodes,loginEpisodes,episodeInfo}];
     }));
   }
+  siteLive(){
+    const row=this.sql.exec("SELECT value FROM platform_settings WHERE key=?","site_live").toArray()[0];
+    if(!row)return true; // Existing installs remain online.
+    if(row.value!=="0"&&row.value!=="1")throw Error("Invalid platform status");
+    return row.value==="1";
+  }
+  setSiteLive(live){
+    if(typeof live!=="boolean")throw Error("Invalid site status.");
+    this.sql.exec("INSERT INTO platform_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value","site_live",live?"1":"0");
+    return live;
+  }
   albumsVisible(){return this.sql.exec("SELECT value FROM platform_settings WHERE key=?","albums_visible").toArray()[0]?.value==="1";}
   setAlbumsVisible(visible){if(typeof visible!=="boolean")throw Error("Invalid album visibility.");this.sql.exec("INSERT INTO platform_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value","albums_visible",visible?"1":"0");return visible;}
   albumRows(){return this.sql.exec("SELECT album,draft,published,updated FROM series_albums ORDER BY updated DESC, rowid DESC").toArray();}
@@ -272,6 +283,8 @@ export class PluffyCMS extends DurableObject{
     if(p==="/purchase-catalog"&&req.method==="GET")return Response.json(this.purchaseCatalog());
     if(p==="/albums"&&req.method==="GET")return Response.json(this.albums());
     if(p==="/public-albums"&&req.method==="GET")return Response.json(this.publicAlbums(),{headers:{"X-Pluffy-Albums-Visible":this.albumsVisible()?"1":"0"}});
+    if(p==="/site-status"&&req.method==="GET")return Response.json({live:this.siteLive()});
+    if(p==="/site-status"&&req.method==="POST"){try{return Response.json({live:this.setSiteLive((await req.json()).live)});}catch(e){return Response.json({error:e.message},{status:400});}}
     if(p==="/album/visibility"&&req.method==="GET")return Response.json({visible:this.albumsVisible()});
     if(p==="/album/visibility"&&req.method==="POST"){try{return Response.json({visible:this.setAlbumsVisible((await req.json()).visible)});}catch(e){return Response.json({error:e.message},{status:400});}}
     if(p==="/album/comments"&&req.method==="POST"){try{return this.albumComments(await req.json());}catch{return Response.json({error:"Comments unavailable."},{status:503});}}
@@ -426,6 +439,27 @@ export function cmsPanel(series,settings,overrides,selected,token,message="",vid
 
 
 export async function albumList(env){const r=await stub(env).fetch("https://cms.internal/albums");if(!r.ok)throw Error("Album storage unavailable.");return r.json();}
+export async function siteLive(env){
+  const r=await stub(env).fetch("https://cms.internal/site-status");
+  if(!r.ok)throw Error("Site status unavailable.");
+  const body=await r.json();
+  if(typeof body.live!=="boolean")throw Error("Site status unavailable.");
+  return body.live;
+}
+export async function saveSiteLive(form,env){
+  const value=form.get("live");
+  if(value!=="0"&&value!=="1")throw Error("Invalid site status.");
+  const r=await stub(env).fetch("https://cms.internal/site-status",{method:"POST",body:JSON.stringify({live:value==="1"})});
+  const body=await r.json();
+  if(!r.ok||typeof body.live!=="boolean"||body.live!==(value==="1"))throw Error("Site status was not confirmed. Refresh and verify.");
+  return body.live;
+}
+export const maintenanceResponse=()=>Response.json({error:"Pluffyminis is temporarily under maintenance.",maintenance:true},{status:503,headers:{"Cache-Control":"no-store","Retry-After":"30"}});
+export async function publicSiteStatus(req,env){
+  if(!["GET","HEAD"].includes(req.method))return new Response(null,{status:405,headers:{"Allow":"GET, HEAD","Cache-Control":"no-store"}});
+  try{const live=await siteLive(env);return new Response(req.method==="HEAD"?null:JSON.stringify({live}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store, max-age=0","X-Content-Type-Options":"nosniff"}});}
+  catch{return new Response(req.method==="HEAD"?null:JSON.stringify({live:false,unavailable:true}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Retry-After":"30"}});}
+}
 export async function albumVisibility(env){const r=await stub(env).fetch("https://cms.internal/album/visibility");if(!r.ok)throw Error("Album visibility unavailable.");const b=await r.json();if(typeof b.visible!=="boolean")throw Error("Album visibility unavailable.");return b.visible;}
 export async function saveAlbumVisibility(form,env){const value=form.get("visible");if(value!=="0"&&value!=="1")throw Error("Invalid album visibility.");const r=await stub(env).fetch("https://cms.internal/album/visibility",{method:"POST",body:JSON.stringify({visible:value==="1"})}),b=await r.json();if(!r.ok||typeof b.visible!=="boolean")throw Error(b.error||"Album visibility could not be saved.");return b.visible;}
 export async function publicAlbumsAPI(req,env){
