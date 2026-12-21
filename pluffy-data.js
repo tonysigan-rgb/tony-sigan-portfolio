@@ -16,9 +16,8 @@ window.PLUFFY = {
   channel: "https://www.youtube.com/@itsmetslFilms",
   subscribe: "https://www.youtube.com/@itsmetslFilms?sub_confirmation=1",
   handle: "@itsmetslFilms",
-  // Cloudflare R2 video storage (bucket "pluffy-minis", folder "P.S. I Think, I Like You"). Episode N plays /ps-epNN.mp4 from here when that
-  // file is in the bucket; if it isn't there yet, the episode shows as SOON.
-  videoBase: "https://pub-defd093bf93442e4b37f513a47e645b2.r2.dev/P.S.%20I%20Think%2C%20I%20Like%20You/",
+  // Every playback URL passes through the access-controlled Worker.
+  videoBase: "https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep=",
   videoPattern: "ps-ep{nn}.mp4",
   // Subtitles live in subs/ (ps-epNN.en|ms|zh|ko|tl.vtt). Change this after editing them so phones fetch the new copy.
   subsVersion: "2026122020-ep08-seven",
@@ -202,13 +201,7 @@ window.PLUFFY.soundtrack = {
    ================================================================ */
 (function () {
   const P = window.PLUFFY;
-  const base = (P.videoBase || "").replace(/\/?$/, "/");
-  const publicFileUrl = (i) => {
-    const e = P.episodes[i] || {};
-    if (e.video === false || !P.videoBase) return "";
-    const name = e.video || (P.videoPattern || "").replace("{nn}", String(i + 1).padStart(2, "0"));
-    return !name ? "" : /^https?:/.test(name) ? name : base + name;
-  };
+  const publicFileUrl = i => P.videoBase + (i+1);
   P.catalog={};P.seriesEpisodes={};P.accessReady=false;
   // Display-only snapshot: never authorizes playback, checkout, or access.
   const DISPLAY_KEY="pluffy-availability-display-v1";
@@ -303,7 +296,7 @@ window.PLUFFY.soundtrack = {
         P.episodes.forEach((e,i)=>{
           const n=i+1,privateItem=paid?.episodes?.[n],publicUploaded=paid?.publicEpisodes?!!paid.publicEpisodes[n]:i<3&&!!list[i];
           e.paid=P.isPremium("ps",n);e.paidReleased=e.paid&&!!privateItem?.released;
-          e.playbackURL=P.accessReady&&!e.paid&&!P.requiresLogin("ps",n)?(publicUploaded?publicFileUrl(i):privateItem?.released?"https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep="+n:""):"";
+          e.playbackURL=P.accessReady&&!e.paid&&!P.requiresLogin("ps",n)?((publicUploaded||privateItem?.released)?publicFileUrl(i):""):"";
           e.uploaded=P.accessReady&&(e.paid?!!privateItem?.uploaded:publicUploaded||!!privateItem?.uploaded);
         });
         if(P.accessReady){

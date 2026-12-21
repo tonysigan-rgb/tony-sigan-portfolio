@@ -218,3 +218,14 @@ test("a newly paid Episode 2 can be offered at the existing 99-cent episode pric
  try{assert.equal((await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:2})).status,200);}
  finally{globalThis.fetch=original;}
 });
+
+test("a paid legacy episode is sellable in place only after direct public access is disabled",async()=>{
+ const env=await environment();
+ env.VIDEOS=r2([key]);env.PAID_VIDEOS=r2([]);
+ assert.deepEqual((await sellableEpisodes(env)).episodes,[]);
+ env.LEGACY_VIDEO_BUCKET_PRIVATE="1";
+ assert.deepEqual((await sellableEpisodes(env)).episodes,[9]);
+ const availability=await (await paidAvailability(new Request("https://example/api/paid-availability"),env)).json();
+ assert.deepEqual(availability.catalog.ps.sellableEpisodes,[9]);
+ assert.equal(availability.episodes[9].uploaded,true);
+});

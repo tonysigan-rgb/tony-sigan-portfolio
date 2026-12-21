@@ -3,7 +3,7 @@ import { isPublicOrigin, siteForOrigin } from "./public-origin.js";
 // Stripe Checkout sandbox integration. Never store keys in public JS or git.
 // Sandbox credentials and grants remain independent of the live integration.
 import { authenticatedViewer } from "./viewer-features.js";
-import { cmsList, purchaseCatalog, seriesKey, episodeNumber, episodeStorageKey, episodePrefix } from "./studio-cms.js";
+import { cmsList, purchaseCatalog, seriesKey, episodeNumber, episodeStorageKey, episodePrefix, legacyBucketPrivate } from "./studio-cms.js";
 const ORIGIN="https://tonysigan-rgb.github.io";
 const PREFIX="P.S. I Think, I Like You/";
 const STRIPE="https://api.stripe.com/v1/";
@@ -134,11 +134,16 @@ export async function paidAvailability(req,env){
   const episodes={};for(const item of listing.objects){const m=item.key.slice(PREFIX.length).match(/^ps-ep(\d{2})\.mp4$/);if(!m||!validPaidEp(+m[1]))continue;const ep=+m[1];const when=releaseAt(metadata,ep);
    episodes[ep]={uploaded:true,released:Number.isFinite(when)&&when<=Date.now()};
   }
+  const privateEpisodes={...episodes},legacyEpisodes={};
+  for(const n of Object.keys(publicEpisodes).map(Number)){
+    legacyEpisodes[n]={uploaded:true,released:releaseAt(metadata,n)<=Date.now()};
+    if(legacyBucketPrivate(env)&&!episodes[n])episodes[n]=legacyEpisodes[n];
+  }
   const production=liveMode(env),seriesEpisodes={ps:episodes};
   const hasOther=Object.entries(catalog).some(([key,cfg])=>key!=="ps"&&cfg.count);
   const [newPrivate,newPublic]=hasOther?await Promise.all([seriesInventory(env.PAID_VIDEOS),seriesInventory(env.VIDEOS)]):[{objects:[]},{objects:[]}];
   if(newPrivate.truncated||newPublic.truncated)throw Error("Series inventory too large to verify.");
-  const newNames=new Set(newPrivate.objects.map(o=>o.key));
+  const newNames=new Set([...newPrivate.objects,...(legacyBucketPrivate(env)?newPublic.objects:[])].map(o=>o.key));
   for(const [key,cfg] of Object.entries(catalog)){
     let privateFiles=listing,publicFiles=publicListing,items=episodes;
     if(key!=="ps"){
@@ -150,11 +155,11 @@ export async function paidAvailability(req,env){
     }
     if(production){
       const publicNames=new Set(publicFiles.objects.map(o=>o.key));
-      cfg.sellableEpisodes=cfg.enabled&&!privateFiles.truncated&&!publicFiles.truncated?cfg.premiumEpisodes.filter(n=>items[n]?.uploaded&&items[n]?.released&&!publicNames.has(episodeObject(n,key))):[];
+      cfg.sellableEpisodes=cfg.enabled&&!privateFiles.truncated&&!publicFiles.truncated?cfg.premiumEpisodes.filter(n=>items[n]?.uploaded&&items[n]?.released&&(legacyBucketPrivate(env)||!publicNames.has(episodeObject(n,key)))):[];
       cfg.liveSupported=true;cfg.passAvailable=cfg.sellableEpisodes.length>0;
     }
   }
-  return json({episodes,publicEpisodes,seriesEpisodes,catalog,paymentMode:production?"live":"test",testMode:!production,checkoutReady:production?liveReady(env):ready(env)});
+  return json({episodes,publicEpisodes,privateEpisodes,legacyEpisodes,seriesEpisodes,catalog,paymentMode:production?"live":"test",testMode:!production,checkoutReady:production?liveReady(env):ready(env)});
  }catch{return json({error:"Availability unavailable",testMode:true,checkoutReady:false},503);}
 }
 export async function paymentsAPI(req,env){
@@ -259,7 +264,7 @@ export async function freeWatch(req,env){
   const body=await req.text();if(body.length>2048)return json({error:"Invalid request"},400);
   const key=JSON.parse(body||"{}").seriesKey??"ps";if(!seriesKey(key))return json({error:"Unknown series"},404);
   const catalog=await purchaseCatalog(env),cfg=catalog[key];if(!cfg)return json({error:"Unknown series"},404);
-  const [metadata,privateList,publicList]=await Promise.all([key==="ps"?cmsList(env):cfg.episodeInfo||{},env.PAID_VIDEOS.list({prefix:episodePrefix(key),limit:1000}),key==="ps"?env.VIDEOS.list({prefix:PREFIX,limit:1000}):{objects:[]}]);
+  const [metadata,privateList,publicList]=await Promise.all([key==="ps"?cmsList(env):cfg.episodeInfo||{},env.PAID_VIDEOS.list({prefix:episodePrefix(key),limit:1000}),(key==="ps"||legacyBucketPrivate(env))?env.VIDEOS.list({prefix:episodePrefix(key),limit:1000}):{objects:[]}]);
   if(privateList.truncated||publicList.truncated)return json({error:"Video inventory unavailable."},503);
   const names=new Set([...privateList.objects,...publicList.objects].map(o=>o.key));
   const expires=Math.floor(Date.now()/1000)+1800,urls={};
@@ -277,10 +282,9 @@ export async function freeVideo(req,env){
   const catalog=await purchaseCatalog(env),cfg=catalog[key],metadata=key==="ps"?await cmsList(env):cfg?.episodeInfo||{};
   if(!cfg||ep>cfg.count||isPremium(cfg,ep)||!(releaseAt(metadata,ep,key)<=Date.now()))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
   if(requiresViewerLogin(ep,key,cfg)&&!await validFreeTicket(env,ep,u.searchParams.get("ticket"),Math.floor(Date.now()/1000),key))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
-  // A verified private copy takes precedence. During migration, signed viewers can use the old bucket.
   const name=episodeObject(ep,key);
-  const bucket=key!=="ps"||await env.PAID_VIDEOS.head(name)?env.PAID_VIDEOS:env.VIDEOS;
-  return await streamObject(req,bucket,name);
+  const bucket=await episodeVideoBucket(env,name,{allowLegacy:key==="ps"||legacyBucketPrivate(env)});
+  return bucket?await streamObject(req,bucket,name):new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
  }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});
  }
 }
@@ -288,6 +292,12 @@ export async function freeVideo(req,env){
 export async function protectFreeEpisode(env,ep){
  if(!episodeNumber("ps",ep))throw Error("Invalid episode.");
  return protectVideoObject(env,episodeObject(ep));
+}
+// Route a canonical object key to its existing bucket; do not modify either bucket.
+export async function episodeVideoBucket(env,name,{allowLegacy=legacyBucketPrivate(env)}={}){
+ if(await env.PAID_VIDEOS.head(name))return env.PAID_VIDEOS;
+ if(allowLegacy&&await env.VIDEOS.head(name))return env.VIDEOS;
+ return null;
 }
 export async function streamObject(req,bucket,name){
  const object=await bucket.head(name);if(!object)return new Response(null,{status:404});

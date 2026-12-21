@@ -1,8 +1,8 @@
 import { isPublicOrigin, siteForOrigin } from "./public-origin.js";
 // Live Stripe checkout. Sandbox data, API keys, customers and webhook are isolated.
 import {authenticatedViewer} from "./viewer-features.js";
-import {cmsList,purchaseCatalog,seriesKey,episodeNumber,episodePrefix} from "./studio-cms.js";
-import {verifyStripeSignature,validPaidEp,isPremium,releaseAt,episodeObject,streamObject,liveMode,liveReady} from "./payments.js";
+import {cmsList,purchaseCatalog,seriesKey,episodeNumber,episodePrefix,legacyBucketPrivate} from "./studio-cms.js";
+import {verifyStripeSignature,validPaidEp,isPremium,releaseAt,episodeObject,episodeVideoBucket,streamObject,liveMode,liveReady} from "./payments.js";
 const ORIGIN="https://tonysigan-rgb.github.io",WORKER="https://pluffy-studio.tonysigan.workers.dev";
 const APP="pluffyminis-live-v1",STRIPE="https://api.stripe.com/v1/";
 const CORS={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
@@ -105,7 +105,7 @@ export async function sellableEpisodes(env,key="ps"){
  if(!seriesKey(key))return {cfg:null,episodes:[]};
  const [catalog,listing,publicListing]=await Promise.all([purchaseCatalog(env),env.PAID_VIDEOS.list({prefix:episodePrefix(key),limit:1000}),env.VIDEOS.list({prefix:episodePrefix(key),limit:1000})]);
  const cfg=catalog[key],metadata=key==="ps"?await cmsList(env):cfg?.episodeInfo||{},privateKeys=new Set(listing.objects.map(x=>x.key)),publicKeys=new Set(publicListing.objects.map(x=>x.key));
- return {cfg,episodes:cfg?.enabled&&!listing.truncated&&!publicListing.truncated?Array.from({length:cfg.count},(_,i)=>i+1).filter(n=>isPremium(cfg,n)&&releaseAt(metadata,n,key)<=Date.now()&&privateKeys.has(episodeObject(n,key))&&!publicKeys.has(episodeObject(n,key))):[]};
+ return {cfg,episodes:cfg?.enabled&&!listing.truncated&&!publicListing.truncated?Array.from({length:cfg.count},(_,i)=>i+1).filter(n=>isPremium(cfg,n)&&releaseAt(metadata,n,key)<=Date.now()&&(legacyBucketPrivate(env)?(privateKeys.has(episodeObject(n,key))||publicKeys.has(episodeObject(n,key))):(privateKeys.has(episodeObject(n,key))&&!publicKeys.has(episodeObject(n,key))))):[]};
 }
 async function mayWatch(env,uid,ep,key="ps"){
  if(!uidOK(uid)||!episodeNumber(key,ep))return false;
@@ -127,7 +127,8 @@ export async function premiumVideo(req,env){
  try{
   const k=await crypto.subtle.importKey("raw",encoder.encode(env.PREMIUM_VIDEO_SECRET),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
   if(!await crypto.subtle.verify("HMAC",k,unhex(sig),encoder.encode((key==="ps"?"pluffy-premium-v1:":"pluffy-premium-v2:"+key+":")+[uid,n,exp,nonce].join(".")))||!await mayWatch(env,uid,ep,key))return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
-  return await streamObject(req,env.PAID_VIDEOS,episodeObject(ep,key));
+  const name=episodeObject(ep,key),bucket=await episodeVideoBucket(env,name);
+  return bucket?await streamObject(req,bucket,name):new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
  }catch{return new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});}
 }
 export async function livePaymentsAPI(req,env){
@@ -146,7 +147,7 @@ export async function livePaymentsAPI(req,env){
   if(b.action==="status")return await status({});
   if(b.action==="watch"){phase="watch";
    const key=b.seriesKey;if(!seriesKey(key)||!ticketReady(env)||!await mayWatch(env,uid,b.ep,key))return json({error:"A real purchase and released episode are required."},403);
-   if(!await env.PAID_VIDEOS.head(episodeObject(b.ep,key)))return json({error:"Episode video is not available yet."},404);
+   if(!await episodeVideoBucket(env,episodeObject(b.ep,key)))return json({error:"Episode video is not available yet."},404);
    return json({url:WORKER+"/api/premium-video?series="+encodeURIComponent(key)+"&ticket="+await signTicket(env,uid,b.ep,Math.floor(Date.now()/1000)+1800,key)});
   }
   // Closing new checkout does not prevent fulfillment or cancellation of existing orders.

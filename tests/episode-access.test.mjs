@@ -105,7 +105,7 @@ test('public player uses dynamic policy, not the old eight-episode boundary',asy
   assert.equal(P.episodes[2].paid,true);assert.equal(P.fileUrl(2),'');
   assert.equal(P.episodes[8].paid,false);assert.equal(P.fileUrl(8),"");assert.equal(P.requiresLogin("ps",9),true);assert.equal(P.episodes[8].uploaded,true);
   assert.equal(P.episodes[9].paid,true);assert.equal(P.fileUrl(9),'');
-  assert.match(P.fileUrl(0),/ps-ep01\.mp4$/);
+  assert.match(P.fileUrl(0),/free-video\?ep=1$/);
 });
 
 test('free playback tickets require active verified viewer session, and cannot unlock paid or unreleased episodes',async()=>{
@@ -178,7 +178,7 @@ test('availability retries after a failed request; live policy controls playback
   assert.equal(attempts,2);assert.equal(live.accessReady,true);
   assert.equal(live.displayAvailability.filter(e=>e.out).length,7);
   assert.equal(live.episodeDisplayStatus(7).out,false);
-  assert.match(live.fileUrl(0),/ps-ep01\.mp4$/);
+  assert.match(live.fileUrl(0),/free-video\?ep=1$/);
   assert.equal(live.fileUrl(3),'');
   const unavailable=async url=>url.includes('/api/cms')?Response.json({}):new Response(null,{status:503});
   const cached=await init(unavailable);
@@ -267,32 +267,26 @@ test("any episode can be Free, Login required or Paid; changing access does not 
  assert.match(html,/value="guest" selected/);assert.match(html,/value="login"/);assert.match(html,/value="paid"/);
 });
 
-test("changing a public episode to Paid or Login creates and verifies a private copy before removing the public one",async()=>{
- const oldDigest=Object.getOwnPropertyDescriptor(crypto,"DigestStream"),oldFixed=globalThis.FixedLengthStream;
- Object.defineProperty(crypto,"DigestStream",{configurable:true,value:class extends WritableStream{
-   constructor(){const chunks=[];let finish;const digest=new Promise(resolve=>finish=resolve);super({write(chunk){chunks.push(Buffer.from(chunk));},async close(){finish(await crypto.subtle.digest("SHA-256",Buffer.concat(chunks)));}});this.digest=digest;}
- }});
- globalThis.FixedLengthStream=class extends TransformStream{constructor(){super();}};
- try{
-  const cms=new PluffyCMS(context(),{}),publicData=new Map(),privateData=new Map();
-  const obj=(key,data,body=false)=>data?{key,size:data.length,etag:"test-etag",version:"test-version",...(body?{body:new Response(data).body}:{})}:null;
-  const VIDEOS={head:async k=>obj(k,publicData.get(k)),get:async k=>obj(k,publicData.get(k),true),delete:async k=>{
-   assert.ok(privateData.has(k));assert.deepEqual(privateData.get(k),publicData.get(k));publicData.delete(k);
-  }};
-  const PAID_VIDEOS={head:async k=>obj(k,privateData.get(k)),get:async k=>obj(k,privateData.get(k),true),put:async(k,stream,options)=>{
-   assert.equal(options.onlyIf.get("If-None-Match"),"*");assert.ok(!privateData.has(k));const b=Buffer.from(await new Response(stream).arrayBuffer());
-   assert.equal(options.sha256,Buffer.from(await crypto.subtle.digest("SHA-256",b)).toString("hex"));privateData.set(k,b);return obj(k,b);
-  }};
-  const env={CMS:stub(cms),VIDEOS,PAID_VIDEOS};
-  for(const [n,access] of [[2,"paid"],[3,"login"]]){
-    const key=epKey(n);publicData.set(key,Buffer.from("video bytes "+n));
-    await saveCMS(form(n,access),env);
-    assert.equal(publicData.has(key),false);assert.ok(privateData.has(key));assert.equal(episodeAccess("ps",n,cms.episodes("ps")[n]),access);
-    await saveCMS(form(n,"guest"),env);assert.ok(privateData.has(key));assert.equal(publicData.has(key),false);
-  }
-  const key=epKey(1);publicData.set(key,Buffer.from("real video"));privateData.set(key,Buffer.from("wrong data"));
-  await assert.rejects(saveCMS(form(1,"paid"),env),/could not be safely moved/);assert.ok(publicData.has(key));assert.equal(episodeAccess("ps",1,cms.episodes("ps")[1]),"free");
- }finally{if(oldDigest)Object.defineProperty(crypto,"DigestStream",oldDigest);else delete crypto.DigestStream;if(oldFixed)globalThis.FixedLengthStream=oldFixed;else delete globalThis.FixedLengthStream;}
+test("switch legacy episode access repeatedly without copying, deleting, or overwriting a video",async()=>{
+ const cms=new PluffyCMS(context(),{}),keys=[epKey(1),epKey(3)];
+ const forbidden=()=>assert.fail("Access settings must not write any R2 object");
+ const VIDEOS={...r2(keys),put:forbidden,delete:forbidden},PAID_VIDEOS={...r2([]),put:forbidden,delete:forbidden};
+ const env={CMS:stub(cms),VIDEOS,PAID_VIDEOS,PREMIUM_VIDEO_SECRET:"test-only-free-ticket-secret-0123456789"};
+ await assert.rejects(saveCMS(form(1,"paid"),env),/Direct public access must be disabled/);
+ env.LEGACY_VIDEO_BUCKET_PRIVATE="1";
+ const req=(n,t)=>new Request("https://example/api/free-video?ep="+n+(t?"&ticket="+t:""),{method:"HEAD"});
+ for(const n of [1,3]){
+  await saveCMS(form(n,"guest"),env);assert.equal((await freeVideo(req(n),env)).status,200);
+  await saveCMS(form(n,"login"),env);assert.equal((await freeVideo(req(n),env)).status,403);
+  const ticket=await signFreeTicket(env,n,Math.floor(Date.now()/1000)+1200);
+  assert.equal((await freeVideo(req(n,ticket),env)).status,200);
+  await saveCMS(form(n,"paid"),env);assert.equal((await freeVideo(req(n,ticket),env)).status,403);
+  await saveCMS(form(n,"guest"),env);assert.equal((await freeVideo(req(n),env)).status,200);
+ }
+ assert.deepEqual((await VIDEOS.list()).objects.map(o=>o.key),keys);
+ assert.equal((await PAID_VIDEOS.list()).objects.length,0);
+ const result=await (await paidAvailability(new Request("https://example/api/paid-availability"),env)).json();
+ assert.equal(result.episodes[1].uploaded,true);assert.equal(result.episodes[3].released,true);
 });
 
 test("viewer UI honors login on early episodes and guest playback on later episodes",async()=>{

@@ -19,25 +19,26 @@ JUNK = re.compile(r"^(thanks for watching|thank you for watching|please subscrib
 
 def config():
     js = open(os.path.join(ROOT, "pluffy-data.js"), encoding="utf-8").read()
-    base = re.search(r'videoBase:\s*"([^"]+)"', js).group(1)
     pattern = re.search(r'videoPattern:\s*"([^"]+)"', js).group(1)
     total = len(re.findall(r'\{\s*title:\s*"Episode \d+"', js))
-    return base.rstrip("/") + "/", pattern, total
+    return pattern, total
 
 
 STUDIO_INVENTORY = "https://pluffy-studio.tonysigan.workers.dev/api/paid-availability"
 PRIVATE_BUCKET = "pluffy-minis-paid"
+LEGACY_BUCKET = "pluffy-minis"
 PS_PREFIX = "P.S. I Think, I Like You/"
 UA = {"User-Agent": "Mozilla/5.0 (pluffy-auto-subs)"}
 
 
 def pending_episodes(test=None):
-    base, pattern, default_total = config()
+    pattern, default_total = config()
     req = urllib.request.Request(STUDIO_INVENTORY, headers=UA)
     with urllib.request.urlopen(req, timeout=30) as response:
         inventory = json.load(response)
     public = inventory.get("publicEpisodes")
-    private = inventory.get("episodes")
+    private = inventory.get("privateEpisodes", inventory.get("episodes"))
+    legacy = inventory.get("legacyEpisodes", {})
     if not isinstance(public, dict) or not isinstance(private, dict):
         raise RuntimeError("Studio episode inventory unavailable; retry rather than silently skipping.")
     total = int(inventory.get("catalog", {}).get("ps", {}).get("count", default_total))
@@ -53,31 +54,24 @@ def pending_episodes(test=None):
             if item.get("released"):
                 todo.append((n, "private", PS_PREFIX + name))
             # Do not publish the dialogue of unreleased private episodes.
-        elif public.get(str(n)):
-            todo.append((n, "public", base + name))
+        elif public.get(str(n)) and legacy.get(str(n), {}).get("released", True):
+            todo.append((n, "legacy", PS_PREFIX + name))
         if len(todo) >= MAX_PER_RUN:
             break
     return todo
 
 
 def download_episode(kind, location, path):
-    if kind == "private":
-        if not os.environ.get("CLOUDFLARE_API_TOKEN") or not os.environ.get("CLOUDFLARE_ACCOUNT_ID"):
-            raise RuntimeError("Existing Cloudflare Actions credentials are missing.")
-        # The authenticated CLI reads the object into a temporary runner file.
-        # No bucket visibility, ACL, playback or payment setting is changed.
-        subprocess.run(["wrangler", "r2", "object", "get", PRIVATE_BUCKET+"/"+location,
-                        "--remote", "--file", path], check=True, timeout=900)
-        if not os.path.isfile(path) or os.path.getsize(path) == 0:
-            raise RuntimeError("Private episode download produced no video.")
-        return
-    req = urllib.request.Request(location, headers=UA)
-    with urllib.request.urlopen(req, timeout=300) as response, open(path, "wb") as f:
-        while True:
-            chunk = response.read(1 << 20)
-            if not chunk:
-                break
-            f.write(chunk)
+    if kind not in ("private", "legacy"):
+        raise ValueError("Unknown storage source.")
+    if not os.environ.get("CLOUDFLARE_API_TOKEN") or not os.environ.get("CLOUDFLARE_ACCOUNT_ID"):
+        raise RuntimeError("Existing Cloudflare Actions credentials are missing.")
+    bucket = PRIVATE_BUCKET if kind == "private" else LEGACY_BUCKET
+    # Authenticated, read-only access from the existing bucket, regardless of viewer access.
+    subprocess.run(["wrangler", "r2", "object", "get", bucket+"/"+location,
+                    "--remote", "--file", path], check=True, timeout=900)
+    if not os.path.isfile(path) or os.path.getsize(path) == 0:
+        raise RuntimeError("Episode download produced no video.")
 
 
 def load_audio(path):
@@ -191,3 +185,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
