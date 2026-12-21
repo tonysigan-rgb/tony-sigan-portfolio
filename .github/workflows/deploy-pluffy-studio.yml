@@ -17,6 +17,7 @@ on:
       - 'cloudflare/audience-analytics.js'
       - 'cloudflare/viewer-features.js'
       - 'cloudflare/payments.js'
+      - 'cloudflare/protect-video.js'
       - 'cloudflare/live-payments.js'
       - 'tests/live-payments.test.mjs'
       - 'cloudflare/wrangler.studio.json'

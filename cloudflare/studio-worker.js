@@ -201,7 +201,7 @@ export default {async fetch(req,env){
       if(u.pathname==="/cms/teaser"){const series=await saveTeaser(form,env);return reply(null,303,{"Location":"/?series="+encodeURIComponent(series)+"&teaserSaved=1#teasers"});}
       if(u.pathname==="/cms/series"){const series=await saveSeries(form,env);return reply(null,303,{"Location":"/?series="+encodeURIComponent(series)+"&seriesSaved=1#series-settings"});}
       const {series,n}=await saveCMS(form,env);return reply(null,303,{"Location":"/?series="+encodeURIComponent(series)+"&edit="+n+"&saved=1#cms"});
-    }catch(e){if(u.pathname.startsWith("/cms/album/"))return html('<title>Album error</title><h1>Unable to update album</h1><p>'+esc(e.message)+'</p><a href="/?albums=1&amp;album='+encodeURIComponent(form.get("album")||"")+'">Return to album</a>',400);const series=form.get("series");return html("<!doctype html><title>Studio error</title><h1>Unable to save</h1><p>"+esc(e.message)+"</p><a href=\"/"+(seriesKey(series)?"?series="+encodeURIComponent(series):"")+"\">Return to Studio</a>",400);}
+    }catch(e){if(u.pathname.startsWith("/cms/album/"))return html('<title>Album error</title><h1>Unable to update album</h1><p>'+esc(e.message)+'</p><a href="/?albums=1&amp;album='+encodeURIComponent(form.get("album")||"")+'">Return to album</a>',400);const series=form.get("series"),n=Number(form.get("episode")),back=seriesKey(series)?"/?series="+encodeURIComponent(series)+(episodeNumber(series,n)?"&edit="+n+"#cms":"#series-settings"):"/";return html('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unable to save · Pluffy Studio</title><style>body{background:#100f16;color:#f6f2fc;font:16px/1.5 system-ui,sans-serif;padding:24px;max-width:680px;margin:40px auto}main{background:#1a1822;border:1px solid #393443;padding:24px;border-radius:12px}a{color:#ffdf42}p{overflow-wrap:anywhere}</style><main><h1>Unable to save</h1><p>'+esc(e.message)+'</p><a href="'+esc(back)+'">Return to Studio</a></main></html>',400);}
   }
   if(req.method==="POST"&&["/login","/logout"].includes(u.pathname)){
     const origin=req.headers.get("Origin");
@@ -240,7 +240,7 @@ export default {async fetch(req,env){
     }
     if(req.method!=="GET")return reply("Method not allowed",405);
     const found=await videos(env),token=await studioCsrf(req,env);
-    const rows=Array.from({length:37},(_,i)=>i+4).map(ep=>{
+    const rows=Array.from({length:40},(_,i)=>i+1).map(ep=>{
       const key=PREFIX+"ps-ep"+pad(ep)+".mp4",pub=found.has("public:"+key),priv=found.has("private:"+key);
       if(!pub&&!priv)return "";
       return '<li><b>EP'+pad(ep)+'</b> — '+(pub?'Public'+(priv?' and private':''):'Private (protected)')+(pub?'<form method="POST" action="/protect-episodes">'+csrfField(token)+'<input type="hidden" name="ep" value="'+ep+'"><button type="submit">Verify &amp; move EP'+pad(ep)+' to private storage</button></form>':'')+'</li>';

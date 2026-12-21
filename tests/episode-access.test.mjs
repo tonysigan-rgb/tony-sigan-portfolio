@@ -31,7 +31,9 @@ const form=(n,access)=>{const f=new FormData();for(const [k,v] of Object.entries
 test('defaults and noncontiguous changes are reflected in the catalog',async()=>{
   const cms=new PluffyCMS(context(),{});
   assert.deepEqual(cms.purchaseCatalog().ps.premiumEpisodes,Array.from({length:32},(_,i)=>i+9));
-  assert.equal(episodeAccess('ps',5,null),'free');
+  assert.equal(episodeAccess('ps',5,null),'login');
+  assert.equal(episodeAccess('ps',5,{access:'free'}),'login');
+  assert.equal(episodeAccess('ps',5,{access:'guest'}),'free');
   assert.deepEqual(premiumEpisodeNumbers('i-dont-want-to-live-yet',5,{1:{access:'paid'},4:{access:'free'}},{free:2}),[1]);
   const env={CMS:stub(cms),VIDEOS:r2()};
   await saveCMS(form(3,'paid'),env);
@@ -242,4 +244,64 @@ test("watch gateway sends guests to sign-in, unpaid premium viewers to checkout,
  assert.equal((await simulate({key:"ps",ep:9,signed:false})).login.hidden,false);
  assert.match((await simulate({key:"ps",ep:4,signed:true})).redirect,/drama\.html/);
  assert.equal((await simulate({key:"ps",ep:9,signed:true,owned:{ps:{series:true,episodes:[]}}})).watchRequests,1);
+});
+
+test("any episode can be Free, Login required or Paid; changing access does not remove purchase entitlements",async()=>{
+ const cms=new PluffyCMS(context(),{}),env={CMS:stub(cms),VIDEOS:r2(),PAID_VIDEOS:r2([epKey(2),epKey(9)]),PREMIUM_VIDEO_SECRET:"test-only-free-ticket-secret-0123456789"};
+ await saveCMS(form(2,"login"),env);
+ await saveCMS(form(9,"guest"),env);
+ let cfg=cms.purchaseCatalog().ps;
+ assert.ok(cfg.loginEpisodes.includes(2));assert.ok(!cfg.loginEpisodes.includes(9));assert.ok(!cfg.premiumEpisodes.includes(9));
+ const req=(n,t)=>new Request('https://public/api/free-video?ep='+n+(t?"&ticket="+t:""),{method:"HEAD"});
+ assert.equal((await freeVideo(req(2),env)).status,403);
+ const ticket=await signFreeTicket(env,2,Math.floor(Date.now()/1000)+1200);
+ assert.equal(await validFreeTicket(env,2,ticket),true);
+ assert.equal((await freeVideo(req(2,ticket),env)).status,200);
+ assert.equal((await freeVideo(req(9),env)).status,200);
+ await saveCMS(form(2,"paid"),env);
+ assert.equal((await freeVideo(req(2,ticket),env)).status,403);
+ assert.ok(cms.purchaseCatalog().ps.premiumEpisodes.includes(2));
+ await saveCMS(form(2,"guest"),env);
+ assert.equal((await freeVideo(req(2),env)).status,200);
+ const html=cmsPanel("ps",cms.settings(),cms.episodes("ps"),2,"token", "", new Set([epKey(2)]));
+ assert.match(html,/value="guest" selected/);assert.match(html,/value="login"/);assert.match(html,/value="paid"/);
+});
+
+test("changing a public episode to Paid or Login creates and verifies a private copy before removing the public one",async()=>{
+ const oldDigest=Object.getOwnPropertyDescriptor(crypto,"DigestStream"),oldFixed=globalThis.FixedLengthStream;
+ Object.defineProperty(crypto,"DigestStream",{configurable:true,value:class extends WritableStream{
+   constructor(){const chunks=[];let finish;const digest=new Promise(resolve=>finish=resolve);super({write(chunk){chunks.push(Buffer.from(chunk));},async close(){finish(await crypto.subtle.digest("SHA-256",Buffer.concat(chunks)));}});this.digest=digest;}
+ }});
+ globalThis.FixedLengthStream=class extends TransformStream{constructor(){super();}};
+ try{
+  const cms=new PluffyCMS(context(),{}),publicData=new Map(),privateData=new Map();
+  const obj=(key,data,body=false)=>data?{key,size:data.length,etag:"test-etag",version:"test-version",...(body?{body:new Response(data).body}:{})}:null;
+  const VIDEOS={head:async k=>obj(k,publicData.get(k)),get:async k=>obj(k,publicData.get(k),true),delete:async k=>{
+   assert.ok(privateData.has(k));assert.deepEqual(privateData.get(k),publicData.get(k));publicData.delete(k);
+  }};
+  const PAID_VIDEOS={head:async k=>obj(k,privateData.get(k)),get:async k=>obj(k,privateData.get(k),true),put:async(k,stream,options)=>{
+   assert.equal(options.onlyIf.get("If-None-Match"),"*");assert.ok(!privateData.has(k));const b=Buffer.from(await new Response(stream).arrayBuffer());
+   assert.equal(options.sha256,Buffer.from(await crypto.subtle.digest("SHA-256",b)).toString("hex"));privateData.set(k,b);return obj(k,b);
+  }};
+  const env={CMS:stub(cms),VIDEOS,PAID_VIDEOS};
+  for(const [n,access] of [[2,"paid"],[3,"login"]]){
+    const key=epKey(n);publicData.set(key,Buffer.from("video bytes "+n));
+    await saveCMS(form(n,access),env);
+    assert.equal(publicData.has(key),false);assert.ok(privateData.has(key));assert.equal(episodeAccess("ps",n,cms.episodes("ps")[n]),access);
+    await saveCMS(form(n,"guest"),env);assert.ok(privateData.has(key));assert.equal(publicData.has(key),false);
+  }
+  const key=epKey(1);publicData.set(key,Buffer.from("real video"));privateData.set(key,Buffer.from("wrong data"));
+  await assert.rejects(saveCMS(form(1,"paid"),env),/could not be safely moved/);assert.ok(publicData.has(key));assert.equal(episodeAccess("ps",1,cms.episodes("ps")[1]),"free");
+ }finally{if(oldDigest)Object.defineProperty(crypto,"DigestStream",oldDigest);else delete crypto.DigestStream;if(oldFixed)globalThis.FixedLengthStream=oldFixed;else delete globalThis.FixedLengthStream;}
+});
+
+test("viewer UI honors login on early episodes and guest playback on later episodes",async()=>{
+ const mockData={catalog:{ps:{count:40,free:8,premiumEpisodes:[3,10],loginEpisodes:[2]}},episodes:{2:{uploaded:true,released:true},9:{uploaded:true,released:true}},publicEpisodes:{1:true}};
+ const memory={getItem:()=>null,setItem:()=>{}},scope={window:{PLUFFY_AUTH:{hasSession:()=>false}},localStorage:memory,sessionStorage:memory,location:{pathname:"/app.html"},fetch:async url=>url.includes("paid-availability")?Response.json(mockData):url.includes("/api/cms")?Response.json({}):new Response(null,{status:404}),AbortController,AbortSignal,setTimeout,clearTimeout,Date,URL,URLSearchParams,console};
+ runInNewContext(readFileSync(new URL("../pluffy-data.js",import.meta.url),"utf8"),scope);
+ await new Promise(ok=>scope.window.PLUFFY.whenReady(ok));
+ runInNewContext(readFileSync(new URL("../pluffy-access.js",import.meta.url),"utf8"),scope);
+ const P=scope.window.PLUFFY,A=scope.window.PLUFFY_ACCESS;
+ assert.equal(P.requiresLogin("ps",2),true);assert.equal(P.fileUrl(1),"");assert.equal(P.requiresLogin("ps",9),false);assert.match(P.fileUrl(8),/free-video\?ep=9/);
+ assert.match(A.episodeURL("ps",2),/login=1/);assert.match(A.episodeURL("ps",9),/^drama\.html\?/);assert.match(A.episodeURL("ps",3),/premium=1/);
 });

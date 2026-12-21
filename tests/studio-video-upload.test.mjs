@@ -92,3 +92,14 @@ test("other series use the series-specific private R2 key and preserve planned a
  assert.equal((await api("finish",ep,null,{id:j.id},true,series)).status,200);
  assert.equal(cms.episodes(series)[ep].access,"paid");assert.ok(await PAID_VIDEOS.head(key));assert.equal(await PAID_VIDEOS.head(episodeStorageKey("ps",ep)),null);
 });
+test("upload selector supports explicit guest and login access independently of the episode number",async()=>{
+ const {api,cms,PAID_VIDEOS}=await fixture();
+ for(const [ep,mode] of [[11,"guest"],[1,"login"]]){
+ const j=await (await api("start",ep,startBody(16,mode))).json();
+ assert.equal((await api("part",ep,video(),{id:j.id,part:1})).status,200);
+ assert.equal((await api("finish",ep,null,{id:j.id})).status,200);
+ assert.equal(cms.episodes("ps")[ep].access,mode);
+ assert.ok(await PAID_VIDEOS.head(episodeStorageKey("ps",ep)));
+ }
+ const cfg=cms.purchaseCatalog().ps;assert.ok(!cfg.premiumEpisodes.includes(11));assert.ok(!cfg.loginEpisodes.includes(11));assert.ok(cfg.loginEpisodes.includes(1));
+});

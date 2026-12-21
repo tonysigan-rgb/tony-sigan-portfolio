@@ -1,3 +1,4 @@
+import { protectVideoObject } from "./protect-video.js";
 import { initVideoUploads, videoUploadRoute, videoUploadPanel } from "./studio-video-upload.js";
 import { isPublicOrigin } from "./public-origin.js";
 import { DurableObject } from "cloudflare:workers";
@@ -41,7 +42,9 @@ function readPublicProfile(profile){const p=cleanProfile(profile);return {...p,p
 const validStatus=k=>typeof k==="string"&&Object.hasOwn(STATUSES,k);
 const statusBadge=k=>'<span class="production-status st-'+k+'">'+STATUSES[k]+'</span>';
 const statusOptions=(current,automatic="")=>(automatic?'<option value=""'+(!current?' selected':'')+'>Automatic ('+STATUSES[automatic]+')</option>':'')+Object.entries(STATUSES).map(([k,v])=>'<option value="'+k+'"'+(current===k?' selected':'')+'>'+v+'</option>').join("");
-export const episodeAccess=(key,n,override)=>["free","paid"].includes(override?.access)?override.access:n<=8?"free":"paid";
+// "free" in older saved overrides meant guest for EP01–03 and sign-in otherwise.
+// "guest" is the explicit, episode-independent Free choice going forward.
+export const episodeAccess=(key,n,override)=>override?.access==="paid"?"paid":override?.access==="login"?"login":override?.access==="guest"?"free":override?.access==="free"?(n<=3?"free":"login"):n<=3?"free":n<=8?"login":"paid";
 export const episodeNumber=(key,n)=>seriesKey(key)&&Number.isInteger(n)&&n>=1&&n<=(key==="ps"?40:MAX_EPISODES);
 export const episodePrefix=key=>key==="ps"?"P.S. I Think, I Like You/":"series/"+key+"/";
 export const episodeStorageKey=(key,n)=>episodePrefix(key)+(key==="ps"?"ps-ep":"ep")+String(n).padStart(2,"0")+".mp4";
@@ -102,7 +105,7 @@ function validate(form,previous){
   }
   const status=form.get("production_status")||"";if(status&&!validStatus(status))throw Error("Invalid production status.");
   const access=form.get("episode_access")||"default";
-  if(!["default","free","paid"].includes(access))throw Error("Choose Free, Paid or Series default.");
+  if(!["default","free","guest","login","paid"].includes(access))throw Error("Choose Free, Login required, Paid or Series default.");
   return {n,name,plot,release,tracks,status,access};
 }
 function songRow(t={}){
@@ -122,9 +125,9 @@ export class PluffyCMS extends DurableObject{
       const p=this.profile(key).published||baseProfile(key),pub=readPublicProfile(p);
       const count=key==="ps"?40:validCount(p.purchase?.count)?p.purchase.count:SERIES[key]?.count||0;
       const free=Math.min(8,count),overrides=this.episodes(key);
-      const premiumEpisodes=premiumEpisodeNumbers(key,count,overrides);
+      const premiumEpisodes=premiumEpisodeNumbers(key,count,overrides),loginEpisodes=Array.from({length:count},(_,i)=>i+1).filter(n=>episodeAccess(key,n,overrides[n])==="login");
       const episodeInfo=Object.fromEntries(Object.entries(overrides).filter(([n])=>Number(n)<=count).map(([n,v])=>[n,{name:v.name||"",plot:v.plot||"",release:v.release||""}]));
-      return [key,{title:pub.title,poster:pub.poster,enabled:premiumEpisodes.length>0,count,free,guestEpisodes:Math.min(3,count),premiumEpisodes,episodeInfo}];
+      return [key,{title:pub.title,poster:pub.poster,enabled:premiumEpisodes.length>0,count,free,guestEpisodes:Math.min(3,count),premiumEpisodes,loginEpisodes,episodeInfo}];
     }));
   }
   albumsVisible(){return this.sql.exec("SELECT value FROM platform_settings WHERE key=?","albums_visible").toArray()[0]?.value==="1";}
@@ -317,7 +320,7 @@ export class PluffyCMS extends DurableObject{
         if(series==="ps")this.sql.exec("DELETE FROM episode_overrides WHERE ep=?",b.n);
         else this.sql.exec("DELETE FROM series_episode_overrides WHERE series=? AND ep=?",series,b.n);
       }else{
-        if((b.status&&!validStatus(b.status))||(b.access&&!["default","free","paid"].includes(b.access)))return Response.json({error:"Invalid episode settings"},{status:400});
+        if((b.status&&!validStatus(b.status))||(b.access&&!["default","free","guest","login","paid"].includes(b.access)))return Response.json({error:"Invalid episode settings"},{status:400});
         const value=JSON.stringify(b),updated=new Date().toISOString();
         if(series==="ps")this.sql.exec("INSERT INTO episode_overrides VALUES(?,?,?) ON CONFLICT(ep) DO UPDATE SET value=excluded.value,updated=excluded.updated",b.n,value,updated);
         else this.sql.exec("INSERT INTO series_episode_overrides VALUES(?,?,?,?) ON CONFLICT(series,ep) DO UPDATE SET value=excluded.value,updated=excluded.updated",series,b.n,value,updated);
@@ -366,10 +369,14 @@ export async function saveCMS(form,env){
   const reset=form.get("action")==="reset";
   const previous=(await studioEpisodes(env,series))[n]||defaultEpisode(series,n);
   const b=reset?{n,series}:{...validate(form,previous.tracks),series};
-  if(episodeNumber(series,n)&&episodeAccess(series,n,b)==="paid"&&episodeAccess(series,n,previous)!=="paid"){
-    // A public R2 URL bypasses any checkout. Never silently label a publicly hosted video paid.
+  if(episodeNumber(series,n)&&episodeAccess(series,n,b)!=="free"){
     const key=episodeStorageKey(series,n);
-    if(await env.VIDEOS.head(key))throw Error("Episode "+n+" is stored in the public video bucket. Copy it to pluffy-minis-paid, verify the private copy, then remove the public copy before making it paid. No changes saved.");
+    // A public R2 link bypasses sign-in or checkout. Only remove it after
+    // copying and verifying the full private video. Never change access if migration fails.
+    if(await env.VIDEOS.head(key)){
+      try{await protectVideoObject(env,key);}
+      catch(e){throw Error("Episode "+n+" could not be safely moved from the public video bucket. "+e.message+" No access changes saved.");}
+    }
   }
   const r=await stub(env).fetch("https://cms.internal/"+(reset?"reset":"save"),{method:"POST",body:JSON.stringify(b)});if(!r.ok)throw Error("Storage write failed.");return {series,n};
 }
@@ -407,18 +414,18 @@ export function cmsPanel(series,settings,overrides,selected,token,message="",vid
   if(!count)return '<section id="cms" class="panel cms"><h2>Episode manager</h2><p>No episodes planned yet.</p><a href="#series-settings">Set the number of episodes in Series settings →</a></section>';
   const n=Math.min(episode(selected)||1,count),d=overrides[n]||defaultEpisode(series,n),custom=!!overrides[n];
   const automatic=autoEpisodeStatus(series,n,d,videos),chosen=validStatus(d.status)?d.status:automatic;
-  const access=episodeAccess(series,n,d,settings[series].purchase),accessOptions=[["default","Series default ("+episodeAccess(series,n,null,settings[series].purchase)+")"],["free","Free"],["paid","Paid"]].map(([k,label])=>'<option value="'+k+'"'+((d.access||"default")===k?' selected':'')+'>'+esc(label)+'</option>').join("");
+  const access=episodeAccess(series,n,d,settings[series].purchase),selectedAccess=d.access==="free"?(n<=3?"guest":"login"):(d.access||"default"),accessOptions=[["default","Series default ("+episodeAccess(series,n,null,settings[series].purchase)+")"],["guest","Free — anyone can watch"],["login","Login required — signed-in viewers"],["paid","Paid — episode or season pass"]].map(([k,label])=>'<option value="'+k+'"'+(selectedAccess===k?' selected':'')+'>'+esc(label)+'</option>').join("");
   const size=48,start=Math.floor((n-1)/size)*size+1,end=Math.min(start+size-1,count);
   const nav=Array.from({length:end-start+1},(_,i)=>{
     const num=start+i,ep=overrides[num]||defaultEpisode(series,num),state=validStatus(ep.status)?ep.status:autoEpisodeStatus(series,num,ep,videos);
-    return '<a class="ep-pick st-'+state+(num===n?' selected':'')+'" href="'+episodeURL(series,num)+'" title="'+STATUSES[state]+' · '+episodeAccess(series,num,ep,settings[series].purchase)+'" aria-label="Episode '+num+' — '+STATUSES[state]+' · '+episodeAccess(series,num,ep,settings[series].purchase)+'"'+(num===n?' aria-current="page"':'')+'>'+num+'<small style="display:block;font-size:.6rem">'+(episodeAccess(series,num,ep,settings[series].purchase)==="paid"?'PAID':num>=4?'LOGIN':'FREE')+'</small></a>';
+    return '<a class="ep-pick st-'+state+(num===n?' selected':'')+'" href="'+episodeURL(series,num)+'" title="'+STATUSES[state]+' · '+episodeAccess(series,num,ep,settings[series].purchase)+'" aria-label="Episode '+num+' — '+STATUSES[state]+' · '+episodeAccess(series,num,ep,settings[series].purchase)+'"'+(num===n?' aria-current="page"':'')+'>'+num+'<small style="display:block;font-size:.6rem">'+(episodeAccess(series,num,ep,settings[series].purchase)==="paid"?'PAID':episodeAccess(series,num,ep,settings[series].purchase)==="login"?'LOGIN':'FREE')+'</small></a>';
   }).join("");
   const paging=(start>1?'<a href="'+episodeURL(series,start-1)+'">‹ Previous</a>':'')+(end<count?'<a href="'+episodeURL(series,end+1)+'">Next ›</a>':'');
   const available=videos?videos.has(episodeStorageKey(series,n)):null;
   const actual=series!=="ps"?(available===null?"Video availability unknown. ":available?"Private video uploaded. ":"Video not uploaded. ")+"Private R2 path: "+episodeStorageKey(series,n)+".":n>40?"Episode "+n+" is saved as a Studio planning entry; the current public player supports episodes 1–40.":available===null?"Video availability unknown.":available?"Video uploaded. Release still follows its date.":"Video not uploaded.";
   const canPublish=episodeNumber(series,n)&&settings[series].published;
-  const publicPaid=canPublish&&access==="paid"&&videos?.has("public:"+episodeStorageKey(series,n));
-  return '<section id="cms" class="panel cms"><div class="section-head"><h2>Episode manager</h2><span class="muted">'+count+' planned</span></div><div class="episode-picker-layout"><div><form method="get" action="/#cms" class="jump-form"><input type="hidden" name="series" value="'+esc(series)+'"><label for="jump-episode">Go to episode</label><div class="jump-row"><input type="number" id="jump-episode" name="edit" min="1" max="'+count+'" value="'+n+'" required><button type="submit">Go</button></div></form><div class="ep-picks">'+nav+'</div><div class="pager"><span>'+start+'–'+end+' of '+count+'</span>'+paging+'</div></div><aside class="status-legend" aria-label="Episode status legend"><h3>Status guide</h3>'+Object.keys(STATUSES).map(k=>statusBadge(k)).join("")+'<p class="muted">Select a number to edit its details and status.</p></aside></div><div class="section-head episode-edit-title"><h3>Episode '+n+'</h3>'+statusBadge(chosen)+'</div><p class="muted">'+esc(actual)+' '+(custom?'Saved details.':'Default details.')+'</p>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+(publicPaid?'<p class="notice">Warning: this paid episode has a public video copy. Remove the public copy after verifying private storage.</p>':'')+(episodeNumber(series,n)?videoUploadPanel(series,n,access,videos?!!(available||videos.has("public:"+episodeStorageKey(series,n))):null):"")+thumbnailEditor+'<form method="post" action="/cms/save"><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="series" value="'+esc(series)+'"><input type="hidden" name="episode" value="'+n+'"><label for="episode-status">Episode status</label><select id="episode-status" name="production_status">'+statusOptions(validStatus(d.status)?d.status:"",automatic)+'</select><label for="episode-access">Viewer access</label><select id="episode-access" name="episode_access">'+accessOptions+'</select><p class="muted">Currently '+access.toUpperCase()+'. Saving changes the purchase classification for this episode immediately if the series is published. Paid episodes require private video storage; real purchases unlock released premium episodes only. Test purchases never unlock actual content. Free episodes 1–3 can play as a guest; later free episodes require sign-in. Existing purchase grants are retained.</p><label>Episode name (optional)</label><input name="name" maxlength="160" value="'+esc(d.name)+'"><label>Episode plot</label><textarea name="plot" rows="4" maxlength="2000">'+esc(d.plot)+'</textarea><label>Release date (08:00 MYT; empty = immediate, if uploaded)</label><input type="date" name="release" value="'+esc(d.release)+'"><p class="muted">'+(canPublish?'Saving title, plot, date and music updates public metadata.':'Episode details are saved privately in Studio.')+' Production status and viewer access are independent.</p><h3>Soundtrack credits</h3><p class="muted">Enter the title, singer and official Epidemic Sound song link.</p><input type="hidden" name="song_form" value="1"><div id="songs">'+(d.tracks.length?d.tracks.map(songRow).join(""):songRow())+'</div><template id="song-template">'+songRow()+'</template><p><button type="button" id="add-song">+ Add another song</button></p><script src="/cms-form.js" defer></script><div class="actions"><button name="action" value="save">'+(canPublish?'Save &amp; publish metadata':'Save episode')+'</button><button name="action" value="reset" formnovalidate>Restore defaults</button></div></form></section>';
+  const publicPaid=access!=="free"&&videos?.has("public:"+episodeStorageKey(series,n));
+  return '<section id="cms" class="panel cms"><div class="section-head"><h2>Episode manager</h2><span class="muted">'+count+' planned</span></div><div class="episode-picker-layout"><div><form method="get" action="/#cms" class="jump-form"><input type="hidden" name="series" value="'+esc(series)+'"><label for="jump-episode">Go to episode</label><div class="jump-row"><input type="number" id="jump-episode" name="edit" min="1" max="'+count+'" value="'+n+'" required><button type="submit">Go</button></div></form><div class="ep-picks">'+nav+'</div><div class="pager"><span>'+start+'–'+end+' of '+count+'</span>'+paging+'</div></div><aside class="status-legend" aria-label="Episode status legend"><h3>Status guide</h3>'+Object.keys(STATUSES).map(k=>statusBadge(k)).join("")+'<p class="muted">Select a number to edit its details and status.</p></aside></div><div class="section-head episode-edit-title"><h3>Episode '+n+'</h3>'+statusBadge(chosen)+'</div><p class="muted">'+esc(actual)+' '+(custom?'Saved details.':'Default details.')+'</p>'+(message?'<p role="status" class="notice">'+esc(message)+'</p>':'')+(publicPaid?'<p class="notice">This restricted episode has a public video copy. Saving will safely move it to private storage before applying access.</p>':'')+(episodeNumber(series,n)?videoUploadPanel(series,n,access,videos?!!(available||videos.has("public:"+episodeStorageKey(series,n))):null):"")+thumbnailEditor+'<form method="post" action="/cms/save"><input type="hidden" name="csrf" value="'+esc(token)+'"><input type="hidden" name="series" value="'+esc(series)+'"><input type="hidden" name="episode" value="'+n+'"><label for="episode-status">Episode status</label><select id="episode-status" name="production_status">'+statusOptions(validStatus(d.status)?d.status:"",automatic)+'</select><label for="episode-access">Viewer access</label><select id="episode-access" name="episode_access">'+accessOptions+'</select><p class="muted">Currently '+access.toUpperCase()+'. Choose Free for everyone, Login required for signed-in viewers, or Paid for purchasers, for any episode. Saving restricted access automatically verifies a private copy and removes any public copy first. Existing purchase grants, episode price and season-pass price are unchanged.</p><label>Episode name (optional)</label><input name="name" maxlength="160" value="'+esc(d.name)+'"><label>Episode plot</label><textarea name="plot" rows="4" maxlength="2000">'+esc(d.plot)+'</textarea><label>Release date (08:00 MYT; empty = immediate, if uploaded)</label><input type="date" name="release" value="'+esc(d.release)+'"><p class="muted">'+(canPublish?'Saving title, plot, date and music updates public metadata.':'Episode details are saved privately in Studio.')+' Production status and viewer access are independent.</p><h3>Soundtrack credits</h3><p class="muted">Enter the title, singer and official Epidemic Sound song link.</p><input type="hidden" name="song_form" value="1"><div id="songs">'+(d.tracks.length?d.tracks.map(songRow).join(""):songRow())+'</div><template id="song-template">'+songRow()+'</template><p><button type="button" id="add-song">+ Add another song</button></p><script src="/cms-form.js" defer></script><div class="actions"><button name="action" value="save">'+(canPublish?'Save &amp; publish metadata':'Save episode')+'</button><button name="action" value="reset" formnovalidate>Restore defaults</button></div></form></section>';
 }
 
 

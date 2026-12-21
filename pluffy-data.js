@@ -221,7 +221,7 @@ window.PLUFFY.soundtrack = {
   }catch{return null;}};
   P.episodeDisplayStatus=i=>P.displayAvailability?.[i]||null;
   P.isPremium=(key,n)=>{const cfg=P.catalog[key];return cfg?(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(n):n>cfg.free&&n<=cfg.count):Number.isInteger(n)&&n>=9&&n<=(key==="ps"?40:999);};
-  P.requiresLogin=(key,n)=>Number.isInteger(n)&&n>=4&&n<=(key==="ps"?40:999)&&!P.isPremium(key,n);
+  P.requiresLogin=(key,n)=>Number.isInteger(n)&&n>=1&&n<=(key==="ps"?40:999)&&!P.isPremium(key,n)&&(Array.isArray(P.catalog[key]?.loginEpisodes)?P.catalog[key].loginEpisodes.includes(n):n>=4);
   P.fileUrl=i=>P.accessReady&&!P.isPremium("ps",i+1)?P.episodes[i]?.playbackURL||"":"";
   // true / false per episode, or null if the check couldn't run
   const KEY = "pluffy-uploaded-v2", LAST = "pluffy-uploaded-last-v2", MAX_AGE = 5 * 60 * 1000;

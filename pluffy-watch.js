@@ -32,8 +32,7 @@ function setVideo(url){
 async function start(){
  if(!valid){status("Unknown episode.");return;}
  $("episode").textContent="Episode "+ep;
- // A visitor who opens an EP04+ link directly always encounters the account page.
- if(ACCESS.requiresAccount(ep,q.get("premium")==="1")&&!ACCESS.signedIn()){signIn(q.get("premium")==="1");return;}
+ // Check live policy before deciding whether to display the account gate.
  try{
   const r=await fetch(api+"paid-availability",{cache:"no-store"});if(!r.ok)throw Error("Availability unavailable.");
   const data=await r.json(),cfg=data.catalog?.[key],item=key==="ps"?data.episodes?.[ep]:data.seriesEpisodes?.[key]?.[ep];
@@ -42,8 +41,8 @@ async function start(){
   const details=cfg.episodeInfo?.[ep];
   if(details?.name)$("episode").textContent="Episode "+ep+" — "+details.name;
   const paid=Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free;
-  if(ACCESS.requiresAccount(ep,paid)&&!ACCESS.signedIn()){signIn(paid);return;}
-  if(!paid&&key==="ps"){location.replace(ACCESS.episodeURL(key,ep,{app,play,at}));return;}
+  if(ACCESS.requiresAccount(ep,paid,key,cfg)&&!ACCESS.signedIn()){signIn(paid);return;}
+  if(!paid&&key==="ps"){location.replace(ACCESS.episodeURL(key,ep,{app,play,at,config:cfg}));return;}
   // Never show checkout for an unreleased episode or bypass real entitlement.
   if(!item?.released){status("This episode has not been released yet.");return;}
   if(paid){
@@ -56,7 +55,7 @@ async function start(){
    }catch(e){if(e.status===401){signIn(true);return;}throw e;}
   }
   let url=api+"free-video?series="+encodeURIComponent(key)+"&ep="+ep;
-  if(ep>=4){
+  if(ACCESS.requiresAccount(ep,false,key,cfg)){
    try{const response=await A.request("free-watch",{action:"watch",seriesKey:key});if(!response.urls?.[ep])throw Error("Playback not available.");url=response.urls[ep];}
    catch(e){if(e.status===401){signIn(false);return;}throw e;}
   }
