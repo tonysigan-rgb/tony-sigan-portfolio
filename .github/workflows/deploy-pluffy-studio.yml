@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/studio-worker.js'
+      - 'cloudflare/studio-layout.js'
+      - 'tests/studio-layout.test.mjs'
       - 'cloudflare/thumbnails.js'
       - 'tests/thumbnails.test.mjs'
       - 'cloudflare/public-origin.js'
@@ -37,7 +39,7 @@ jobs:
         with:
           node-version: "24"
       - name: Verify episode access, payment grants and albums
-        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs tests/thumbnails.test.mjs
+        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs tests/thumbnails.test.mjs tests/studio-layout.test.mjs
       - name: Validate credentials and deploy private Worker
         shell: bash
         env:
