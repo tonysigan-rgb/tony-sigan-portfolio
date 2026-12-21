@@ -24,10 +24,46 @@ export async function livePurchase(env,uid,body){
  const r=await account(env,uid).fetch("https://viewer.internal/live-purchases",{method:"POST",body:JSON.stringify(body)});
  if(!r.ok)throw Error("Purchase storage unavailable");return r.json();
 }
+// Keep Stripe errors useful without logging raw Stripe messages, customer data, or keys.
+const safeCode=s=>typeof s==="string"&&/^[a-z0-9_]{1,80}$/.test(s)?s:"";
+const safeRequest=s=>typeof s==="string"&&/^req_[A-Za-z0-9]{6,100}$/.test(s)?s:"";
+class StripeRequestError extends Error {
+ constructor(stage,status,code,permission="",request=""){
+  super("Stripe request was not confirmed");this.stage=stage;this.status=status;this.code=safeCode(code)||"stripe_error";this.permission=safeCode(permission);this.request=safeRequest(request);
+ }
+}
+const stripeStage=(path,body)=>path.startsWith("customers")?(body?"customer_write":"customer_read"):path.startsWith("checkout/sessions")?(body?"checkout_write":"checkout_read"):path.startsWith("payment_intents")?"payment_intent_read":path.startsWith("charges")?"charge_read":"account_read";
 async function stripe(env,path,body,idempotency){
- if(!keyReady(env))throw Error("Live Stripe key not configured");
- const r=await fetch(STRIPE+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{}),...(idempotency?{"Idempotency-Key":idempotency}:{})},...(body?{body}:{}),signal:AbortSignal.timeout(12000)});
- if(!r.ok)throw Error("Live Stripe request failed");return r.json();
+ const stage=stripeStage(path,body);
+ if(!keyReady(env))throw new StripeRequestError(stage,401,"key_not_configured");
+ let r;try{r=await fetch(STRIPE+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{}),...(idempotency?{"Idempotency-Key":idempotency}:{})},...(body?{body}:{}),signal:AbortSignal.timeout(20000)});}
+ catch{throw new StripeRequestError(stage,0,"network_or_timeout");}
+ const request=safeRequest(r.headers.get("Request-Id"));
+ if(!r.ok){
+  let e={};try{e=(await r.json()).error||{};}catch{}
+  // Only a permission identifier from the error body is safe to retain.
+  const permission=typeof e.message==="string"?(e.message.match(/\brak_[a-z0-9_]{1,70}\b/)||[])[0]:"";
+  throw new StripeRequestError(stage,r.status,e.code||e.type,permission,request);
+ }
+ try{return await r.json();}catch{throw new StripeRequestError(stage,r.status,"invalid_response","",request);}
+}
+function stripeFailure(e,phase){
+ if(e instanceof StripeRequestError)return {stage:e.stage,status:e.status,code:e.code,permission:e.permission,reference:e.request};
+ return {stage:phase,status:0,code:"internal_error",permission:"",reference:""};
+}
+const explainFailure=d=>{
+ const stage=({customer_write:"creating or updating the Stripe customer",customer_read:"checking the Stripe customer",checkout_write:"opening Stripe Checkout",checkout_read:"checking an existing Stripe checkout",payment_intent_read:"verifying the payment",charge_read:"checking the payment",account_read:"checking Stripe",customer_binding:"binding the verified account",order_reservation:"reserving the order",order_record:"recording the checkout",eligibility:"checking episode availability",status:"checking your purchases",confirm:"verifying your purchase",cancel:"cancelling checkout",watch:"checking playback"})[d.stage]||"processing checkout";
+ const reason=d.status===401?"The live Stripe key was not accepted.":d.status===403?"Stripe refused the requested permission.":d.status===429?"Stripe rate-limited the request.":d.status>=500?"Stripe is temporarily unavailable.":d.status===400?"Stripe rejected a checkout parameter.":d.code==="network_or_timeout"?"Stripe did not respond in time.":"The payment service could not confirm the operation.";
+ return "Payment service unavailable while "+stage+". "+reason+(d.permission?" Permission: "+d.permission+".":"")+(d.code!=="internal_error"?" Code: "+d.code+".":"")+(d.reference?" Reference: "+d.reference+".":"")+" No new access was granted. Restore purchases before retrying.";
+};
+// Creator-only, read-only health checks. Never create a customer, order, or charge.
+export async function stripeLiveDiagnostics(env){
+ const checks=[["Stripe account","account"],["Customers","customers?limit=1"],["Checkout sessions","checkout/sessions?limit=1"],["Payment intents","payment_intents?limit=1"],["Charges","charges?limit=1"]];
+ const results=await Promise.all(checks.map(async ([label,path])=>{
+  try{const data=await stripe(env,path);return {label,ok:true,...(path==="account"?{chargesEnabled:data.charges_enabled===true,detailsSubmitted:data.details_submitted===true}:{})};}
+  catch(e){return {label,ok:false,...stripeFailure(e,"account_read")};}
+ }));
+ return {enabled:liveMode(env),configured:liveReady(env),checks:results};
 }
 export function verifiedLiveSession(s,expectedUid){
  const m=s?.metadata,ep=Number(m?.ep),plan=purchasePlan(m?.plan,ep,m?.series);
@@ -104,32 +140,33 @@ export async function livePaymentsAPI(req,env){
  if(!viewer.email)return json({error:"A verified email is required."},401);
  const {uid,email}=viewer;
  let b;try{const raw=await req.text();if(raw.length>8192)return json({error:"Too large"},413);b=JSON.parse(raw);}catch{return json({error:"Invalid request"},400);}
+ let phase="status";
  const status=async extra=>json({...await livePurchase(env,uid,{action:"status"}),...extra,checkoutReady:liveReady(env),testMode:false,email});
  try{
   if(b.action==="status")return await status({});
-  if(b.action==="watch"){
+  if(b.action==="watch"){phase="watch";
    const key=b.seriesKey;if(!seriesKey(key)||!ticketReady(env)||!await mayWatch(env,uid,b.ep,key))return json({error:"A real purchase and released episode are required."},403);
    if(!await env.PAID_VIDEOS.head(episodeObject(b.ep,key)))return json({error:"Episode video is not available yet."},404);
    return json({url:WORKER+"/api/premium-video?series="+encodeURIComponent(key)+"&ticket="+await signTicket(env,uid,b.ep,Math.floor(Date.now()/1000)+1800,key)});
   }
   // Closing new checkout does not prevent fulfillment or cancellation of existing orders.
   if(!keyReady(env))return json({error:"Live payments are not configured."},503);
-  if(b.action==="confirm"){
+  if(b.action==="confirm"){phase="confirm";
    if(!sidOK(b.session))return json({error:"Invalid live checkout session"},400);
    const p=await fulfill(env,b.session,uid);
    if(!p)return json({error:"Payment is not verified for this account. Try restoring purchases."},409);
    return await status({});
   }
-  if(b.action==="cancel"){const {pending}=await livePurchase(env,uid,{action:"pending"});return await status({result:await cancel(env,uid,pending)});}
+  if(b.action==="cancel"){phase="cancel";const {pending}=await livePurchase(env,uid,{action:"pending"});return await status({result:await cancel(env,uid,pending)});}
   if(b.action!=="checkout")return json({error:"Unknown action"},400);
   if(!liveReady(env))return json({error:"Real payments are not open yet."},503);
   const key=b.seriesKey;if(!seriesKey(key))return json({error:"Unknown series."},409);
   const plan=purchasePlan(b.plan,b.plan==="series"?0:b.ep,key);if(!plan)return json({error:"Invalid purchase"},400);
-  const {cfg,episodes}=await sellableEpisodes(env,key);
+  phase="eligibility";const {cfg,episodes}=await sellableEpisodes(env,key);
   if(!episodes.length||plan.plan==="episode"&&!episodes.includes(plan.ep))return json({error:"This episode is not ready for real purchase yet."},409);
   const grants=(await livePurchase(env,uid,{action:"status"})).purchases?.[key];if(grants?.series||plan.plan==="episode"&&grants?.episodes.includes(plan.ep))return json({error:"Already purchased. No payment needed."},409);
-  const customer=await customerFor(env,uid,email),body={seriesKey:key,plan:plan.plan,ep:plan.ep,customer};
-  const reserve=await livePurchase(env,uid,{action:"reserve",...body});
+  phase="customer_binding";const customer=await customerFor(env,uid,email),body={seriesKey:key,plan:plan.plan,ep:plan.ep,customer};
+  phase="order_reservation";const reserve=await livePurchase(env,uid,{action:"reserve",...body});
   if(reserve.owned||reserve.paid)return json({error:"This item was already purchased. Restore purchases or contact support."},409);
   if(reserve.blocked)return json({error:"Another checkout is open. Resume or cancel it first."},409);
   if(reserve.session){
@@ -146,11 +183,11 @@ export async function livePaymentsAPI(req,env){
   const form=new URLSearchParams({mode:"payment",customer,success_url:returnURL+"&session_id={CHECKOUT_SESSION_ID}",cancel_url:returnURL,"line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(plan.amount),"line_items[0][price_data][product_data][name]":title,"line_items[0][quantity]":"1","payment_method_types[0]":"card",client_reference_id:uid});
   if(plan.plan==="series")form.set("line_items[0][price_data][product_data][description]","One-time access to premium episodes of this series as they are released. No recurring payment.");
   for(const [k,v] of Object.entries({app:APP,uid,series:key,plan:plan.plan,ep:String(plan.ep)})){form.set("metadata["+k+"]",v);form.set("payment_intent_data[metadata]["+k+"]",v);}
-  const s=await stripe(env,"checkout/sessions",form,"pluffy-live-"+reserve.order);
+  phase="checkout_write";const s=await stripe(env,"checkout/sessions",form,"pluffy-live-"+reserve.order);
   if(!sidOK(s.id)||s.livemode!==true||s.customer!==customer||typeof s.url!=="string"||!s.url.startsWith("https://checkout.stripe.com/"))throw Error("Invalid live Stripe response");
-  await livePurchase(env,uid,{action:"record",...body,order:reserve.order,id:s.id});
+  phase="order_record";await livePurchase(env,uid,{action:"record",...body,order:reserve.order,id:s.id});
   return json({url:s.url});
- }catch{return json({error:"Payment service unavailable. No new access was granted. Restore purchases before retrying."},503);}
+ }catch(e){const issue=stripeFailure(e,phase);console.warn("pluffy-live-payment-failed",JSON.stringify(issue));return json({error:explainFailure(issue),code:issue.code,reference:issue.reference||null},503);}
 }
 export async function stripeLiveWebhook(req,env){
  if(req.method!=="POST")return json({error:"Method not allowed"},405);

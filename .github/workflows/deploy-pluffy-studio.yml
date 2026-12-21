@@ -71,3 +71,32 @@ jobs:
           npx --yes wrangler@4 deploy --config cloudflare/wrangler.studio.json --secrets-file "$secret_file"
           printf '### Pluffy Studio deployment complete\nOpen your Worker URL in the deployment log or in Cloudflare Workers & Pages. Test the login before using the dashboard.\n' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Read-only Stripe connectivity check
+        shell: bash
+        env:
+          STUDIO_USER: ${{ secrets.STUDIO_ADMIN_USER }}
+          STUDIO_PASSWORD: ${{ secrets.STUDIO_ADMIN_PASSWORD }}
+        run: |
+          node --input-type=module <<'JS'
+          const origin = "https://pluffy-studio.tonysigan.workers.dev";
+          try {
+            const login = await fetch(origin + "/", {redirect:"manual",signal:AbortSignal.timeout(20000)});
+            const initial = login.headers.getSetCookie().find(c=>c.startsWith("__Host-pluffy_csrf="))?.split(";")[0];
+            if (!initial) throw Error("Login form unavailable");
+            const csrf = initial.slice(initial.indexOf("=")+1);
+            const session = await fetch(origin+"/login", {
+              method:"POST",redirect:"manual",signal:AbortSignal.timeout(20000),
+              headers:{Cookie:initial,Origin:origin,"Content-Type":"application/x-www-form-urlencoded"},
+              body:new URLSearchParams({csrf,username:process.env.STUDIO_USER,password:process.env.STUDIO_PASSWORD})
+            });
+            const cookie = session.headers.getSetCookie().find(c=>c.startsWith("__Host-pluffy_session="))?.split(";")[0];
+            if(session.status!==303||!cookie)throw Error("Studio sign-in check was not confirmed");
+            const result=await fetch(origin+"/payment-diagnostics",{headers:{Cookie:cookie,Accept:"application/json"},signal:AbortSignal.timeout(30000)});
+            if(!result.ok||!(result.headers.get("Content-Type")||"").includes("application/json"))throw Error("Read-only diagnostics unavailable");
+            const data=await result.json();
+            // The endpoint returns only sanitized results; never print credentials, cookies, or raw Stripe responses.
+            console.log("Stripe checkout diagnostics:",JSON.stringify(data));
+          } catch {
+            console.log("::warning::Read-only Stripe connectivity check could not be completed. Use the private Studio diagnostics page.");
+          }
+          JS

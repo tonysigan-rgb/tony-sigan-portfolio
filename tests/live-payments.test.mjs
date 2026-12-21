@@ -176,3 +176,45 @@ test("all published series default to three guest previews, five login-only free
  assert.equal((await premiumVideo(new Request(url,{method:"HEAD"}),env)).status,403);
  assert.equal((await livePurchase(env,uid,{action:"status"})).purchases[other].episodes[0],9);
 });
+
+test("checkout failure reports Stripe's sanitized permission and request reference without leaking key or customer data",async()=>{
+ const env=await environment(),original=globalThis.fetch;
+ globalThis.fetch=async(url,init)=>{
+  assert.equal(new URL(url).pathname,"/v1/customers");
+  return Response.json({error:{type:"invalid_request_error",code:"permission_missing",message:"Restricted key rk_live_fake_secret lacks rak_customer_write for viewer@example.test"}},{status:403,headers:{"Request-Id":"req_123456789"}});
+ };
+ try{
+  const r=await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:9});
+  assert.equal(r.status,503);const issue=await r.json();
+  assert.match(issue.error,/creating or updating the Stripe customer/);assert.match(issue.error,/rak_customer_write/);assert.equal(issue.reference,"req_123456789");
+  assert.doesNotMatch(JSON.stringify(issue),/rk_live_fake_secret|viewer@example.test/);
+  assert.deepEqual((await livePurchase(env,uid,{action:"status"})).purchases,{});
+ }finally{globalThis.fetch=original;}
+});
+test("read-only Stripe diagnostics never create a checkout or reveal Stripe account/customer identifiers",async()=>{
+ const {stripeLiveDiagnostics}=await import("../cloudflare/live-payments.js");
+ const env=await environment(),original=globalThis.fetch;
+ let calls=0;globalThis.fetch=async(url,init)=>{
+  calls++;assert.equal(init.method,"GET");assert.equal(init.body,undefined);
+  const p=new URL(url).pathname;
+  if(p==="/v1/account")return Response.json({id:"acct_secret",charges_enabled:true,details_submitted:true,email:"private@example.test"});
+  if(p==="/v1/checkout/sessions")return Response.json({error:{type:"invalid_request_error",message:"Restricted key lacks rak_checkout_session_read"}},{status:403,headers:{"Request-Id":"req_123456789"}});
+  return Response.json({data:[{id:"cus_secret",email:"private@example.test"}]});
+ };
+ try{const d=await stripeLiveDiagnostics(env);assert.equal(calls,5);assert.equal(d.configured,true);assert.equal(d.checks.find(x=>x.label==="Stripe account").chargesEnabled,true);assert.equal(d.checks.find(x=>x.label==="Checkout sessions").permission,"rak_checkout_session_read");assert.doesNotMatch(JSON.stringify(d),/acct_secret|cus_secret|private@example.test/);}
+ finally{globalThis.fetch=original;}
+});
+test("a newly paid Episode 2 can be offered at the existing 99-cent episode price",async()=>{
+ const env=await environment(),original=globalThis.fetch,episode2="P.S. I Think, I Like You/ps-ep02.mp4";
+ env.PAID_VIDEOS=r2([episode2]);
+ const f=new FormData();for(const [k,v] of Object.entries({series:"ps",episode:"2",episode_access:"paid",song_form:"1",release:"",action:"save"}))f.set(k,v);await saveCMS(f,env);
+ assert.deepEqual((await sellableEpisodes(env)).episodes,[2]);
+ globalThis.fetch=async(url,init)=>{
+  const p=new URL(url).pathname;
+  if(p==="/v1/customers")return Response.json({id:customer,livemode:true,email:"viewer@example.test",metadata:{app,uid}});
+  if(p==="/v1/checkout/sessions"){assert.equal(init.body.get("line_items[0][price_data][unit_amount]"),"99");assert.equal(init.body.get("metadata[ep]"),"2");return Response.json({id:sid,livemode:true,customer,url:"https://checkout.stripe.com/c/pay/test"});}
+  throw Error("Unexpected Stripe request");
+ };
+ try{assert.equal((await api(env,{action:"checkout",seriesKey:"ps",plan:"episode",ep:2})).status,200);}
+ finally{globalThis.fetch=original;}
+});
