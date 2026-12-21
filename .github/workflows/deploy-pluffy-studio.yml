@@ -22,6 +22,11 @@ on:
       - 'tests/live-payments.test.mjs'
       - 'cloudflare/wrangler.studio.json'
       - 'tests/episode-access.test.mjs'
+      - 'tests/maintenance-pages.test.mjs'
+      - 'functions/_middleware.js'
+      - '_routes.json'
+      - 'pluffy-maintenance.js'
+      - 'maintenance.html'
       - 'tests/albums.test.mjs'
       - '.github/workflows/deploy-pluffy-studio.yml'
 
@@ -42,7 +47,7 @@ jobs:
         with:
           node-version: "24"
       - name: Verify episode access, payment grants and albums
-        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs tests/thumbnails.test.mjs tests/studio-layout.test.mjs tests/studio-video-upload.test.mjs
+        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs tests/thumbnails.test.mjs tests/studio-layout.test.mjs tests/studio-video-upload.test.mjs tests/maintenance-pages.test.mjs
       - name: Validate credentials and deploy private Worker
         shell: bash
         env:
@@ -113,3 +118,33 @@ jobs:
           node scripts/lock_legacy_video_bucket.mjs
           printf '1' | npx --yes wrangler@4 secret put LEGACY_VIDEO_BUCKET_PRIVATE --config cloudflare/wrangler.studio.json
           printf '### Legacy bucket verified private\nPlayback uses the Worker access setting; all existing objects remain in their original buckets.\n' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify deployed website maintenance gate
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const worker="https://pluffy-studio.tonysigan.workers.dev";
+          const official="https://pluffyminis.tonysiganlapok.com/";
+          const legacy="https://tonysigan-rgb.github.io/tony-sigan-portfolio/";
+          const delay=ms=>new Promise(ok=>setTimeout(ok,ms));
+          let result={statusConfirmed:false,live:null,officialFrontend:false,legacyFrontend:false,pagesMiddleware:false};
+          for(let i=0;i<24;i++){
+            try{
+              const init={cache:"no-store",signal:AbortSignal.timeout(10000)};
+              const s=await fetch(worker+"/api/site-status",init),data=await s.json();
+              result.statusConfirmed=s.ok&&typeof data.live==="boolean";result.live=data.live;
+              const [a,b,c]=await Promise.all([fetch(official+"app.html?check=maintenance-v1",init),fetch(legacy+"app.html?check=maintenance-v1",init),fetch(official+"maintenance.html?check=maintenance-v1",init)]);
+              const at=await a.text(),bt=await b.text(),ct=await c.text();
+              result.pagesMiddleware=data.live===true?a.headers.get("X-Pluffy-Site-Gate")==="live":a.status===503&&a.headers.get("X-Pluffy-Site-Gate")==="maintenance";
+              result.officialFrontend=c.ok&&ct.includes("We're making a few updates.")&&(data.live===true?at.includes("pluffy-maintenance.js?v=20261221-1"):a.status===503);
+              result.legacyFrontend=b.ok&&bt.includes("pluffy-maintenance.js?v=20261221-1");
+              if(result.statusConfirmed&&result.officialFrontend&&result.legacyFrontend&&result.pagesMiddleware)break;
+            }catch{}
+            await delay(5000);
+          }
+          console.log("Maintenance deployment:",JSON.stringify(result));
+          if(!result.statusConfirmed||!result.officialFrontend||!result.legacyFrontend){
+            console.log("::warning::Some live website updates have not yet been confirmed.");
+          }
+          if(!result.pagesMiddleware)console.log("::warning::Pages middleware was not confirmed; the viewer-side maintenance guard and protected playback are separate.");
+          JS

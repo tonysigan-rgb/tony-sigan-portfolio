@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c0b0e">
+  <title>Temporarily offline · pluffyminis</title>
+  <link rel="icon" href="assets/pluffyminis-favicon-48.png">
+  <style>
+    :root{color-scheme:dark;--bg:#0c0b0e;--panel:#181619;--line:#3c3428;--gold:#dac49a;--muted:#b9b3bc;--text:#faf6f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 50% 12%,#292119 0%,var(--bg) 58%);color:var(--text);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(20px,6vw,48px);padding-bottom:max(32px,env(safe-area-inset-bottom))}
+    main{width:min(100%,480px);text-align:center}
+    .brand{width:clamp(160px,48vw,220px);max-width:90%;height:auto;margin:0 auto 38px;display:block}
+    .notice{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:clamp(26px,7vw,46px) clamp(20px,6vw,36px);box-shadow:0 20px 55px #0004}
+    .status-icon{width:64px;height:64px;margin:0 auto 22px;border:1px solid #7f6b49;background:#2d2418;border-radius:20px;display:grid;place-items:center;color:var(--gold)}
+    svg{width:30px;height:30px}
+    h1{font-size:clamp(27px,6vw,37px);line-height:1.12;letter-spacing:-.035em;margin:0 0 15px}
+    p{color:var(--muted);margin:0 0 24px}
+    button{display:inline-flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;border:1px solid #c3ab7a;background:#d8c294;color:#17130e;padding:12px 24px;font-size:15px;font-weight:700;cursor:pointer}
+    button:hover{background:#eddbb5}
+    button:focus-visible,a:focus-visible{outline:2px solid #f3d18f;outline-offset:4px}
+    #connection{min-height:1.5em;color:#9f96a5;font-size:13px;margin:16px 0 0}
+    .legal{display:flex;justify-content:center;gap:22px;margin-top:26px;font-size:13px}
+    .legal a{color:#aaa2b0;text-decoration:underline;text-underline-offset:3px}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="assets/pluffyminis-logo.png" class="brand" alt="pluffyminis">
+    <section class="notice" aria-labelledby="maintenance-title">
+      <div class="status-icon" aria-hidden="true">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v5m0 10v5M4.93 4.93l3.54 3.54m7.06 7.06 3.54 3.54M2 12h5m10 0h5M4.93 19.07l3.54-3.54m7.06-7.06 3.54-3.54"/></svg>
+      </div>
+      <h1 id="maintenance-title">We're making a few updates.</h1>
+      <p>Pluffyminis is temporarily offline for maintenance. We’ll be back shortly. Your account and purchases are safe.</p>
+      <button type="button" id="retry">Check again</button>
+      <div id="connection" role="status" aria-live="polite">Checking automatically for updates…</div>
+    </section>
+    <nav class="legal" aria-label="Policies"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
+  </main>
+  <script>
+  (() => {
+    const API="https://pluffy-studio.tonysigan.workers.dev/api/site-status",KEY="pluffy-maintenance-return";
+    const button=document.getElementById("retry"),status=document.getElementById("connection");
+    let busy=false;
+    function reopen(){
+      if(!/\/maintenance(?:\.html)?\/?$/.test(location.pathname)){location.reload();return;}
+      let target=new URL("app.html",location.href);
+      try{
+        const old=sessionStorage.getItem(KEY);sessionStorage.removeItem(KEY);
+        if(old){const u=new URL(old,location.origin);if(u.origin===location.origin&&!/\/maintenance(?:\.html)?\/?$/.test(u.pathname))target=u;}
+      }catch{}
+      location.replace(target.href);
+    }
+    async function check(){
+      if(busy)return;busy=true;button.disabled=true;status.textContent="Checking website status…";
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+      try{
+        const response=await fetch(API,{cache:"no-store",signal:controller.signal,credentials:"omit"});
+        if(response.ok&&(await response.json()).live===true){status.textContent="We’re back online.";reopen();return;}
+        status.textContent="Still under maintenance. Please try again soon.";
+      }catch{status.textContent="Unable to connect. Please try again shortly.";}
+      finally{clearTimeout(timer);busy=false;button.disabled=false;}
+    }
+    button.addEventListener("click",check);check();setInterval(check,15000);
+  })();
+  </script>
+</body>
+</html>

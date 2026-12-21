@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": ["/assets/*", "/subs/*", "/functions/*", "/*.js", "/*.css", "/*.png", "/*.jpg", "/*.jpeg", "/*.webp", "/*.gif", "/*.ico", "/*.svg", "/*.woff", "/*.woff2", "/*.ttf", "/*.mp4", "/*.vtt", "/*.json", "/*.webmanifest", "/*.txt", "/*.xml", "/*.map", "/*.pdf"]
+}
