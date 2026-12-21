@@ -15,6 +15,7 @@ const enterPortfolio = () => {
 enterButton?.addEventListener('click', enterPortfolio);
 window.addEventListener('keydown', (event) => {
   if (enterButton && (event.code === 'Space' || event.code === 'Enter' || event.code === 'Escape') && !document.body.classList.contains('entered')) {
+    if (event.code !== 'Escape' && event.target instanceof Element && event.target.closest('a, button, input, select, textarea')) return;
     event.preventDefault();
     enterPortfolio();
   }
