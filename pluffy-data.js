@@ -19,8 +19,8 @@ window.PLUFFY = {
   // Every playback URL passes through the access-controlled Worker.
   videoBase: "https://pluffy-studio.tonysigan.workers.dev/api/free-video?ep=",
   videoPattern: "ps-ep{nn}.mp4",
-  // Subtitles live in subs/ (ps-epNN.en|ms|zh|ko|tl.vtt). Change this after editing them so phones fetch the new copy.
-  subsVersion: "2026122020-ep08-seven",
+  // Subtitles live in subs/ (ps-epNN.<lang>.vtt: en, ms, zh, ko, tl, th, vi, ja). Change the version after edits so phones fetch the new copy.
+  subsVersion: "20261222-ja-ep01-08",
   // Episode comments server (Cloudflare Worker, code in cloudflare/comments-worker.js). Empty = "coming soon".
   commentsApi: "https://pluffy-comments.tonysigan.workers.dev",
   googleClientId: "537130988058-m8nk7l7ed010ioh3lbj83vr1vc40hti1.apps.googleusercontent.com",

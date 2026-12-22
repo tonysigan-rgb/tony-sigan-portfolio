@@ -13,7 +13,8 @@
    "ko": "좋다고 하는 건 어렵지 않았어.",
    "tl": "Hindi mahirap magsabi ng oo.",
    "th": "การตอบตกลงไม่ใช่เรื่องยาก",
-   "vi": "Nói đồng ý đâu có khó."
+   "vi": "Nói đồng ý đâu có khó.",
+   "ja": "うんと言うのは難しくなかった。"
   },
   {
    "s": 14.73,
@@ -24,7 +25,8 @@
    "ko": "게다가 너한테 한 약속도 있고.",
    "tl": "At saka, may pangako ako sa'yo.",
    "th": "อีกอย่าง ฉันติดสัญญานายอยู่",
-   "vi": "Hơn nữa, tớ còn nợ cậu một lời hứa."
+   "vi": "Hơn nữa, tớ còn nợ cậu một lời hứa.",
+   "ja": "それに、約束があったから。"
   },
   {
    "s": 21.54,
@@ -35,7 +37,8 @@
    "ko": "가서 사람들이랑 어울려.",
    "tl": "Makihalubilo ka muna.",
    "th": "ไปคุยกับคนอื่นเถอะ",
-   "vi": "Cứ đi trò chuyện với mọi người đi."
+   "vi": "Cứ đi trò chuyện với mọi người đi.",
+   "ja": "みんなと話してきて。"
   },
   {
    "s": 22.34,
@@ -46,7 +49,8 @@
    "ko": "난 마실 것 좀 가져올게.",
    "tl": "Kukuha ako ng maiinom natin.",
    "th": "เดี๋ยวฉันไปเอาเครื่องดื่มมาให้",
-   "vi": "Tớ đi lấy đồ uống cho hai đứa."
+   "vi": "Tớ đi lấy đồ uống cho hai đứa.",
+   "ja": "飲み物を取ってくるね。"
   },
   {
    "s": 39.89,
@@ -58,7 +62,8 @@
    "ko": "걔가 그냥 친구라고?",
    "tl": "Kaibigan mo lang siya.",
    "th": "เขาเป็นแค่เพื่อนนาย",
-   "vi": "Cậu ấy chỉ là bạn anh thôi."
+   "vi": "Cậu ấy chỉ là bạn anh thôi.",
+   "ja": "彼はただの友達でしょ。"
   },
   {
    "s": 40.85,
@@ -69,7 +74,8 @@
    "ko": "진짜 친구야!",
    "tl": "Oo nga!",
    "th": "ก็ใช่ไง!",
-   "vi": "Đúng vậy mà!"
+   "vi": "Đúng vậy mà!",
+   "ja": "そうよ！"
   },
   {
    "s": 41.55,
@@ -80,7 +86,8 @@
    "ko": "그럼 왜 난 항상 걔 다음이야?",
    "tl": "Bakit palagi akong pangalawa sa kanya?",
    "th": "แล้วทำไมฉันต้องเป็นที่สองรองจากเขาตลอด?",
-   "vi": "Vậy sao em luôn đứng sau cậu ấy?"
+   "vi": "Vậy sao em luôn đứng sau cậu ấy?",
+   "ja": "じゃあ、どうして私はいつも彼の次なの？"
   },
   {
    "s": 45.28,
@@ -91,7 +98,8 @@
    "ko": "너한테 상처 줄 생각은 없었어.",
    "tl": "Hindi ko sinasadyang saktan ka.",
    "th": "ฉันไม่เคยตั้งใจทำให้เธอเสียใจ",
-   "vi": "Anh chưa từng có ý làm em tổn thương."
+   "vi": "Anh chưa từng có ý làm em tổn thương.",
+   "ja": "傷つけるつもりはなかった。"
   },
   {
    "s": 46.92,
@@ -102,7 +110,8 @@
    "ko": "근데 넌 걔가 네 옆에서\n꼬리 치게 내버려 두잖아.",
    "tl": "Pero hinahayaan mo siyang lumandi sa'yo.",
    "th": "แต่เธอก็ปล่อยให้เขามาอ่อยเธออยู่ได้",
-   "vi": "Vậy mà anh cứ để cậu ta ve vãn anh."
+   "vi": "Vậy mà anh cứ để cậu ta ve vãn anh.",
+   "ja": "なのに彼が君にべったりなのを許してる。"
   },
   {
    "s": 54.05,
@@ -114,7 +123,8 @@
    "check": "name \"Chris\" is new (not in EP01-05); kept as heard: 克里斯 / 크리스. Please confirm name/spelling",
    "tl": "Oo. Nagkaroon ako ng gusto kay Chris.",
    "th": "ใช่ ฉันเคยรู้สึกดีกับคริส",
-   "vi": "Đúng. Tớ từng có tình cảm với Chris."
+   "vi": "Đúng. Tớ từng có tình cảm với Chris.",
+   "ja": "そう、クリスを好きだった。"
   },
   {
    "s": 56.67,
@@ -126,7 +136,8 @@
    "check": "\"downgrading someone\" taken as \"put someone down / degrade someone\"",
    "tl": "Pero hindi ibig sabihin noon na may karapatan kang manghamak ng tao.",
    "th": "แต่นั่นไม่ได้ให้สิทธิ์เธอมาดูถูกใคร",
-   "vi": "Nhưng điều đó không cho cậu quyền hạ thấp người khác."
+   "vi": "Nhưng điều đó không cho cậu quyền hạ thấp người khác.",
+   "ja": "でも、だからって人を侮辱していいわけじゃない。"
   },
   {
    "s": 59.63,
@@ -137,7 +148,8 @@
    "ko": "그리고 크리스, 날 좋아하는 게\n얘한테 상처가 된다면, 똑똑히 들어.",
    "tl": "At Chris, kung ang pagmamahal sa akin ay pagsakit sa kanya, pakinggan mo ako.",
    "th": "แล้วคริส ถ้ารักฉันแล้วต้องทำร้ายเธอ ก็ฟังให้ดีนะ",
-   "vi": "Và Chris, nếu yêu tớ đồng nghĩa với việc làm cô ấy tổn thương, thì nghe cho rõ đây."
+   "vi": "Và Chris, nếu yêu tớ đồng nghĩa với việc làm cô ấy tổn thương, thì nghe cho rõ đây.",
+   "ja": "クリス、僕を好きになることで彼女を傷つけるなら、よく聞いて。"
   },
   {
    "s": 63.65,
@@ -149,7 +161,8 @@
    "check": "unclear: \"make enemies of it\"; assumed \"I won't let myself be the reason you two become enemies\"",
    "tl": "Hindi ako papayag na magkaroon ng kaaway dahil dito.",
    "th": "ฉันจะไม่ยอมให้เรื่องนี้ทำให้ฉันมีศัตรู",
-   "vi": "Tớ sẽ không để chuyện này khiến mình có thêm kẻ thù."
+   "vi": "Tớ sẽ không để chuyện này khiến mình có thêm kẻ thù.",
+   "ja": "そんな恋で誰かを敵にしたくない。"
   },
   {
    "s": 77.56,
@@ -160,7 +173,8 @@
    "ko": "테오, 잠깐만!",
    "tl": "Theo, teka!",
    "th": "ธีโอ รอด้วย!",
-   "vi": "Theo, đợi đã!"
+   "vi": "Theo, đợi đã!",
+   "ja": "テオ、待って！"
   },
   {
    "s": 79.88,
@@ -171,7 +185,8 @@
    "ko": "그럼 너는?",
    "tl": "Paano ka naman?",
    "th": "แล้วนายล่ะ?",
-   "vi": "Còn cậu thì sao?"
+   "vi": "Còn cậu thì sao?",
+   "ja": "君はどうなんだ？"
   },
   {
    "s": 82.41,
@@ -182,7 +197,8 @@
    "ko": "너도 키스해 놓고\n상처 준 사람 있잖아?",
    "tl": "Hindi ba may nasaktan ka rin matapos mo siyang halikan?",
    "th": "นายไม่ได้ทำให้ใครเสียใจหลังจากจูบเขาเหรอ?",
-   "vi": "Chẳng phải cậu cũng làm ai đó tổn thương sau khi hôn họ sao?"
+   "vi": "Chẳng phải cậu cũng làm ai đó tổn thương sau khi hôn họ sao?",
+   "ja": "キスして誰かを傷つけたのは君じゃないか？"
   },
   {
    "s": 85.59,
@@ -193,7 +209,8 @@
    "ko": "그럼 실컷 미워해, 레이먼드.",
    "tl": "Edi kamuhian mo ako kung gusto mo, Raymond.",
    "th": "งั้นก็เกลียดฉันได้ตามใจเลย เรย์มอนด์",
-   "vi": "Vậy cứ ghét tớ tùy thích đi, Raymond."
+   "vi": "Vậy cứ ghét tớ tùy thích đi, Raymond.",
+   "ja": "だったら好きなだけ僕を憎めよ、レイモンド。"
   },
   {
    "s": 89.35,
@@ -204,7 +221,8 @@
    "ko": "그만해!",
    "tl": "Tama na!",
    "th": "หยุดนะ!",
-   "vi": "Dừng lại!"
+   "vi": "Dừng lại!",
+   "ja": "やめて！"
   }
  ]
 }

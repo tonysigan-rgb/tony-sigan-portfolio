@@ -441,6 +441,7 @@
             <button data-l="tl">Tagalog / Filipino</button>
             <button data-l="th">ภาษาไทย / Thai</button>
             <button data-l="vi">Tiếng Việt / Vietnamese</button>
+             <button data-l="ja">日本語 / Japanese</button>
           </div>
 
           <div class="sheet-bg" id="sheetBg"></div>
@@ -906,8 +907,8 @@
       });
       $("center").onclick = () => { unlockSpare(); P.classList.contains("started") ? togglePlay() : firstPlay(); reveal(); };
       /* ---------------- subtitles (CC) ----------------
-         Files: subs/ps-epNN.<lang>.vtt  (en, ms, zh, ko, tl, th, vi). The choice is remembered on this device. */
-      const CC_SHORT = { off: "CC", en: "EN", ms: "BM", zh: "中文", ko: "한국어", tl: "TL", th: "TH", vi: "VI" };
+         Files: subs/ps-epNN.<lang>.vtt  (en, ms, zh, ko, tl, th, vi, ja). The choice is remembered on this device. */
+      const CC_SHORT = { off: "CC", en: "EN", ms: "BM", zh: "中文", ko: "한국어", tl: "TL", th: "TH", vi: "VI", ja: "JPN" };
       let ccLang = "off"; try { ccLang = localStorage.getItem("pluffy-cc") || "off"; if (!Object.hasOwn(CC_SHORT, ccLang)) { ccLang = "off"; localStorage.setItem("pluffy-cc", "off"); } } catch (_) {}
       const ccCache = {};
       let cues = [], cueKey = "", lastCueText = null;

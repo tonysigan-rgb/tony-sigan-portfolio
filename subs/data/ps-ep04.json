@@ -12,7 +12,8 @@
    "ko": "학업 라이벌이 키스를?",
    "tl": "Naghahalikan ang magkaribal sa acads?",
    "th": "คู่แข่งทางการเรียนจูบกันเหรอ?",
-   "vi": "Hai đối thủ học tập hôn nhau à?"
+   "vi": "Hai đối thủ học tập hôn nhau à?",
+   "ja": "ライバル同士がキス！？"
   },
   {
    "s": 1.84,
@@ -23,7 +24,8 @@
    "ko": "잠깐, 뭐? 혐관 로맨스가 진짜 있다고?",
    "tl": "Teka, ano? Totoo pala ang enemies to lovers?",
    "th": "เดี๋ยวนะ อะไรนะ? จากคู่กัดเป็นคู่รักมีจริงด้วยเหรอ?",
-   "vi": "Khoan, gì cơ? Từ oan gia thành người yêu là có thật à?"
+   "vi": "Khoan, gì cơ? Từ oan gia thành người yêu là có thật à?",
+   "ja": "待って、犬猿の仲から恋人って本当！？"
   },
   {
    "s": 4.04,
@@ -35,7 +37,8 @@
    "check": "\"I fanned myself\" (unclear word)",
    "tl": "Nagpaypay ako sa sobrang kilig.",
    "th": "ฉันถึงกับต้องเอามือพัดตัวเอง",
-   "vi": "Tớ phải lấy tay quạt cho đỡ nóng."
+   "vi": "Tớ phải lấy tay quạt cho đỡ nóng.",
+   "ja": "思わず扇いじゃった。"
   },
   {
    "s": 4.84,
@@ -46,7 +49,8 @@
    "ko": "꺅! 나 소리 질러! 소리 질러!",
    "tl": "Ah! Napapasigaw ako! Napapasigaw ako!",
    "th": "อ๊าย! กรี๊ดแล้ว กรี๊ดแล้ว!",
-   "vi": "Á! Tớ hét mất! Tớ hét mất!"
+   "vi": "Á! Tớ hét mất! Tớ hét mất!",
+   "ja": "キャー！無理！叫んじゃう！"
   },
   {
    "s": 6.76,
@@ -57,7 +61,8 @@
    "ko": "벌써 여섯 번이나 돌려봤어!",
    "tl": "Anim na beses ko 'yong pinanood!",
    "th": "ฉันดูซ้ำตั้งหกรอบ!",
-   "vi": "Tớ xem lại sáu lần rồi!"
+   "vi": "Tớ xem lại sáu lần rồi!",
+   "ja": "６回も見返したよ！"
   },
   {
    "s": 10.02,
@@ -68,7 +73,8 @@
    "ko": "테오가 레이먼드한테 키스하는 거 봤어?",
    "tl": "Nakita mo bang hinalikan ni Theo si Raymond?",
    "th": "เห็นธีโอจูบเรย์มอนด์ไหม?",
-   "vi": "Cậu thấy Theo hôn Raymond chưa?"
+   "vi": "Cậu thấy Theo hôn Raymond chưa?",
+   "ja": "テオとレイモンドのキス、見た？"
   },
   {
    "s": 12.82,
@@ -79,7 +85,8 @@
    "ko": "그리고 이제 육상부 킹까지 걔한테 대시한다고?",
    "tl": "Tapos hinahabol din siya ng hari ng track and field?",
    "th": "แล้วตอนนี้ราชากรีฑาก็มาจีบเขาด้วยเหรอ?",
-   "vi": "Giờ cả vua điền kinh cũng đang theo đuổi cậu ấy à?"
+   "vi": "Giờ cả vua điền kinh cũng đang theo đuổi cậu ấy à?",
+   "ja": "今度は陸上部の王子まで彼を狙ってるの？"
   },
   {
    "s": 17.04,
@@ -90,7 +97,8 @@
    "ko": "너희 두 천재가...",
    "tl": "Kayong dalawang henyo...",
    "th": "อัจฉริยะทั้งสองคน...",
-   "vi": "Hai thiên tài các cậu..."
+   "vi": "Hai thiên tài các cậu...",
+   "ja": "天才のお二人さん…"
   },
   {
    "s": 31,
@@ -101,7 +109,8 @@
    "ko": "...학부 전체를 떠들썩하게 만들었네.",
    "tl": "...pinag-uusapan kayo ng buong faculty.",
    "th": "...ทำเอาคนทั้งคณะพูดถึงกันหมด",
-   "vi": "...khiến cả khoa bàn tán hết cả lên."
+   "vi": "...khiến cả khoa bàn tán hết cả lên.",
+   "ja": "…学部中の噂になってるよ。"
   },
   {
    "s": 33.43,
@@ -112,7 +121,8 @@
    "ko": "나도 어쩔 수 없어.",
    "tl": "Wala na akong magagawa roon.",
    "th": "ฉันก็ทำอะไรไม่ได้",
-   "vi": "Tớ cũng chẳng làm gì được."
+   "vi": "Tớ cũng chẳng làm gì được.",
+   "ja": "どうしようもないよ。"
   },
   {
    "s": 35.63,
@@ -123,7 +133,8 @@
    "ko": "게다가 틀린 말도 아니고.",
    "tl": "At saka, hindi naman sila mali.",
    "th": "อีกอย่าง พวกเขาก็พูดไม่ผิด",
-   "vi": "Hơn nữa, họ nói đâu có sai."
+   "vi": "Hơn nữa, họ nói đâu có sai.",
+   "ja": "それに、間違ってないし。"
   },
   {
    "s": 49.9,
@@ -135,7 +146,8 @@
    "check": "\"Jakarta guy\" (unclear)",
    "tl": "Nilandi mo rin 'yung taga-Jakarta?",
    "th": "นายไปจีบหนุ่มจากจาการ์ตาด้วยเหรอ?",
-   "vi": "Cậu còn tán cả anh chàng từ Jakarta à?"
+   "vi": "Cậu còn tán cả anh chàng từ Jakarta à?",
+   "ja": "ジャカルタから来た彼にも手を出したの？"
   },
   {
    "s": 51.64,
@@ -147,7 +159,8 @@
    "check": "\"prints\" and the name \"Gi\" (unclear)",
    "tl": "Puwede kong hiramin ang mga printout mo, Gi?",
    "th": "ขอยืมเอกสารหน่อยได้ไหม จี?",
-   "vi": "Cho tớ mượn bản in của cậu nhé, Gi?"
+   "vi": "Cho tớ mượn bản in của cậu nhé, Gi?",
+   "ja": "プリント貸してくれる、ジー？"
   },
   {
    "s": 55.04,
@@ -159,7 +172,8 @@
    "check": "heard as \"Up to Royal Highness!\"",
    "tl": "Bahala ka, Mahal na Hari!",
    "th": "แล้วแต่ฝ่าบาทเลย!",
-   "vi": "Tùy ý điện hạ!"
+   "vi": "Tùy ý điện hạ!",
+   "ja": "お好きにどうぞ、殿下！"
   },
   {
    "s": 57.94,
@@ -170,7 +184,8 @@
    "ko": "그래도 돼?",
    "tl": "Puwede ba?",
    "th": "ขอคุยด้วยได้ไหม?",
-   "vi": "Mình nói chuyện được không?"
+   "vi": "Mình nói chuyện được không?",
+   "ja": "いい？"
   },
   {
    "s": 62.4,
@@ -181,7 +196,8 @@
    "ko": "아까 일은 미안해.",
    "tl": "Sorry sa nangyari kanina.",
    "th": "ขอโทษเรื่องเมื่อกี้นะ",
-   "vi": "Tớ xin lỗi về chuyện lúc nãy."
+   "vi": "Tớ xin lỗi về chuyện lúc nãy.",
+   "ja": "さっきはごめん。"
   },
   {
    "s": 64.1,
@@ -192,7 +208,8 @@
    "ko": "그냥 장난친 거야.",
    "tl": "Tinutukso lang kita.",
    "th": "ฉันแค่แกล้งแซวนายเล่น",
-   "vi": "Tớ chỉ trêu cậu thôi."
+   "vi": "Tớ chỉ trêu cậu thôi.",
+   "ja": "ちょっとからかっただけ。"
   },
   {
    "s": 67.21,
@@ -203,7 +220,8 @@
    "ko": "괜찮아.",
    "tl": "Okay lang.",
    "th": "ไม่เป็นไร",
-   "vi": "Không sao đâu."
+   "vi": "Không sao đâu.",
+   "ja": "大丈夫。"
   }
  ]
 }

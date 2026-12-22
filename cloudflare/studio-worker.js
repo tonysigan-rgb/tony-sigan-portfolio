@@ -111,7 +111,7 @@ function page({v,a,token,analytics,days,overrides,selected,message,reactions,tea
   let uploaded=0, thumbs=0, captions=0;
   const rows=isPS?Array.from({length:total},(_,i)=>{
     const n=i+1,k="ps-ep"+pad(n),video=v?v.has(PREFIX+k+".mp4"):null,thumb=a?(a.has("generated/"+k+".jpg")||a.has("assets/thumbs/"+k+".jpg")):null;
-    const langs=["en","ms","zh","ko","tl","th","vi"].filter(l=>a&&a.has("subs/"+k+"."+l+".vtt"));
+    const langs=["en","ms","zh","ko","tl","th","vi","ja"].filter(l=>a&&a.has("subs/"+k+"."+l+".vtt"));
     if(video)uploaded++;if(thumb)thumbs++;if(langs.includes("en"))captions++;
     return '<tr><td><div class="ep">'+(thumb?'<img loading="lazy" src="'+(a?.has("generated/"+k+".jpg")?"/studio/thumbnail?series=ps&amp;ep="+n:SITE+"assets/thumbs/"+k+".jpg")+'" alt="">':'<span class="placeholder">EP</span>')+'<b>Episode '+n+'</b></div></td><td>'+status(video,"Uploaded","Missing")+(v?.has("private:"+PREFIX+k+".mp4")?' <small>Private</small>':'')+(v?.has("public:"+PREFIX+k+".mp4")?' <small>Public</small>':'')+'</td><td>'+status(thumb,"Ready","Pending")+'</td><td>'+(a?(langs.length?esc(langs.map(x=>x.toUpperCase()).join(" · ")):"Pending"):"Unknown")+'</td><td>'+(n<=40?'<a href="'+SITE+'drama.html?ep='+n+'" target="_blank" rel="noopener">View</a>':'Studio only')+'</td></tr>';
   }).join(""):"";
