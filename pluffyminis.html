@@ -93,6 +93,8 @@
       .thumb:hover .hover-tag { opacity:1; }
       .card h3 { margin:.6rem 0 .15rem; font-size:.95rem; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .card p { margin:0; font:.6rem var(--mono); color:var(--muted); }
+      .card .universe-label { margin-top:.35rem; font:.72rem var(--display); overflow-wrap:anywhere; }
+      .s-txt .universe-label { margin:0 0 .6rem; font-size:.8rem; }
       .ep-thumb img { object-position:center; }
 
       /* ---------- Gallery ---------- */
@@ -253,7 +255,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261219-shared-header"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261222-category"></script>
+    <script src="pluffy-data.js?v=20261222-universe"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script src="pluffy-album-carousel.js?v=2"></script>
     <script>
@@ -314,6 +316,7 @@
               <span class="badge${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? "◷ COMING SOON" : "● NOW STREAMING"} · PLUFFY MINIS ORIGINAL</span>
               <h1${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h1>
               <div class="s-tags">${s.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+              ${s.universe?`<p class="universe-label">${esc(s.universe)}</p>`:""}
               <p>${esc(s.blurb)}</p>
               <div class="ctas">
                 ${s.status !== "soon" && RP
@@ -347,6 +350,7 @@
             <span class="hover-tag${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? (s.teaser ? "UPCOMING · ▶ TEASER" : "UPCOMING") : esc(s.label)}</span>
           </a>
           <h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><p>${esc(s.category??s.tags.slice(0, s.status==="soon" && !s.teaser ? 3 : 2).join(" · "))}</p>
+          ${s.universe?`<p class="universe-label">${esc(s.universe)}</p>`:""}
           ${saveButton(s)}
         </article>`;
       $("galleryGrid").innerHTML = SERIES.map((s,i) => card(s,i,false)).join("");
