@@ -253,7 +253,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261219-shared-header"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261221-gateway-v4"></script>
+    <script src="pluffy-data.js?v=20261222-category"></script>
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
     <script src="pluffy-album-carousel.js?v=2"></script>
     <script>
@@ -346,7 +346,7 @@
             ${rank ? `<span class="rank">${i + 1}</span>` : ""}
             <span class="hover-tag${s.status === "soon" ? " dark" : ""}">${s.status === "soon" ? (s.teaser ? "UPCOMING · ▶ TEASER" : "UPCOMING") : esc(s.label)}</span>
           </a>
-          <h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><p>${esc(s.tags.slice(0, s.status==="soon" && !s.teaser ? 3 : 2).join(" · "))}</p>
+          <h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><p>${esc(s.category??s.tags.slice(0, s.status==="soon" && !s.teaser ? 3 : 2).join(" · "))}</p>
           ${saveButton(s)}
         </article>`;
       $("galleryGrid").innerHTML = SERIES.map((s,i) => card(s,i,false)).join("");

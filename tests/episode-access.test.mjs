@@ -9,7 +9,7 @@ registerHooks({resolve(specifier, context, next) {
   if(specifier==='cloudflare:workers')return {url:'data:text/javascript,export class DurableObject {}',shortCircuit:true};
   return next(specifier,context);
 }});
-const {PluffyCMS,episodeAccess,premiumEpisodeNumbers,saveCMS,cmsPanel}=await import('../cloudflare/studio-cms.js');
+const {PluffyCMS,episodeAccess,premiumEpisodeNumbers,saveCMS,cmsPanel,seriesSettingsPanel}=await import('../cloudflare/studio-cms.js');
 const {isPremium,verifiedSession,freeVideo,freeWatch,signFreeTicket,validFreeTicket,paidAvailability,protectFreeEpisode}=await import('../cloudflare/payments.js');
 const {PluffyViewerData}=await import('../cloudflare/viewer-features.js');
 
@@ -298,4 +298,38 @@ test("viewer UI honors login on early episodes and guest playback on later episo
  const P=scope.window.PLUFFY,A=scope.window.PLUFFY_ACCESS;
  assert.equal(P.requiresLogin("ps",2),true);assert.equal(P.fileUrl(1),"");assert.equal(P.requiresLogin("ps",9),false);assert.match(P.fileUrl(8),/free-video\?ep=9/);
  assert.match(A.episodeURL("ps",2),/login=1/);assert.match(A.episodeURL("ps",9),/^drama\.html\?/);assert.match(A.episodeURL("ps",3),/premium=1/);
+});
+
+test('creator-edited series categories are draft-safe and flow through the public catalogue',async()=>{
+ const cms=new PluffyCMS(context(),{});
+ const defaults=cms.settings();
+ assert.match(seriesSettingsPanel("ps",defaults,"token"),/name="category" maxlength="160" value="BL ROMCOM · SLOW-BURN"/);
+ assert.match(seriesSettingsPanel("i-dont-want-to-live-yet",defaults,"token"),/value="BL · SLICE OF LIFE"/);
+ const f=new FormData();
+ for(const [k,v] of Object.entries({title:"Test series",synopsis:"A story",episode_count:"0",production_status:"upcoming",category:"BL · Romance · Fantasy"}))f.set(k,v);
+ const {series}=await cms.saveProfile(f);
+ assert.equal(cms.settings()[series].category,"BL · Romance · Fantasy");
+ assert.equal(cms.publicProfiles()[series],undefined);
+ assert.equal((await send(cms,"/profile/publish",{series})).status,200);
+ assert.equal(cms.publicProfiles()[series].category,"BL · Romance · Fantasy");
+ f.set("series",series);f.set("category",'<b>Drama</b>');
+ await cms.saveProfile(f);
+ assert.match(seriesSettingsPanel(series,cms.settings(),"token"),/value="&lt;b&gt;Drama&lt;\/b&gt;"/);
+ assert.equal(cms.publicProfiles()[series].category,"BL · Romance · Fantasy");
+ f.set("category","x".repeat(161));await assert.rejects(cms.saveProfile(f),/Text is too long/);
+ f.delete("category");await cms.saveProfile(f);assert.equal(cms.settings()[series].category,"<b>Drama</b>");
+ f.set("category","");await cms.saveProfile(f);
+ assert.equal((await send(cms,"/profile/publish",{series})).status,200);
+ assert.equal(cms.publicProfiles()[series].category,"");
+ const memory={getItem:()=>null,setItem:()=>{}};
+ const mock={series:{ps:{title:"PS",synopsis:"",category:"BL · Romance · Fantasy"},[series]:cms.publicProfiles()[series]}};
+ const scope={window:{},localStorage:memory,sessionStorage:memory,location:{pathname:"/app.html"},fetch:async url=>url.includes('/api/cms')?Response.json(mock):Response.json({}),AbortController,AbortSignal,setTimeout,clearTimeout,Date,URL,URLSearchParams,console};
+ runInNewContext(readFileSync(new URL('../pluffy-data.js',import.meta.url),'utf8'),scope);
+ const P=scope.window.PLUFFY;await new Promise(ok=>P.whenReady(ok));
+ const cards=P.applyCatalogue([{key:"ps",title:"Old",tags:["BL ROMCOM","SLOW-BURN"]},{key:"i-dont-want-to-live-yet",tags:["BL","SLICE OF LIFE"]}]);
+ assert.equal(cards[0].category,"BL · Romance · Fantasy");
+ assert.equal(cards[0].tags.join("|"),"BL|Romance|Fantasy");
+ assert.deepEqual(cards[1].tags,["BL","SLICE OF LIFE"]);
+ assert.equal(cards[2].category,"");assert.equal(cards[2].tags.length,0);
+ for(const file of ["app.html","pluffyminis.html"])assert.match(readFileSync(new URL("../"+file,import.meta.url),"utf8"),/esc\(s\.category\?\?s\.tags/);
 });

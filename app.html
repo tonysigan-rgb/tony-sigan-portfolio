@@ -131,7 +131,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261219-shared-header"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261221-gateway-v4"></script>
+    <script src="pluffy-data.js?v=20261222-category"></script>
     <script src="pluffy-auth.js?v=20261221-access-v3"></script>
     
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
@@ -198,7 +198,7 @@
 
       const WL=window.PLUFFY_WATCHLIST;
       const saveButton=s=>`<button type="button" class="save-series" data-watch="${s.key}" aria-pressed="${WL.has(s.key)}" aria-label="${WL.has(s.key)?"Remove":"Save"} ${esc(s.title)} ${WL.has(s.key)?"from":"to"} watchlist">${WL.has(s.key)?"✓ Saved":"+ My Watchlist"}</button>`;
-      const seriesCard=s=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${!s.player?" dark":""}">${label(s)}</span><h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><div class="small">${esc(s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div></a>${saveButton(s)}</div>`;
+      const seriesCard=s=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${!s.player?" dark":""}">${label(s)}</span><h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><div class="small">${esc(s.category??s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div></a>${saveButton(s)}</div>`;
       const FOOTER = `<p class="footer">© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK<br><a href="privacy.html" style="display:inline-block;padding:.6rem;color:inherit;text-decoration:underline">Privacy &amp; analytics settings</a></p>`;
 
       function library() {
@@ -231,7 +231,7 @@
             <img src="${s.poster}" alt="${esc(s.title)} poster" />
             <span class="badge${!s.player&&!firstGeneric(s) ? " dark" : ""}">${!s.player&&!firstGeneric(s) ? "◷ COMING SOON" : "● NOW STREAMING"} · PLUFFY MINIS ORIGINAL</span>
             <h2${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h2>
-            <div class="tags">${esc(s.tags.join(" · "))}${total ? ` · ${total} EPISODES` : ""}</div>
+            <div class="tags">${esc([...s.tags,...(total?[`${total} EPISODES`]:[])].join(" · "))}</div>
             <p class="blurb">${esc(s.blurb)}</p>
             ${s.teaser ? `<a class="btn" href="${s.teaser}&app=1">▶ Watch teaser</a>`
               : !s.player ? (firstGeneric(s)?"":`<p class="small">Release date to be announced.</p>`) : rp ? `<a class="btn" href="${entry(s.key,rp.ep,isPaid(rp.ep),rp.t||undefined)}">▶ ${rp.next ? "Up next" : "Continue"} · EP${pad(rp.ep)}${rp.t ? ` · ${window.PLUFFY.clock(rp.t)}` : ""}</a>`

@@ -240,9 +240,10 @@ window.PLUFFY.soundtrack = {
   const safeImage=v=>typeof v==="string"&&(/^(https:\/\/pluffy-studio\.tonysigan\.workers\.dev\/api\/media\/m-[a-f0-9]{32}|https:\/\/tonysigan-rgb\.github\.io\/tony-sigan-portfolio\/assets\/projects\/[A-Za-z0-9_.%-]+|drama-icon\.png)$/.test(v))?v:"";
   P.applyCatalogue=(series)=>{
     for(const [key,profile] of Object.entries(P.seriesProfiles)){
-      const item=series.find(s=>s.key===key);
+      let item=series.find(s=>s.key===key);
       if(item){item.title=profile.title;item.blurb=profile.synopsis;item.poster=profile.poster||item.poster;}
-      else series.push({key,title:profile.title,poster:profile.poster||"drama-icon.png",blurb:profile.synopsis,tags:["PLUFFYMINIS ORIGINAL"],upcoming:true,status:"soon",label:"UPCOMING",link:"app.html#/series/"+key});
+      else {item={key,title:profile.title,poster:profile.poster||"drama-icon.png",blurb:profile.synopsis,tags:["PLUFFYMINIS ORIGINAL"],upcoming:true,status:"soon",label:"UPCOMING",link:"app.html#/series/"+key};series.push(item);}
+      if(typeof profile.category==="string"){item.category=profile.category;item.tags=profile.category.split("·").map(s=>s.trim()).filter(Boolean);}
     }
     return series;
   };
@@ -255,7 +256,7 @@ window.PLUFFY.soundtrack = {
       const profiles={};
       for(const [key,v] of Object.entries(data.series||{})){
         if(!catalogueKey(key)||typeof v?.title!=="string"||!v.title||v.title.length>160||typeof v.synopsis!=="string")continue;
-        profiles[key]={title:v.title,synopsis:v.synopsis.slice(0,3000),poster:safeImage(v.poster),characters:Array.isArray(v.characters)?v.characters.filter(c=>typeof c?.name==="string"&&typeof c.bio==="string").slice(0,24).map(c=>({name:c.name.slice(0,120),bio:c.bio.slice(0,1500),photo:safeImage(c.photo)})):[]};
+        profiles[key]={title:v.title,synopsis:v.synopsis.slice(0,3000),poster:safeImage(v.poster),...(typeof v.category==="string"&&v.category.length<=160?{category:v.category}:{}),characters:Array.isArray(v.characters)?v.characters.filter(c=>typeof c?.name==="string"&&typeof c.bio==="string").slice(0,24).map(c=>({name:c.name.slice(0,120),bio:c.bio.slice(0,1500),photo:safeImage(c.photo)})):[]};
       }
       P.seriesProfiles=profiles;
       for(const [key,id] of Object.entries(data.teasers||{})){if(catalogueKey(key)&&(key==="ps"||key==="i-dont-want-to-live-yet"||Object.hasOwn(profiles,key))&&typeof id==="string"&&(/^[A-Za-z0-9_-]{11}$/.test(id)||(key!=="ps"&&id==="")))P.teasers[key]=id;}
