@@ -202,48 +202,33 @@ test("shared episode entry routes all series and future keys through the correct
  const A=window.PLUFFY_ACCESS;
  for(const key of ["ps","i-dont-want-to-live-yet","s-"+"a".repeat(32)]){
   signed=false;
-  for(let n=1;n<=3;n++)assert.match(A.episodeURL(key,n),key==="ps"?/^drama\.html\?/:/^pluffy-unlock\.html\?watch=1&/);
-  for(let n=4;n<=8;n++)assert.match(A.episodeURL(key,n),/^pluffy-unlock\.html\?watch=1&login=1&/);
-  const url=A.episodeURL(key,9,{paid:true,play:true});assert.match(url,/^pluffy-unlock\.html\?watch=1&login=1&/);
+  for(let n=1;n<=3;n++)assert.match(A.episodeURL(key,n),key==="ps"?/^drama\.html\?/:/^pluffy-watch\.html\?/);
+  for(let n=4;n<=8;n++)assert.match(A.episodeURL(key,n),/^pluffy-watch\.html\?/);
+  const url=A.episodeURL(key,9,{paid:true,play:true});assert.match(url,/^pluffy-watch\.html\?/);
   assert.equal(new URL(url,"https://site/").searchParams.get("series"),key);
   signed=true;
-  for(let n=1;n<=8;n++)assert.match(A.episodeURL(key,n),key==="ps"?/^drama\.html\?/:/^pluffy-unlock\.html\?watch=1&/);
-  assert.match(A.episodeURL(key,9,{paid:true}),/^pluffy-unlock\.html\?watch=1&/);
-  signed=false;assert.match(A.episodeURL(key,2,{paid:true}),/^pluffy-unlock\.html\?watch=1&login=1&/);
+  for(let n=1;n<=8;n++)assert.match(A.episodeURL(key,n),key==="ps"?/^drama\.html\?/:/^pluffy-watch\.html\?/);
+  assert.match(A.episodeURL(key,9,{paid:true}),/^pluffy-watch\.html\?/);
+  signed=false;assert.match(A.episodeURL(key,2,{paid:true}),/^pluffy-watch\.html\?/);
  }
  assert.equal(A.episodeURL("invalid",4),"app.html#/");
 });
 
-test("watch gateway sends guests to sign-in, unpaid premium viewers to checkout, and owners directly to playback",async()=>{
- const helper=readFileSync(new URL("../pluffy-access.js",import.meta.url),"utf8"),watch=readFileSync(new URL("../pluffy-unlock.js",import.meta.url),"utf8");
- const series="i-dont-want-to-live-yet",other="s-"+"b".repeat(32),worker="https://pluffy-studio.tonysigan.workers.dev";
- const simulate=async({key=series,ep,signed,owned={},released=true})=>{
-  const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,textContent:"",dataset:{},play:async()=>{},pause(){},addEventListener(){},removeAttribute(){}});return nodes.get(id);};
-  let redirect="",watchRequests=0;
-  const window={PLUFFY_AUTH:{hasSession:()=>signed,key:"session",mount(){},request:async(route,b)=>{
-    if(b.action==="status")return {purchases:owned};
-    if(b.action==="watch"&&route==="live-payments"){watchRequests++;assert.equal(b.seriesKey,key);return {url:worker+"/api/premium-video?ticket=mock"};}
-    if(route==="free-watch")return {urls:{[ep]:worker+"/api/free-video?ep="+ep}};
-    throw Error("Unexpected request");
-  }},addEventListener(){}};
-  const cfg={title:"Original",count:12,free:8,premiumEpisodes:[9,10,11,12],episodeInfo:{}};
-  const item={uploaded:released,released};
-  const context={window,document:{getElementById:el},location:{search:"?watch=1&series="+key+"&ep="+ep,replace:url=>{redirect=url;}},URL,URLSearchParams,Number,fetch:async()=>Response.json({paymentMode:"live",catalog:{[key]:cfg},episodes:{[ep]:item},seriesEpisodes:{[key]:{[ep]:item}}})};
-  runInNewContext(helper,context);runInNewContext(watch,context);await new Promise(ok=>setTimeout(ok,10));
-  return {redirect,video:el("watch-video"),login:el("watch-login"),status:el("watch-status").textContent,watchRequests};
- };
- assert.equal((await simulate({ep:4,signed:false})).login.hidden,false);
- assert.equal((await simulate({ep:9,signed:false})).login.hidden,false);
- assert.equal((await simulate({ep:1,signed:false})).video.hidden,false);
- assert.equal((await simulate({ep:4,signed:true})).video.hidden,false);
- assert.match((await simulate({ep:9,signed:true,owned:{[other]:{series:true,episodes:[]}}})).redirect,/pluffy-unlock\.html/);
- assert.match((await simulate({ep:9,signed:true,owned:{[series]:{series:false,episodes:[10]}}})).redirect,/pluffy-unlock\.html/);
- assert.equal((await simulate({ep:9,signed:true,owned:{[series]:{series:false,episodes:[9]}}})).watchRequests,1);
- assert.equal((await simulate({ep:10,signed:true,owned:{[series]:{series:true,episodes:[]}}})).video.hidden,false);
- assert.equal((await simulate({ep:10,signed:true,owned:{[series]:{series:true,episodes:[]}},released:false})).watchRequests,0);
- assert.equal((await simulate({key:"ps",ep:9,signed:false})).login.hidden,false);
- assert.match((await simulate({key:"ps",ep:4,signed:true})).redirect,/drama\.html/);
- assert.equal((await simulate({key:"ps",ep:9,signed:true,owned:{ps:{series:true,episodes:[]}}})).watchRequests,1);
+test("legacy watch deep links route to the unified viewer and retain the episode identity",()=>{
+ const script=readFileSync(new URL("../pluffy-unlock.js",import.meta.url),"utf8");
+ for(const key of ["ps","i-dont-want-to-live-yet","s-"+"b".repeat(32)]){
+  let redirect="";
+  const query="?watch=1&login=1&series="+key+"&ep=9&app=1&at=42&play=1";
+  runInNewContext(script,{location:{search:query,href:"https://site/pluffy-unlock.html"+query,replace:url=>{redirect=url;}},URL,URLSearchParams});
+  const url=new URL(redirect);
+  assert.equal(url.pathname,"/pluffy-watch.html");
+  assert.equal(url.searchParams.get("series"),key);
+  assert.equal(url.searchParams.get("ep"),"9");
+  assert.equal(url.searchParams.get("at"),"42");
+  assert.equal(url.searchParams.get("play"),"1");
+  assert.equal(url.searchParams.get("watch"),null);
+  assert.equal(url.searchParams.get("login"),null);
+ }
 });
 
 test("any episode can be Free, Login required or Paid; changing access does not remove purchase entitlements",async()=>{
@@ -297,7 +282,7 @@ test("viewer UI honors login on early episodes and guest playback on later episo
  runInNewContext(readFileSync(new URL("../pluffy-access.js",import.meta.url),"utf8"),scope);
  const P=scope.window.PLUFFY,A=scope.window.PLUFFY_ACCESS;
  assert.equal(P.requiresLogin("ps",2),true);assert.equal(P.fileUrl(1),"");assert.equal(P.requiresLogin("ps",9),false);assert.match(P.fileUrl(8),/free-video\?ep=9/);
- assert.match(A.episodeURL("ps",2),/login=1/);assert.match(A.episodeURL("ps",9),/^drama\.html\?/);assert.match(A.episodeURL("ps",3),/premium=1/);
+ assert.match(A.episodeURL("ps",2),/^pluffy-watch\.html\?/);assert.match(A.episodeURL("ps",9),/^drama\.html\?/);assert.match(A.episodeURL("ps",3),/premium=1/);
 });
 
 test('creator-edited series categories are draft-safe and flow through the public catalogue',async()=>{
