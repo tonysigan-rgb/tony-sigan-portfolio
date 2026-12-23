@@ -24,6 +24,7 @@ test("uniform controls and companion stylesheet exist",()=>{
  assert.ok(!html.includes('id="other"'),"No always-visible All Episodes link should masquerade as a play action");
  assert.doesNotMatch(js,/\$\("other"\)/);
  assert.match(html,/Retry loading video/);
+ assert.doesNotMatch(js,/\$\("guest"\)/);
 });
 test("legacy watch paths route to unified player; purchase page remains separate",()=>{
  const auth=read("pluffy-auth.js"),access=read("pluffy-access.js"),unlock=read("pluffy-unlock.js");

@@ -126,6 +126,33 @@ jobs:
           printf '1' | npx --yes wrangler@4 secret put LEGACY_VIDEO_BUCKET_PRIVATE --config cloudflare/wrangler.studio.json
           printf '### Legacy bucket verified private\nPlayback uses the Worker access setting; all existing objects remain in their original buckets.\n' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Probe public Episode 1 playback health (read-only)
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const origin="https://pluffy-studio.tonysigan.workers.dev";
+          const frontend="https://pluffyminis.tonysiganlapok.com";
+          const key="i-dont-want-to-live-yet",ep=1;
+          const safeFetch=(url,options={})=>fetch(url,{cache:"no-store",signal:AbortSignal.timeout(16000),...options});
+          try {
+            const response=await safeFetch(origin+"/api/paid-availability",{headers:{Origin:frontend}});
+            console.log("EP01 availability endpoint HTTP:",response.status);
+            if(!response.ok){console.log("::warning::Video inventory API not responding successfully");process.exitCode=1;}
+            else {
+              const data=await response.json(),cfg=data.catalog?.[key],item=data.seriesEpisodes?.[key]?.[ep];
+              console.log("EP01 live state:",JSON.stringify({catalogFound:!!cfg,plannedEpisodes:cfg?.count??null,access:cfg?.premiumEpisodes?.includes(ep)?"paid":cfg?.loginEpisodes?.includes(ep)?"login":"guest",R2VideoDetected:!!item?.uploaded,released:!!item?.released}));
+              if(cfg&&ep<=cfg.count){
+                const video=await safeFetch(origin+"/api/free-video?series="+key+"&ep="+ep,{method:"HEAD",headers:{Origin:frontend}});
+                console.log("EP01 guest video HEAD:",video.status,"contentType:",video.headers.get("content-type")||null,"contentLength:",video.headers.get("content-length")||null);
+              }
+              if(!item?.uploaded)console.log("::warning::Episode 1 MP4 missing from Cloudflare R2 inventory");
+            }
+            const page=await safeFetch(frontend+"/pluffy-watch.html?series="+key+"&ep=1&probe=1");
+            const html=await page.text();
+            console.log("EP01 public page:",JSON.stringify({status:page.status,isPlayer:html.includes('id="video"'),updated:html.includes("playfix-v4"),isMaintenance:html.includes("We're making a few updates.")}));
+          }catch(e){console.log("::warning::Playback health probe unavailable:",e.name);process.exitCode=1;}
+          JS
+
       - name: Verify deployed website maintenance gate
         shell: bash
         run: |
