@@ -8,6 +8,13 @@ on:
       - 'cloudflare/studio-worker.js'
       - 'cloudflare/studio-layout.js'
       - 'cloudflare/studio-video-upload.js'
+      - 'pluffy-watch.html'
+      - 'pluffy-watch.js'
+      - 'pluffy-unified-player.css'
+      - 'pluffy-auth.js'
+      - 'pluffy-access.js'
+      - 'pluffy-unlock.js'
+      - 'tests/unified-player.test.mjs'
       - 'tests/studio-video-upload.test.mjs'
       - 'tests/studio-layout.test.mjs'
       - 'cloudflare/thumbnails.js'
@@ -47,7 +54,7 @@ jobs:
         with:
           node-version: "24"
       - name: Verify episode access, payment grants and albums
-        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs tests/thumbnails.test.mjs tests/studio-layout.test.mjs tests/studio-video-upload.test.mjs tests/maintenance-pages.test.mjs
+        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs tests/thumbnails.test.mjs tests/studio-layout.test.mjs tests/studio-video-upload.test.mjs tests/maintenance-pages.test.mjs tests/unified-player.test.mjs
       - name: Validate credentials and deploy private Worker
         shell: bash
         env:

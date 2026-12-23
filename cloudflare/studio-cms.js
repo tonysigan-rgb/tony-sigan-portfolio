@@ -130,7 +130,7 @@ export class PluffyCMS extends DurableObject{
       const count=key==="ps"?40:validCount(p.purchase?.count)?p.purchase.count:SERIES[key]?.count||0;
       const free=Math.min(8,count),overrides=this.episodes(key);
       const premiumEpisodes=premiumEpisodeNumbers(key,count,overrides),loginEpisodes=Array.from({length:count},(_,i)=>i+1).filter(n=>episodeAccess(key,n,overrides[n])==="login");
-      const episodeInfo=Object.fromEntries(Object.entries(overrides).filter(([n])=>Number(n)<=count).map(([n,v])=>[n,{name:v.name||"",plot:v.plot||"",release:v.release||""}]));
+      const episodeInfo=Object.fromEntries(Object.entries(overrides).filter(([n])=>Number(n)<=count).map(([n,v])=>[n,{name:v.name||"",plot:v.plot||"",release:v.release||"",tracks:Array.isArray(v.tracks)?v.tracks.slice(0,25):[]}]));
       return [key,{title:pub.title,poster:pub.poster,enabled:premiumEpisodes.length>0,count,free,guestEpisodes:Math.min(3,count),premiumEpisodes,loginEpisodes,episodeInfo}];
     }));
   }

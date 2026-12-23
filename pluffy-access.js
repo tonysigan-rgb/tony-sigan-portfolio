@@ -13,8 +13,8 @@
   if(opt.paid)q.set("premium","1");
   return q.toString();
  };
- const loginURL=(key,n,opt)=>valid(key,n)?"pluffy-unlock.html?watch=1&login=1&"+params(key,n,opt):"app.html#/";
- const watchURL=(key,n,opt)=>valid(key,n)?"pluffy-unlock.html?watch=1&"+params(key,n,opt):"app.html#/";
+ const loginURL=(key,n,opt)=>valid(key,n)?"pluffy-watch.html?"+params(key,n,opt):"app.html#/";
+ const watchURL=(key,n,opt)=>valid(key,n)?"pluffy-watch.html?"+params(key,n,opt):"app.html#/";
  const episodeURL=(key,n,opt={})=>{
   if(!valid(key,n))return "app.html#/";
   const cfg=opt.config||window.PLUFFY?.catalog?.[key];
