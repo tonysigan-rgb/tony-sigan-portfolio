@@ -363,3 +363,21 @@ test('shared universes connect only other published series, allow new names and 
  assert.match(app,/relatedSeries\(SERIES,s\)/);
  assert.equal((app.match(/\$\{related\}/g)||[]).length,3);
 });
+
+test('non-PS episodes saved in Series settings are offered to the player without republishing the profile',async()=>{
+ const cms=new PluffyCMS(context(),{}),key="i-dont-want-to-live-yet";
+ assert.equal(cms.purchaseCatalog()[key].count,0);
+ assert.equal((await send(cms,"/series/save",{series:key,count:1,status:"ongoing"})).status,200);
+ const cfg=cms.purchaseCatalog()[key];
+ assert.equal(cfg.count,1,"Series settings must drive playable episode count");
+ assert.equal(cfg.guestEpisodes,1);
+ const object="series/i-dont-want-to-live-yet/ep01.mp4";
+ const env={CMS:stub(cms),VIDEOS:r2(),PAID_VIDEOS:r2([object])};
+ const response=await paidAvailability(new Request("https://example/api/paid-availability"),env);
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.equal(data.catalog[key].count,1);
+ assert.equal(data.seriesEpisodes[key][1].uploaded,true);
+ assert.equal(data.seriesEpisodes[key][1].released,true);
+ assert.equal((await freeVideo(new Request("https://example/api/free-video?series="+key+"&ep=1",{method:"HEAD"}),env)).status,200);
+});

@@ -6,7 +6,7 @@ const A=window.PLUFFY_AUTH,ACCESS=window.PLUFFY_ACCESS,api="https://pluffy-studi
 const valid=ACCESS.valid(key,ep),play=q.get("play")==="1",at=q.has("at")?Number(q.get("at")):undefined,app=q.get("app")==="1";
 const video=$("video"),player=$("player"),ccMenu=$("ccMenu"),sheet=$("episodeSheet"),musicPanel=$("musicPanel");
 const seriesLink=valid?"app.html#/series/"+encodeURIComponent(key):"app.html#/";
-$("back").href=$("other").href=$("playerBack").href=seriesLink;
+$("back").href=$("playerBack").href=seriesLink;
 $("badge").textContent="EP"+String(Number.isInteger(ep)?ep:1).padStart(2,"0");
 const status=message=>{const el=$("status");el.textContent=message;el.hidden=!message;};
 const clock=t=>{t=Number.isFinite(t)?Math.max(0,t):0;return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");};
@@ -124,19 +124,19 @@ video.addEventListener("loadedmetadata",()=>{updateAspectRatio();timeUpdate();})
 video.addEventListener("play",()=>{player.classList.remove("paused");$("playIcon").innerHTML='<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';controls(true);});
 video.addEventListener("pause",()=>{player.classList.add("paused");$("playIcon").innerHTML='<path d="M7 4.5v15l12-7.5z"/>';controls(true);saveProgress();});
 video.addEventListener("ended",()=>{saveProgress();controls(true);if(auto&&cfg&&ep<cfg.count){const next=ep+1,item=currentItem(next),paid=!!cfg.premiumEpisodes?.includes(next),login=!!cfg.loginEpisodes?.includes(next);if(item?.released&&!paid&&(!login||ACCESS.signedIn()))location.assign(episodeHref(next));else status("Episode finished. Choose the next episode from Episodes.");}});
-video.addEventListener("error",()=>{status("The video could not load. Choose Retry.");$("retry").hidden=false;});
+video.addEventListener("error",()=>{status("Video playback failed. The uploaded MP4 may be unavailable or unsupported. Retry without leaving this player.");$("retry").hidden=false;});
 setInterval(()=>{if(!video.paused)saveProgress();},5000);
-function setVideo(url){video.src=sourceURL(url);ready=true;status("");$("other").hidden=true;video.load();if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});if(play)video.play().catch(()=>controls(true));}
+function setVideo(url){video.src=sourceURL(url);ready=true;status("");video.load();if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});if(play)video.play().catch(()=>controls(true));}
 async function start(){if(!valid){status("Unknown episode.");return;}$("episode").textContent="EPISODE "+String(ep).padStart(2,"0");try{
  const response=await fetch(api+"paid-availability",{cache:"no-store",credentials:"omit"});if(!response.ok)throw Error("Availability unavailable.");
- const data=await response.json();availability=data;cfg=data.catalog?.[key];if(!cfg||ep>cfg.count){status("This episode is not listed yet.");return;}
+ const data=await response.json();availability=data;cfg=data.catalog?.[key];if(!cfg){status("Series catalogue is temporarily unavailable. Retry without leaving this player.");$("retry").hidden=false;return;}if(ep>cfg.count){status("Episode "+ep+" is not enabled yet. Check the planned episode count in Pluffy Studio.");$("retry").hidden=false;return;}
  $("title").textContent=$("seriesName").textContent=cfg.title;document.title=cfg.title+" · EP"+ep+" · pluffyminis";
  const details=cfg.episodeInfo?.[ep];if(details?.name)$("episode").textContent="EPISODE "+String(ep).padStart(2,"0")+" · "+details.name;$("plot").textContent=details?.plot||"";
  page=Math.floor((ep-1)/40);buildEpisodes();music();updateLanguage();loadCues();
  const item=currentItem(ep),paid=Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free;
  if(ACCESS.requiresAccount(ep,paid,key,cfg)&&!ACCESS.signedIn()){signIn(paid);return;}
  if(!paid&&key==="ps"){location.replace(ACCESS.episodeURL(key,ep,{config:cfg,app,play,at}));return;}
- if(!item?.released){status(item?.uploaded?"This episode has not been released yet.":"Video not uploaded yet. Episode details are saved, but no playable MP4 has been detected in private R2.");return;}
+ if(!item?.released){status(item?.uploaded?"This episode has not been released yet. Check the release date in Pluffy Studio.":"Video not uploaded yet. Your episode details are saved, but no playable MP4 has been detected in private R2. Upload EP"+String(ep).padStart(2,"0")+" in Pluffy Studio.");$("retry").hidden=false;return;}
  if(paid){
   if(data.paymentMode!=="live"){checkout();return;}
   try{const result=await A.request("live-payments",{action:"status"}),owned=result.purchases?.[key];if(!owned?.series&&!owned?.episodes?.includes(ep)){checkout();return;}const ticket=await A.request("live-payments",{action:"watch",seriesKey:key,ep});setVideo(ticket.url);return;}

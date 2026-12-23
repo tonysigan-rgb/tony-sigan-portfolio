@@ -124,10 +124,12 @@ export class PluffyCMS extends DurableObject{
     return Object.fromEntries(this.profileRows().filter(r=>seriesKey(r.series)&&r.published).map(r=>[r.series,readPublicProfile(JSON.parse(r.published),r.series)]));
   }
   purchaseCatalog(){
-    const profiles=this.publicProfiles(),keys=[...Object.keys(SERIES),...Object.keys(profiles).filter(k=>!builtin(k))];
+    const profiles=this.publicProfiles(),settings=this.settings(),keys=[...Object.keys(SERIES),...Object.keys(profiles).filter(k=>!builtin(k))];
     return Object.fromEntries(keys.map(key=>{
       const p=this.profile(key).published||baseProfile(key),pub=readPublicProfile(p,key);
-      const count=key==="ps"?40:validCount(p.purchase?.count)?p.purchase.count:SERIES[key]?.count||0;
+      // The creator can change episode counts in Series settings independently of publishing a profile.
+       // Playback, R2 inventory, and the public episode list must honor that live count.
+       const count=key==="ps"?40:validCount(settings[key]?.count)?settings[key].count:validCount(p.purchase?.count)?p.purchase.count:SERIES[key]?.count||0;
       const free=Math.min(8,count),overrides=this.episodes(key);
       const premiumEpisodes=premiumEpisodeNumbers(key,count,overrides),loginEpisodes=Array.from({length:count},(_,i)=>i+1).filter(n=>episodeAccess(key,n,overrides[n])==="login");
       const episodeInfo=Object.fromEntries(Object.entries(overrides).filter(([n])=>Number(n)<=count).map(([n,v])=>[n,{name:v.name||"",plot:v.plot||"",release:v.release||"",tracks:Array.isArray(v.tracks)?v.tracks.slice(0,25):[]}]));
