@@ -1,0 +1,84 @@
+name: Deploy Pluffyminis public Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - '*.json'
+      - '*.webmanifest'
+      - '*.png'
+      - 'assets/**'
+      - 'subs/**'
+      - 'functions/**'
+      - '_routes.json'
+      - 'scripts/build_pluffy_pages.mjs'
+      - '.github/workflows/deploy-pluffy-pages.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-pluffy-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Prepare safe static Pluffyminis bundle
+        run: node scripts/build_pluffy_pages.mjs
+      - name: Validate destination is the existing streaming Pages project
+        id: pages
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const token=process.env.CF_TOKEN,account=process.env.CF_ACCOUNT;
+          if(!token||!account)throw Error("Cloudflare authentication not configured");
+          const url="https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(account)+"/pages/projects/pluffyminis";
+          const r=await fetch(url,{headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(15000)});
+          if(!r.ok)throw Error("Cannot access existing Pluffyminis Pages project (HTTP "+r.status+"). Grant Cloudflare Pages:Edit to the token.");
+          const data=await r.json();
+          if(!data.success||data.result?.name!=="pluffyminis")throw Error("Target project mismatch. Aborting to protect other websites.");
+          const branch=data.result.production_branch||"main";
+          if(!/^[a-zA-Z0-9._/-]+$/.test(branch))throw Error("Invalid Pages production branch");
+          console.log("Publishing to existing Pluffyminis Pages production branch:",branch);
+          const fs=await import("node:fs");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,"branch="+branch+"\n");
+          JS
+      - name: Publish complete Pluffyminis website to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes wrangler@4 pages deploy .pluffy-pages-build --project-name pluffyminis --branch "${{ steps.pages.outputs.branch }}" --commit-hash "$GITHUB_SHA"
+      - name: Verify exact video player route on Cloudflare Pages and custom domain
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const hosts=["https://pluffyminis.pages.dev","https://pluffyminis.tonysiganlapok.com"];
+          for(const host of hosts){
+            let ok=false;
+            for(let attempt=0;attempt<16;attempt++){
+              try{
+                const r=await fetch(host+"/pluffy-watch.html?deploy="+process.env.GITHUB_SHA,{cache:"no-store",signal:AbortSignal.timeout(10000)});
+                const html=await r.text();
+                if(r.ok&&html.includes('data-pluffy-page="viewer"')&&html.includes("playfix-v4")){ok=true;break;}
+              }catch{}
+              await new Promise(done=>setTimeout(done,3500));
+            }
+            console.log(host+"/pluffy-watch.html:",ok?"PLAYER VERIFIED":"PLAYER NOT CONFIRMED");
+            if(!ok)process.exitCode=1;
+          }
+          JS
