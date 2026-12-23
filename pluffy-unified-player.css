@@ -2,10 +2,11 @@
 /* Native R2 player styled to match P.S. I Think I Like You. All series use one layout. */
 html[data-pluffy-page="viewer"] body{background:#0f1012;color:#f1eff0}
 .watch{max-width:72rem;margin:0 auto;padding:1rem 1.25rem 3rem;display:flex;flex-direction:column;align-items:center}
-.watch .stage{width:min(100%,26rem,calc((100svh - var(--pluffy-header-height,100px) - 5.5rem)*.5625))}
+.watch .stage{position:relative;width:min(100%,26rem,calc((100svh - var(--pluffy-header-height,100px) - 5.5rem)*.5625))}
+.watch .stage.landscape{width:min(100%,64rem)}
 .watch .player{position:relative;width:100%;aspect-ratio:9/16;max-height:calc(100svh - var(--pluffy-header-height,100px) - 5.5rem);border:1px solid #ffffff24;border-radius:1.1rem;overflow:hidden;background:#000;color:#fff;box-shadow:0 0 5rem #c10a0a18;user-select:none}
-.watch .player video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none;background:#000;display:block;pointer-events:none}
-.watch .player.fit video{object-fit:contain}
+.watch .player video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:0;max-height:none;background:#000;display:block;pointer-events:none}
+.watch .player.landscape{aspect-ratio:16/9;max-height:none}
 .watch .tap{position:absolute;inset:0;z-index:1;touch-action:pan-y;cursor:pointer}
 .watch .ui{position:absolute;inset:0;z-index:3;pointer-events:none;transition:opacity .22s}
 .watch .ui button,.watch .ui a,.watch .ui input{pointer-events:auto}
@@ -75,9 +76,27 @@ html[data-pluffy-page="viewer"] body{background:#0f1012;color:#f1eff0}
 .watch .watch-message #googleButton{margin:.7rem 0}
 .watch .player.fullscreen,.watch .player:fullscreen{border-radius:0;border:0;max-height:none;width:100%;height:100%;aspect-ratio:auto}
 .watch .player.immersive{position:fixed;inset:0;width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;border:0;border-radius:0;z-index:1000}
+body.pluffy-immersive-open{overflow:hidden!important}
+.watch .player.landscape .rail{right:.55rem;bottom:3.4rem;display:grid;grid-template-columns:repeat(3,2.35rem);gap:.3rem}
+.watch .player.landscape .rail .ic{width:2rem;height:2rem}
+.watch .player.landscape .rail button{font-size:.48rem;min-width:2rem}
+.watch .player.landscape .meta{right:8.8rem;bottom:3.1rem}
+.watch .player.landscape .meta .plot{display:none}
+.watch .player.landscape .transport{top:50%}
+.watch .player.landscape .subs{left:17%;right:17%;bottom:5.4rem}
+.watch .player.landscape .panel-pop{right:.7rem;bottom:3.6rem;width:min(19rem,90%);max-height:73%}
+.watch .player.landscape .sheet{height:78%}
+@media(orientation:portrait){
+ /* In-app browsers may disallow orientation lock: rotate the landscape player itself. */
+ .watch .player.landscape.immersive{
+  inset:auto;top:0;left:100dvw;width:100dvh;height:100dvw;
+  transform:rotate(90deg);transform-origin:top left;
+ }
+}
+@media(orientation:landscape){.watch .player.landscape.immersive{inset:0;transform:none;width:100dvw;height:100dvh}}
 .watch .player.fullscreen .meta,.watch .player.immersive .meta{bottom:max(3.8rem,env(safe-area-inset-bottom,0px) + 3rem)}
 .watch .player.fullscreen .seek-controls,.watch .player.immersive .seek-controls{bottom:max(.8rem,env(safe-area-inset-bottom,0px))}
 .watch .player.fullscreen .rail,.watch .player.immersive .rail{bottom:max(7.3rem,env(safe-area-inset-bottom,0px) + 6.5rem)}
-@media (max-width:820px){.watch{padding:.2rem .5rem 2rem}.watch .stage{width:min(100%,calc((100svh - var(--pluffy-header-height,100px) - 1rem)*.5625))}.watch .player{max-height:calc(100svh - var(--pluffy-header-height,100px) - 1rem)}}
+@media (max-width:820px){.watch{padding:.2rem .5rem 2rem}.watch .stage{width:min(100%,calc((100svh - var(--pluffy-header-height,100px) - 1rem)*.5625))}.watch .stage.landscape{width:100%}.watch .player{max-height:calc(100svh - var(--pluffy-header-height,100px) - 1rem)}}
 @media (max-width:360px){.watch .rail{right:.3rem;gap:.48rem}.watch .rail .ic{width:2.4rem;height:2.4rem}.watch .meta{right:3.6rem}.watch .transport{gap:.8rem}}
 @media (prefers-reduced-motion:reduce){.watch .ui{transition:none}}
