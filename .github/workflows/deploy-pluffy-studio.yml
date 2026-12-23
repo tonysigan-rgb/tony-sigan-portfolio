@@ -149,8 +149,30 @@ jobs:
             }
             const page=await safeFetch(frontend+"/pluffy-watch.html?series="+key+"&ep=1&probe=1");
             const html=await page.text();
-            console.log("EP01 public page:",JSON.stringify({status:page.status,isPlayer:html.includes('id="video"'),updated:html.includes("playfix-v4"),isMaintenance:html.includes("We're making a few updates.")}));
+            console.log("EP01 public page:",JSON.stringify({status:page.status,finalURL:page.url,title:(html.match(/<title[^>]*>([^<]*)<\\/title>/i)||[])[1]||null,isPlayer:html.includes('id="video"'),updated:html.includes("playfix-v4"),isMaintenance:html.includes("We're making a few updates."),htmlStart:html.slice(0,240),server:page.headers.get("server"),siteGate:page.headers.get("X-Pluffy-Site-Gate")}));
+            for(const other of ["https://pluffyminis.pages.dev/pluffy-watch.html","https://tonysigan-rgb.github.io/tony-sigan-portfolio/pluffy-watch.html"]){
+              try{const p=await safeFetch(other+"?diagnostic=20261223");const h=await p.text();
+                console.log("Player host comparison:",JSON.stringify({requested:other,status:p.status,finalURL:p.url,player:h.includes('id="video"'),playfix:h.includes("playfix-v4"),title:(h.match(/<title[^>]*>([^<]*)<\\/title>/i)||[])[1]||null,htmlStart:h.slice(0,120)}));
+              }catch(e){console.log("Player host comparison: unavailable",other,e.name);}
+            }
           }catch(e){console.log("::warning::Playback health probe unavailable:",e.name);process.exitCode=1;}
+          JS
+
+      - name: Inspect Cloudflare Pages project metadata (read-only)
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'JS'
+          const account=process.env.CF_ACCOUNT,token=process.env.CF_TOKEN;
+          if(!account||!token){console.log("Cloudflare Pages metadata unavailable: credentials missing");process.exit(0);}
+          try {
+            const r=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(account)+"/pages/projects?per_page=50",{headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(10000)});
+            if(!r.ok){console.log("Cloudflare Pages metadata HTTP:",r.status);process.exit(0);}
+            const data=await r.json();
+            console.log("Cloudflare Pages projects:",JSON.stringify((data.result||[]).map(p=>({name:p.name,productionBranch:p.production_branch,sourceType:p.source?.type||null,sourceRepo:p.source?.config?.repo_name||null,latestDeployment:p.latest_deployment?.url||null}))));
+          }catch(e){console.log("Cloudflare Pages metadata error:",e.name);}
           JS
 
       - name: Verify deployed website maintenance gate
