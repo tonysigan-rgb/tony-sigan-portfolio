@@ -219,7 +219,7 @@ test("legacy watch deep links route to the unified viewer and retain the episode
  for(const key of ["ps","i-dont-want-to-live-yet","s-"+"b".repeat(32)]){
   let redirect="";
   const query="?watch=1&login=1&series="+key+"&ep=9&app=1&at=42&play=1";
-  runInNewContext(script,{location:{search:query,href:"https://site/pluffy-unlock.html"+query,replace:url=>{redirect=url;}},URL,URLSearchParams});
+  runInNewContext(script,{window:{PLUFFY_AUTH:{}},location:{search:query,href:"https://site/pluffy-unlock.html"+query,replace:url=>{redirect=url;}},URL,URLSearchParams});
   const url=new URL(redirect);
   assert.equal(url.pathname,"/pluffy-watch.html");
   assert.equal(url.searchParams.get("series"),key);
