@@ -11,7 +11,7 @@ test("uniform controls and companion stylesheet exist",()=>{
  const html=read("pluffy-watch.html"),css=read("pluffy-unified-player.css"),js=read("pluffy-watch.js");
  for(const id of ["player","video","ccMenu","musicPanel","episodeSheet","seek","fsBtn","center","autoBtn","fitBtn","status","login","loginStart","googleButton"])assert.ok(html.includes('id="'+id+'"'),id);
  for(const selector of [".watch .player",".watch .player video",".watch .subs",".watch .player.immersive",".watch .sheet"])assert.ok(css.includes(selector),selector);
- for(const fn of ["buildEpisodes()","loadCues()","setVideo(url)","togglePlay()","saveProgress()"])assert.ok(js.includes(fn),fn);
+ for(const fn of ["buildEpisodes()","loadCues()","captionPages(c)","setVideo(url)","togglePlay()","saveProgress()"])assert.ok(js.includes(fn),fn);
  assert.ok(html.includes("pluffy-unified-player.css"));
 });
 test("legacy watch paths route to unified player; purchase page remains separate",()=>{

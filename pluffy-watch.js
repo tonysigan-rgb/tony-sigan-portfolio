@@ -52,8 +52,39 @@ const ccList=$("ccLanguages");LANGS.forEach(([l,name])=>{const b=document.create
 function updateLanguage(){$("ccLabel").textContent=LANGS.find(x=>x[0]===ccLang)?.[2]||"CC";$("ccBtn").setAttribute("aria-pressed",String(ccLang!=="off"));ccList.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===ccLang)));}
 const fmt=t=>{const p=t.trim().split(":").map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1];};
 function parseVtt(t){return t.replace(/\r/g,"").split(/\n\n+/).map(block=>{const lines=block.split("\n"),i=lines.findIndex(x=>x.includes("-->"));if(i<0)return null;const parts=lines[i].split("-->");return {s:fmt(parts[0]),e:fmt(parts[1].trim().split(/\s+/)[0]),t:lines.slice(i+1).join(" ").replace(/<[^>]*>/g,"").trim()};}).filter(x=>x&&x.t&&Number.isFinite(x.s)&&Number.isFinite(x.e)&&x.e>x.s);}
-async function loadCues(){const token=++cueToken;cues=[];$("subs").replaceChildren();$("ccStatus").textContent="";if(ccLang==="off")return;const n=String(ep).padStart(2,"0"),file=key==="ps"?"ps-ep"+n:key+"-ep"+n;try{const r=await fetch("subs/"+file+"."+ccLang+".vtt",{cache:"no-cache"});if(!r.ok)throw Error("missing");const parsed=parseVtt(await r.text());if(token!==cueToken)return;cues=parsed;$("ccStatus").textContent=parsed.length?"Subtitles ready.":"No subtitles available for this episode.";}catch{if(token!==cueToken)return;$("ccStatus").textContent="This language has no subtitles for this episode yet.";}}
-function caption(){if(!cues.length||!ready){if(lastCaption){$("subs").replaceChildren();lastCaption="";}return;}const t=video.currentTime,c=cues.find(x=>t>=x.s&&t<x.e),out=c?.t||"";if(out===lastCaption)return;lastCaption=out;$("subs").replaceChildren();if(out){const span=document.createElement("span");span.textContent=out;$("subs").append(span);}}
+async function loadCues(){const token=++cueToken;cues=[];lastCaption="";$("subs").replaceChildren();$("ccStatus").textContent="";if(ccLang==="off")return;const n=String(ep).padStart(2,"0"),file=key==="ps"?"ps-ep"+n:key+"-ep"+n;try{const r=await fetch("subs/"+file+"."+ccLang+".vtt",{cache:"no-cache"});if(!r.ok)throw Error("missing");const parsed=parseVtt(await r.text());if(token!==cueToken)return;cues=parsed;$("ccStatus").textContent=parsed.length?"Subtitles ready.":"No subtitles available for this episode.";}catch{if(token!==cueToken)return;$("ccStatus").textContent="This language has no subtitles for this episode yet.";}}
+let pageCache=new WeakMap(),captionWidth=0;
+function captionPages(c){
+ const width=Math.max(80,$("subs").clientWidth-18);
+ if(width!==captionWidth){captionWidth=width;pageCache=new WeakMap();}
+ if(pageCache.has(c))return pageCache.get(c);
+ const text=c.t,canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+ if(!ctx){pageCache.set(c,[text]);return [text];}
+ ctx.font="600 15px system-ui";
+ const fits=s=>ctx.measureText(s).width<=width;
+ if(fits(text)){pageCache.set(c,[text]);return [text];}
+ let segments;
+ try{segments=[...new Intl.Segmenter(ccLang==="tl"?"fil":ccLang,{granularity:"word"}).segment(text)].map(x=>x.segment);}
+ catch{segments=text.includes(" ")?text.split(/(\s+)/):[...text];}
+ const pages=[];let current="";
+ for(const segment of segments){
+  if(fits(current+segment)){current+=segment;continue;}
+  if(current.trim()){pages.push(current.trim());current="";}
+  if(fits(segment)){current=segment;continue;}
+  for(const ch of segment){if(!fits(current+ch)&&current){pages.push(current.trim());current="";}current+=ch;}
+ }
+ if(current.trim())pages.push(current.trim());
+ const result=pages.length?pages:[text];pageCache.set(c,result);return result;
+}
+window.addEventListener("resize",()=>{pageCache=new WeakMap();lastCaption="";});
+function caption(){
+ if(!cues.length||!ready){if(lastCaption){$("subs").replaceChildren();lastCaption="";}return;}
+ const t=video.currentTime,c=cues.find(x=>t>=x.s&&t<x.e),pages=c?captionPages(c):[];
+ const index=c?Math.min(pages.length-1,Math.floor((t-c.s)/(c.e-c.s)*pages.length)):0;
+ const out=c?pages[index]||"":"";
+ if(out===lastCaption)return;lastCaption=out;$("subs").replaceChildren();
+ if(out){const span=document.createElement("span");span.textContent=out;$("subs").append(span);}
+}
 function saveProgress(){if(!ready||!Number.isFinite(video.duration)||video.duration<=0)return;if(key==="ps"){window.PLUFFY?.saveProgress?.(ep,video.currentTime,video.duration);}else{try{const k="pluffy-series-progress-v1",data=JSON.parse(localStorage.getItem(k)||"{}");data[key]={ep,t:Math.floor(video.currentTime),dur:Math.floor(video.duration),at:Date.now()};localStorage.setItem(k,JSON.stringify(data));}catch{}}}
 function timeUpdate(){const t=video.currentTime,d=video.duration||0;$("elapsed").textContent=clock(t);$("duration").textContent=clock(d);$("seek").value=d>0?String(Math.floor(t/d*1000)):"0";caption();}
 $("seek").oninput=()=>{if(ready&&Number.isFinite(video.duration))video.currentTime=video.duration*Number($("seek").value)/1000;controls(true);};
