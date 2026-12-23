@@ -149,10 +149,10 @@ jobs:
             }
             const page=await safeFetch(frontend+"/pluffy-watch.html?series="+key+"&ep=1&probe=1");
             const html=await page.text();
-            console.log("EP01 public page:",JSON.stringify({status:page.status,finalURL:page.url,title:(html.match(/<title[^>]*>([^<]*)<\\/title>/i)||[])[1]||null,isPlayer:html.includes('id="video"'),updated:html.includes("playfix-v4"),isMaintenance:html.includes("We're making a few updates."),htmlStart:html.slice(0,240),server:page.headers.get("server"),siteGate:page.headers.get("X-Pluffy-Site-Gate")}));
+            console.log("EP01 public page:",JSON.stringify({status:page.status,finalURL:page.url,title:html.split(/<title[^>]*>/i)[1]?.split("</title>")[0]||null,isPlayer:html.includes('id="video"'),updated:html.includes("playfix-v4"),isMaintenance:html.includes("We're making a few updates."),htmlStart:html.slice(0,240),server:page.headers.get("server"),siteGate:page.headers.get("X-Pluffy-Site-Gate")}));
             for(const other of ["https://pluffyminis.pages.dev/pluffy-watch.html","https://tonysigan-rgb.github.io/tony-sigan-portfolio/pluffy-watch.html"]){
               try{const p=await safeFetch(other+"?diagnostic=20261223");const h=await p.text();
-                console.log("Player host comparison:",JSON.stringify({requested:other,status:p.status,finalURL:p.url,player:h.includes('id="video"'),playfix:h.includes("playfix-v4"),title:(h.match(/<title[^>]*>([^<]*)<\\/title>/i)||[])[1]||null,htmlStart:h.slice(0,120)}));
+                console.log("Player host comparison:",JSON.stringify({requested:other,status:p.status,finalURL:p.url,player:h.includes('id="video"'),playfix:h.includes("playfix-v4"),title:h.split(/<title[^>]*>/i)[1]?.split("</title>")[0]||null,htmlStart:h.slice(0,120)}));
               }catch(e){console.log("Player host comparison: unavailable",other,e.name);}
             }
           }catch(e){console.log("::warning::Playback health probe unavailable:",e.name);process.exitCode=1;}
