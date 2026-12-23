@@ -94,16 +94,23 @@ export async function videoUploadRoute(cms,req,env,helpers){
   }finally{cms.videoUploadBusy=false;}
 }
 export function videoUploadPanel(series,ep,access,available){
-  if(available!==false)return available?'<div class="video-upload-panel"><h3>Episode video</h3><p class="muted">Video already uploaded. Change Free, Login required or Paid access below. Existing files are protected from accidental replacement.</p></div>':'<div class="video-upload-panel"><h3>Episode video</h3><p class="muted">Video inventory is unavailable. Refresh Studio before uploading.</p></div>';
-  return '<section class="video-upload-panel" aria-labelledby="video-upload-title"><h3 id="video-upload-title">Upload episode video</h3><p class="muted">Upload an MP4 directly to private Cloudflare storage. Existing release date and series publishing settings still apply.</p><form id="video-upload-form" data-series="'+esc(series)+'" data-ep="'+ep+'"><label for="episode-video">Video file (MP4, up to 2 GiB)</label><input id="episode-video" type="file" accept="video/mp4,.mp4" required><label for="upload-access">Viewer access</label><select id="upload-access"><option value="guest"'+(access==="free"?' selected':'')+'>Free (everyone)</option><option value="login"'+(access==="login"?' selected':'')+'>Login required (signed-in viewers)</option><option value="paid"'+(access==="paid"?' selected':'')+'>Paid (purchase required)</option></select><p class="muted">After upload, access is saved automatically. A published series with a due release date can become watchable immediately.</p><div class="video-upload-actions"><button type="submit" id="video-upload-start">Upload to Cloudflare</button><button type="button" id="video-upload-abort">Discard unfinished upload</button></div><progress id="video-upload-progress" max="100" value="0" aria-label="Video upload progress" hidden></progress><p id="video-upload-status" role="status" aria-live="polite"></p></form><script src="/studio-video-upload.js" defer></script></section>';
+  if(available!==false)return available?'<div class="video-upload-panel video-upload-confirmed" role="status"><h3>✓ Video uploaded and detected in private Cloudflare R2</h3><p class="muted">This episode has a stored video. You can change Free, Login required or Paid access below. Existing files are protected from accidental replacement.</p></div>':'<div class="video-upload-panel"><h3>Episode video</h3><p class="muted">Video inventory is unavailable. Refresh Studio before uploading.</p></div>';
+  return '<section class="video-upload-panel" aria-labelledby="video-upload-title"><h3 id="video-upload-title">Upload episode video</h3><p class="muted">Upload an MP4 directly to private Cloudflare storage. Existing release date and series publishing settings still apply.</p><form id="video-upload-form" data-series="'+esc(series)+'" data-ep="'+ep+'"><label for="episode-video">Video file (MP4, up to 2 GiB)</label><input id="episode-video" type="file" accept="video/mp4,.mp4" required><label for="upload-access">Viewer access</label><select id="upload-access"><option value="guest"'+(access==="free"?' selected':'')+'>Free (everyone)</option><option value="login"'+(access==="login"?' selected':'')+'>Login required (signed-in viewers)</option><option value="paid"'+(access==="paid"?' selected':'')+'>Paid (purchase required)</option></select><p class="muted">After upload, access is saved automatically. A published series with a due release date can become watchable immediately.</p><div class="video-upload-actions"><button type="submit" id="video-upload-start">Upload to Cloudflare</button><button type="button" id="video-upload-abort">Discard unfinished upload</button></div><div id="video-upload-progress-wrap" class="video-upload-progress-wrap" hidden><div class="video-upload-progress-head"><strong id="video-upload-percent">0%</strong><span id="video-upload-detail">0 MB uploaded</span></div><progress id="video-upload-progress" max="100" value="0" aria-label="Confirmed video upload progress"></progress><small class="muted">Progress increases as Cloudflare confirms each uploaded part. 100% appears only after final verification.</small></div><p id="video-upload-status" role="status" aria-live="polite"></p></form><script src="/studio-video-upload.js" defer></script></section>';
 }
-export const videoUploadCSS=`.video-upload-panel{border:1px solid var(--studio-line,#493c5c);background:#201b2b;border-radius:12px;padding:18px;margin:18px 0}.video-upload-panel h3{margin:0 0 8px}.video-upload-panel input[type=file]{width:100%}.video-upload-panel .video-upload-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.video-upload-panel progress{display:block;width:100%;height:14px;margin-top:18px;accent-color:#ffdf42}.video-upload-panel [role=status]{overflow-wrap:anywhere;min-height:1.3em}.video-upload-panel [role=status]:empty{display:none}`;
+export const videoUploadCSS=`.video-upload-panel{border:1px solid var(--studio-line,#493c5c);background:#201b2b;border-radius:12px;padding:18px;margin:18px 0}.video-upload-panel h3{margin:0 0 8px}.video-upload-panel input[type=file]{width:100%}.video-upload-panel .video-upload-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.video-upload-progress-wrap{margin-top:20px;padding:14px;border:1px solid #65557a;border-radius:12px;background:#12101a}.video-upload-progress-wrap[hidden]{display:none}.video-upload-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.video-upload-progress-head strong{font-size:24px;font-variant-numeric:tabular-nums;color:#ffdf42}.video-upload-progress-head span{font-size:13px;color:#ded5ec}.video-upload-panel progress{display:block;width:100%;height:18px;margin:10px 0;accent-color:#ffdf42}.video-upload-progress-wrap small{display:block;line-height:1.5}.video-upload-confirmed{border-color:#42886c;background:#162a24}.video-upload-confirmed h3{color:#a6f0c8}.video-upload-panel [role=status]{overflow-wrap:anywhere;min-height:1.3em}.video-upload-panel [role=status]:empty{display:none}`;
 export const videoUploadScript=`(()=>{
  const form=document.getElementById("video-upload-form");if(!form)return;
- const file=document.getElementById("episode-video"),access=document.getElementById("upload-access"),start=document.getElementById("video-upload-start"),abort=document.getElementById("video-upload-abort"),status=document.getElementById("video-upload-status"),progress=document.getElementById("video-upload-progress");
+ const file=document.getElementById("episode-video"),access=document.getElementById("upload-access"),start=document.getElementById("video-upload-start"),abort=document.getElementById("video-upload-abort"),status=document.getElementById("video-upload-status"),progress=document.getElementById("video-upload-progress"),progressWrap=document.getElementById("video-upload-progress-wrap"),percent=document.getElementById("video-upload-percent"),detail=document.getElementById("video-upload-detail");
  let job=null,busy=false,cancel=false;
  const base="/studio/video-upload/",params=new URLSearchParams({series:form.dataset.series,ep:form.dataset.ep});
  function show(message){status.textContent=message;}
+ const mb=bytes=>(bytes/1000000).toFixed(1).replace(/\\.0$/,"");
+ function updateProgress(uploaded,total,phase="uploading"){
+  const value=phase==="complete"?100:Math.min(99,Math.floor(uploaded/total*100));
+  progress.value=value;percent.textContent=value+"%";
+  detail.textContent=phase==="verifying"?"Transfer complete · Cloudflare verification in progress":phase==="complete"?"Verified and stored in private Cloudflare R2":mb(uploaded)+" MB / "+mb(total)+" MB confirmed";
+ }
+ file.addEventListener("change",()=>{if(!busy&&file.files[0])show("Selected "+file.files[0].name+" · "+mb(file.files[0].size)+" MB. Ready to upload.");});
  async function token(){const r=await fetch("/csrf",{cache:"no-store"});if(!r.ok)throw Error("Sign in again before uploading.");return (await r.json()).csrf;}
  async function request(action,csrf,body,extra={}){
   const q=new URLSearchParams(params);for(const [k,v] of Object.entries(extra))q.set(k,v);
@@ -115,13 +122,13 @@ export const videoUploadScript=`(()=>{
  abort.addEventListener("click",async()=>{
   if(busy){cancel=true;show("Cancelling after the current part…");return;}
   if(!confirm("Discard the unfinished upload? An already uploaded episode will not be deleted."))return;
-  abort.disabled=true;try{await request("abort",await token(),null,job?{id:job.id}:{});job=null;progress.hidden=true;show("Unfinished upload discarded. You can start again.");}catch(e){show(e.message);}finally{abort.disabled=false;}
+  abort.disabled=true;try{await request("abort",await token(),null,job?{id:job.id}:{});job=null;progressWrap.hidden=true;show("Unfinished upload discarded. You can start again.");}catch(e){show(e.message);}finally{abort.disabled=false;}
  });
  form.addEventListener("submit",async event=>{
   event.preventDefault();if(busy)return;const video=file.files[0];
   if(!video||!(/\\.mp4$/i.test(video.name))||video.size>2147483648||video.size<12){show("Choose an MP4 file up to 2 GiB.");return;}
   if(!confirm("Upload this episode with "+(access.value==="guest"?"FREE":access.value==="login"?"LOGIN REQUIRED":"PAID")+" access? A published episode may become watchable immediately if its release date is due."))return;
-  cancel=false;lock(true);progress.hidden=false;progress.value=0;let csrf;
+  cancel=false;lock(true);progressWrap.hidden=false;updateProgress(0,video.size);let csrf;
   try{
    csrf=await token();show("Preparing private upload…");job=await request("start",csrf,JSON.stringify({name:video.name,size:video.size,access:access.value}));
    for(let part=1;part<=job.parts;part++){
@@ -129,14 +136,15 @@ export const videoUploadScript=`(()=>{
     const offset=(part-1)*job.chunkSize,chunk=video.slice(offset,Math.min(video.size,offset+job.chunkSize));
     show("Uploading part "+part+" of "+job.parts+"…");
     for(let attempt=0;;attempt++){try{await request("part",csrf,chunk,{id:job.id,part});break;}catch(e){if(attempt>=2||cancel)throw e;await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));}}
-    progress.value=Math.min(99,Math.round(Math.min(video.size,offset+chunk.size)/video.size*100));
+    updateProgress(Math.min(video.size,offset+chunk.size),video.size);
+    show("Uploading "+progress.value+"% · part "+part+" of "+job.parts+" confirmed in Cloudflare.");
    }
-   if(cancel){await request("abort",csrf,null,{id:job.id});job=null;show("Upload cancelled.");progress.hidden=true;return;}
-   abort.disabled=true;show("Finalizing video and saving viewer access…");
+   if(cancel){await request("abort",csrf,null,{id:job.id});job=null;show("Upload cancelled. No video was published.");progressWrap.hidden=true;return;}
+   abort.disabled=true;updateProgress(video.size,video.size,"verifying");show("All video parts uploaded. Verifying in Cloudflare and saving viewer access…");
    let result;for(let attempt=0;;attempt++){try{result=await request("finish",csrf,null,{id:job.id});break;}catch(e){if(attempt>=1)throw e;await new Promise(resolve=>setTimeout(resolve,1000));}}
-   job=null;progress.value=100;show("Upload complete. Loading your episode…");
+   job=null;updateProgress(video.size,video.size,"complete");show("✓ Upload complete! Cloudflare confirmed your private video and saved viewer access. Opening episode…");
    const next=new URL(location.href);next.searchParams.set("uploaded","1");next.hash="cms";location.assign(next.href);
-  }catch(e){show(e.message+" If an upload is unfinished, discard it before starting again.");}
+  }catch(e){show("Upload interrupted at "+progress.value+"%. "+e.message+" If an upload is unfinished, discard it before starting again.");}
   finally{abort.disabled=false;lock(false);}
  });
 })();`;

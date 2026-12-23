@@ -39,9 +39,9 @@ test("video upload requires authenticated same-origin CSRF; scripts and episode 
  const bad=await worker.fetch(request("/studio/video-upload/start?series=ps&ep=9",{method:"POST",headers:{Cookie:cookie,Origin:"https://evil.test","X-CSRF-Token":token},body:startBody(16)}),env);
  assert.equal(bad.status,403);
  const missing=await worker.fetch(request("/studio/video-upload/start?series=ps&ep=9",{method:"POST",headers:{Cookie:cookie,Origin:origin},body:startBody(16)}),env);assert.equal(missing.status,403);
- const script=await worker.fetch(request("/studio-video-upload.js"),env);assert.equal(await script.text(),videoUploadScript);assert.doesNotThrow(()=>new Function(videoUploadScript));
+ const script=await worker.fetch(request("/studio-video-upload.js"),env);assert.equal(await script.text(),videoUploadScript);assert.doesNotThrow(()=>new Function(videoUploadScript));assert.match(videoUploadScript,/Uploading .*?%/);assert.match(videoUploadScript,/updateProgress\(video.size,video.size,"complete"\)/);
  const real=globalThis.fetch;globalThis.fetch=async()=>Response.json({tree:[],truncated:false});
- try{const html=await (await worker.fetch(request("/?series=ps&edit=9",{headers:{Cookie:cookie}}),env)).text();assert.match(html,/id="video-upload-form"/);assert.match(html,/id="upload-access"/);assert.match(html,/Upload to Cloudflare/);assert.match(html,/option value="paid" selected/);}finally{globalThis.fetch=real;}
+ try{const html=await (await worker.fetch(request("/?series=ps&edit=9",{headers:{Cookie:cookie}}),env)).text();assert.match(html,/id="video-upload-form"/);assert.match(html,/id="upload-access"/);assert.match(html,/Upload to Cloudflare/);assert.match(html,/id="video-upload-progress-wrap"/);assert.match(html,/id="video-upload-percent"/);assert.match(html,/id="video-upload-detail"/);assert.match(html,/option value="paid" selected/);}finally{globalThis.fetch=real;}
 });
 test("multipart upload saves selected paid policy before private media becomes visible; never overwrites",async()=>{
  const {api,cms,VIDEOS,PAID_VIDEOS}=await fixture();
