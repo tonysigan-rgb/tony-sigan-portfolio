@@ -13,7 +13,7 @@
   else if(P.seriesHistory){for(const item of P.seriesHistory()){
     const s=series.find(x=>x.key===item.key);if(!s)continue;
     const player=s.player||s.link||"drama.html";
-    const href=player+"?ep="+item.ep+"&at="+item.t+"&play=1"+(config.app?"&app=1":"");
+    const href=window.PLUFFY_ACCESS?.episodeURL?.(item.key,item.ep,{app:config.app,at:item.t,play:true})||(player+"?ep="+item.ep+"&at="+item.t+"&play=1"+(config.app?"&app=1":""));
     list.append(row(s.title,href,s.poster));
   }}
   const hasHistory=tab==="history"&&list.children.length>0;

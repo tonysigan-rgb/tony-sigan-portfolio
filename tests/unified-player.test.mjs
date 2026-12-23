@@ -19,4 +19,7 @@ test("legacy watch paths route to unified player; purchase page remains separate
  assert.match(auth,/watchURL=.*pluffy-watch\.html/);assert.match(access,/watchURL=.*pluffy-watch\.html/);
  assert.match(unlock,/if\(q\.get\("watch"\)==="1"\)/);assert.match(unlock,/new URL\("pluffy-watch\.html"/);
  assert.ok(unlock.includes("purchaseStatus"));
+ assert.match(unlock,/location\.assign\("pluffy-watch\.html\?series="/);
+ assert.match(read("pluffy-data.js"),/pluffy-series-progress-v1/);
+ assert.match(read("pluffy-library.js"),/PLUFFY_ACCESS\?\.episodeURL/);
 });

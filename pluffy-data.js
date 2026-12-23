@@ -150,18 +150,29 @@ window.PLUFFY.soundtrack = {
   P.history = () => { const p=load();return Object.entries(p.eps||{}).map(([k,v])=>({...v,ep:Number(k),at:Number(v?.at)||((p.last?.ep===Number(k))?Number(p.last.at)||1:0)})).filter(v=>Number.isInteger(v.ep)&&v.ep>0&&v.ep<=P.episodes.length&&Number(v.dur)>0&&(Number(v.t)>0||v.done)).filter(v=>!p.historyClearedAt||v.at>Number(p.historyClearedAt)).sort((a,b)=>b.at-a.at||b.ep-a.ep); };
   // One history entry per playable series. Progress currently belongs to P.S. only.
   P.seriesHistory = () => {
-    const history=P.history();
-    if(!history.length)return [];
-    const p=load(),latest=history[0];
-    // The last session reflects a replay correctly, even if the episode had been completed before.
-    const last=p.last&&p.last.ep===latest.ep?p.last:latest;
-    let ep=latest.ep,t=Math.max(0,Math.floor(Number(last.t)||0)),next=false;
-    if(last.done){
-      const nextIndex=P.episodes.findIndex((e,i)=>i>=ep&&e.uploaded&&P.releaseAt(e)<=Date.now());
-      if(nextIndex>=0){ep=nextIndex+1;const progress=p.eps[ep];t=progress&&!progress.done?Math.max(0,Math.floor(Number(progress.t)||0)):0;next=true;}
-      else t=0;
+    const items=[],history=P.history(),p=load();
+    if(history.length){
+      const latest=history[0],last=p.last&&p.last.ep===latest.ep?p.last:latest;
+      let ep=latest.ep,t=Math.max(0,Math.floor(Number(last.t)||0)),next=false;
+      if(last.done){
+        const nextIndex=P.episodes.findIndex((e,i)=>i>=ep&&e.uploaded&&P.releaseAt(e)<=Date.now());
+        if(nextIndex>=0){ep=nextIndex+1;const progress=p.eps[ep];t=progress&&!progress.done?Math.max(0,Math.floor(Number(progress.t)||0)):0;next=true;}
+        else t=0;
+      }
+      items.push({key:"ps",ep,t,next,at:latest.at});
     }
-    return [{key:"ps",ep,t,next,at:latest.at}];
+    // Per-series local resume positions; keep unrelated series separated.
+    try{
+      const recent=JSON.parse(localStorage.getItem("pluffy-series-progress-v1")||"{}");
+      const cleared=Number(localStorage.getItem("pluffy-series-history-cleared-v1")||0);
+      for(const [key,v] of Object.entries(recent)){
+        if(key!=="i-dont-want-to-live-yet"&&!/^s-[a-f0-9]{32}$/.test(key))continue;
+        const ep=Number(v?.ep),at=Number(v?.at),t=Number(v?.t);
+        if(Number.isInteger(ep)&&ep>0&&ep<=999&&Number.isFinite(at)&&at>cleared&&Number.isFinite(t)&&t>0)
+          items.push({key,ep,t:Math.floor(t),next:false,at});
+      }
+    }catch(_){}
+    return items.sort((a,b)=>b.at-a.at);
   };
   // Clear the history display without deleting resume positions or the saved series list.
   P.clearHistory = () => {
@@ -169,6 +180,7 @@ window.PLUFFY.soundtrack = {
       const p=load();
       p.historyClearedAt=Math.max(Date.now(),...P.history().map(v=>v.at));
       localStorage.setItem(KEY,JSON.stringify(p));
+      localStorage.setItem("pluffy-series-history-cleared-v1",String(Date.now()));
       window.dispatchEvent(new Event("pluffy-history-change"));
       return true;
     } catch (_) { return false; }
