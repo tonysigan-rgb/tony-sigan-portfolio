@@ -168,8 +168,9 @@ function caption(){
  if(out){const span=document.createElement("span");span.textContent=out;$("subs").append(span);}
 }
 function saveProgress(){if(!ready||!Number.isFinite(video.duration)||video.duration<=0)return;if(key==="ps"){window.PLUFFY?.saveProgress?.(ep,video.currentTime,video.duration);}else{try{const k="pluffy-series-progress-v1",data=JSON.parse(localStorage.getItem(k)||"{}");data[key]={ep,t:Math.floor(video.currentTime),dur:Math.floor(video.duration),at:Date.now()};localStorage.setItem(k,JSON.stringify(data));}catch{}}}
-function timeUpdate(){const t=video.currentTime,d=video.duration||0;$("elapsed").textContent=clock(t);$("duration").textContent=clock(d);$("seek").value=d>0?String(Math.floor(t/d*1000)):"0";caption();}
-$("seek").oninput=()=>{if(ready&&Number.isFinite(video.duration))video.currentTime=video.duration*Number($("seek").value)/1000;controls(true);};
+function timeUpdate(){const t=video.currentTime,d=video.duration||0;$("elapsed").textContent=clock(t);$("duration").textContent=clock(d);$("seek").value=d>0?String(Math.floor(t/d*1000)):"0";updateSeekTint();caption();}
+function updateSeekTint(){$("seek").style.setProperty("--fs-progress",Math.max(0,Math.min(100,Number($("seek").value)/10))+"%");}
+$("seek").oninput=()=>{if(ready&&Number.isFinite(video.duration))video.currentTime=video.duration*Number($("seek").value)/1000;updateSeekTint();controls(true);};
 video.addEventListener("timeupdate",timeUpdate);
 video.addEventListener("loadedmetadata",()=>{updateAspectRatio();timeUpdate();});
 video.addEventListener("play",()=>{status("");player.classList.remove("paused");$("playIcon").innerHTML='<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';controls(true);});
