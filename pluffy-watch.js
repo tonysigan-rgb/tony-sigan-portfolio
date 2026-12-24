@@ -22,36 +22,47 @@ function controls(show=true){
  player.classList.toggle("quiet",!show);
  $("tap").setAttribute("aria-label",show?"Hide player controls":"Show player controls");
  clearTimeout(controlsTimer);
- if(show&&!video.paused&&sheet.hidden&&ccMenu.hidden&&musicPanel.hidden)controlsTimer=setTimeout(()=>controls(false),3500);
+ if(show&&!video.paused&&(sheet.hidden||sheet.classList.contains("desktop-playlist"))&&ccMenu.hidden&&musicPanel.hidden)controlsTimer=setTimeout(()=>controls(false),3500);
 }
-function closePanels(){sheet.hidden=musicPanel.hidden=ccMenu.hidden=true;$("episodesBtn").setAttribute("aria-expanded","false");$("musicBtn").setAttribute("aria-expanded","false");$("ccBtn").setAttribute("aria-expanded","false");}
+function setEpisodeSheetOpen(open){sheet.hidden=!open;$("episodesBtn").setAttribute("aria-expanded",String(open));}
+function closePanels(){if(!sheet.classList.contains("desktop-playlist"))setEpisodeSheetOpen(false);musicPanel.hidden=ccMenu.hidden=true;$("musicBtn").setAttribute("aria-expanded","false");$("ccBtn").setAttribute("aria-expanded","false");}
 
 // Keep one episode panel and move it into normal document flow only on a
 // portrait phone with a landscape video, so it cannot cover the video.
 const playlistEnabled=document.documentElement.dataset.pluffyEpisodeLayout==="mobile-list";
 const playlistMedia=window.matchMedia("(max-width: 600px) and (orientation: portrait)");
-let playlistTouched=false,playlistAutoOpened=player.dataset.initialPlaylist==="1";
+const desktopPlaylistMedia=window.matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)");
+let playlistTouched=false,playlistAutoOpened=player.dataset.initialPlaylist==="1",desktopListOpen=true;
 function syncEpisodeSheet(){
  if(!playlistEnabled)return;
  const stage=player.closest(".stage");
  if(!stage)return;
- const below=landscapeVideo&&playlistMedia.matches&&!player.classList.contains("immersive")&&!player.classList.contains("fullscreen")&&document.fullscreenElement!==player;
- const parent=below?stage:player;
+ const normal=landscapeVideo&&!player.classList.contains("immersive")&&!player.classList.contains("fullscreen")&&document.fullscreenElement!==player;
+ const desktop=normal&&desktopPlaylistMedia.matches,below=normal&&playlistMedia.matches;
+ const wasDesktop=sheet.classList.contains("desktop-playlist");
+ const parent=(below||desktop)?stage:player;
  if(sheet.parentNode!==parent)parent.appendChild(sheet);
- sheet.classList.toggle("episode-playlist",below);
+ sheet.classList.toggle("episode-playlist",below||desktop);
+ sheet.classList.toggle("desktop-playlist",desktop);
+ sheet.setAttribute("role",desktop?"complementary":"dialog");
+ if(desktop&&!wasDesktop)setEpisodeSheetOpen(desktopListOpen);
+ if(wasDesktop&&!desktop)setEpisodeSheetOpen(false);
 }
 
 function maybeOpenLandscapePlaylist(){
  syncEpisodeSheet();
- if(playlistTouched||playlistAutoOpened||!landscapeVideo||!sheet.classList.contains("episode-playlist")||!ccMenu.hidden||!musicPanel.hidden)return;
+ if(playlistTouched||playlistAutoOpened||!landscapeVideo||!sheet.classList.contains("episode-playlist")||sheet.classList.contains("desktop-playlist")||!ccMenu.hidden||!musicPanel.hidden)return;
  playlistAutoOpened=true;player.dataset.initialPlaylist="1";sheet.hidden=false;
  $("episodesBtn").setAttribute("aria-expanded","true");controls(true);
 }
-function togglePanel(node,button){if(node===sheet)playlistTouched=true;if(node===sheet)syncEpisodeSheet();const open=node.hidden;closePanels();node.hidden=!open;button.setAttribute("aria-expanded",String(open));controls(true);}
+function togglePanel(node,button){
+ if(node===sheet){syncEpisodeSheet();if(sheet.classList.contains("desktop-playlist")){desktopListOpen=sheet.hidden;setEpisodeSheetOpen(desktopListOpen);controls(true);return;}if(!desktopPlaylistMedia.matches)playlistTouched=true;}
+ const open=node.hidden;closePanels();node.hidden=!open;button.setAttribute("aria-expanded",String(open));controls(true);
+}
 $("episodesBtn").onclick=()=>togglePanel(sheet,$("episodesBtn"));
 $("musicBtn").onclick=()=>togglePanel(musicPanel,$("musicBtn"));
 $("ccBtn").onclick=()=>togglePanel(ccMenu,$("ccBtn"));
-$("sheetClose").onclick=()=>{playlistTouched=true;closePanels();controls(true);};
+$("sheetClose").onclick=()=>{if(sheet.classList.contains("desktop-playlist")){desktopListOpen=false;setEpisodeSheetOpen(false);}else{if(!desktopPlaylistMedia.matches)playlistTouched=true;closePanels();}controls(true);};
 $("musicClose").onclick=$("ccClose").onclick=()=>{closePanels();controls(true);};
 // Background taps change only control visibility. Play/pause is explicit.
 $("tap").onclick=()=>{
@@ -204,7 +215,7 @@ function captionPages(c){
  if(current.trim())pages.push(current.trim());
  const result=pages.length?pages:[text];pageCache.set(c,result);return result;
 }
-window.addEventListener("resize",()=>{pageCache=new WeakMap();lastCaption="";syncEpisodeSheet();});
+window.addEventListener("resize",()=>{pageCache=new WeakMap();lastCaption="";maybeOpenLandscapePlaylist();});
 function caption(){
  if(!cues.length||!ready){if(lastCaption){$("subs").replaceChildren();lastCaption="";}return;}
  const t=video.currentTime,c=cues.find(x=>t>=x.s&&t<x.e),pages=c?captionPages(c):[];
@@ -244,8 +255,10 @@ function setVideo(url){video.src=sourceURL(url);ready=true;status("");video.load
 async function start(){if(!valid){status("Unknown episode.");return;}$("episode").textContent="EPISODE "+String(ep).padStart(2,"0");try{
  const response=await fetch(api+"paid-availability",{cache:"no-store",credentials:"omit"});if(!response.ok)throw Error("Availability unavailable.");
  const data=await response.json();availability=data;cfg=data.catalog?.[key];if(!cfg){status("Series catalogue is temporarily unavailable. Retry without leaving this player.");$("retry").hidden=false;return;}if(ep>cfg.count){status("Episode "+ep+" is not enabled yet. Check the planned episode count in Pluffy Studio.");$("retry").hidden=false;return;}
- $("title").textContent=$("seriesName").textContent=cfg.title;document.title=cfg.title+" · EP"+ep+" · pluffyminis";
- const details=cfg.episodeInfo?.[ep];if(details?.name)$("episode").textContent="EPISODE "+String(ep).padStart(2,"0")+" · "+details.name;$("plot").textContent=details?.plot||"";
+ $("desktopWatchTitle").textContent=$("title").textContent=$("seriesName").textContent=cfg.title;document.title=cfg.title+" · EP"+ep+" · pluffyminis";
+ const details=cfg.episodeInfo?.[ep],episodeLabel=String(details?.name||"").replace(/^Episode\s*0*\d+\s*(?:[-–—:·]\s*)?/i,"").trim();
+ $("desktopWatchEpisode").textContent=$("episode").textContent="EPISODE "+String(ep).padStart(2,"0")+(episodeLabel?" · "+episodeLabel:"");
+ $("plot").textContent=details?.plot||"";
  page=Math.floor((ep-1)/40);buildEpisodes();music();updateLanguage();loadCues();
  const item=currentItem(ep),paid=Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free;
  if(item?.released)showLoadingArtwork();
