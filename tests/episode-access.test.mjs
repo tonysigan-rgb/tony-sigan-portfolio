@@ -381,3 +381,39 @@ test('non-PS episodes saved in Series settings are offered to the player without
  assert.equal(data.seriesEpisodes[key][1].released,true);
  assert.equal((await freeVideo(new Request("https://example/api/free-video?series="+key+"&ep=1",{method:"HEAD"}),env)).status,200);
 });
+
+test("player title logo is per-series, transparent-image-safe and published-only",async()=>{
+ const cms=new PluffyCMS(context(),{});
+ assert.match(cms.purchaseCatalog().ps.playerLogo,/assets\/ps-logo-white\.png$/);
+ assert.equal(cms.purchaseCatalog()["i-dont-want-to-live-yet"].playerLogo,"");
+ const f=new FormData();
+ for(const [k,v] of Object.entries({series:"ps",title:"P.S. I Think, I Like You",synopsis:"Test",episode_count:"40",production_status:"ongoing"}))f.set(k,v);
+ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==","base64");
+ f.set("player_logo_file",new File([png],"title.png",{type:"image/png"}));
+ await cms.saveProfile(f);
+ const id=cms.settings().ps.playerLogo;assert.match(id,/^m-[a-f0-9]{32}$/);
+ assert.match(cms.purchaseCatalog().ps.playerLogo,/assets\/ps-logo-white\.png$/);
+ const media=url=>cms.fetch(new Request("https://internal/"+url+"?id="+id));
+ assert.equal((await media("public-media")).status,404);
+ assert.equal((await media("media")).headers.get("content-type"),"image/png");
+ assert.equal((await send(cms,"/profile/publish",{series:"ps"})).status,200);
+ assert.equal(cms.purchaseCatalog().ps.playerLogo,"https://pluffy-studio.tonysigan.workers.dev/api/media/"+id);
+ const served=await media("public-media");
+ assert.equal(served.headers.get("content-type"),"image/png");assert.deepEqual(Buffer.from(await served.arrayBuffer()),png);
+ assert.equal(cms.purchaseCatalog()["i-dont-want-to-live-yet"].playerLogo,"");
+ assert.match(seriesSettingsPanel("ps",cms.settings(),"token"),/name="player_logo_file"/);
+ f.delete("player_logo_file");await cms.saveProfile(f);assert.equal(cms.settings().ps.playerLogo,id);
+ f.set("remove_player_logo","1");await cms.saveProfile(f);assert.equal(cms.settings().ps.playerLogo,"");
+ assert.match(cms.purchaseCatalog().ps.playerLogo,/\/api\/media\/m-/);
+ await send(cms,"/profile/publish",{series:"ps"});assert.equal(cms.purchaseCatalog().ps.playerLogo,"");
+ assert.equal((await media("public-media")).status,404);
+});
+test("player title logo helper accepts only published Studio media or existing P.S. artwork",()=>{
+ const scope={window:{},URL};runInNewContext(readFileSync(new URL("../pluffy-player-logo.js",import.meta.url),"utf8"),scope);
+ const {logoURL}=scope.window.PLUFFY_PLAYER_LOGO;
+ assert.equal(logoURL(undefined,"ps"),"assets/ps-logo-white.png");assert.equal(logoURL("","ps"),"");
+ assert.equal(logoURL(undefined,"i-dont-want-to-live-yet"),"");
+ const allowed="https://pluffy-studio.tonysigan.workers.dev/api/media/m-"+"a".repeat(32);
+ assert.equal(logoURL(allowed,"ps"),allowed);
+ assert.equal(logoURL(allowed+"?x=1","ps"),"");assert.equal(logoURL("https://example.com/logo.png","ps"),"");
+});

@@ -258,7 +258,7 @@ function setVideo(url){video.src=sourceURL(url);ready=true;status("");video.load
 async function start(){if(!valid){status("Unknown episode.");return;}$("episode").textContent="EPISODE "+String(ep).padStart(2,"0");try{
  const response=await fetch(api+"paid-availability",{cache:"no-store",credentials:"omit"});if(!response.ok)throw Error("Availability unavailable.");
  const data=await response.json();availability=data;cfg=data.catalog?.[key];if(!cfg){status("Series catalogue is temporarily unavailable. Retry without leaving this player.");$("retry").hidden=false;return;}if(ep>cfg.count){status("Episode "+ep+" is not enabled yet. Check the planned episode count in Pluffy Studio.");$("retry").hidden=false;return;}
- $("desktopWatchTitle").textContent=$("title").textContent=$("seriesName").textContent=cfg.title;document.title=cfg.title+" · EP"+ep+" · pluffyminis";
+ $("desktopWatchTitle").textContent=$("title").textContent=$("seriesName").textContent=cfg.title;window.PLUFFY_PLAYER_LOGO?.apply($("playerTitleLogo"),cfg.playerLogo,key);document.title=cfg.title+" · EP"+ep+" · pluffyminis";
  const details=cfg.episodeInfo?.[ep],episodeLabel=String(details?.name||"").replace(/^Episode\s*0*\d+\s*(?:[-–—:·]\s*)?/i,"").trim();
  $("desktopWatchEpisode").textContent=$("episode").textContent="EPISODE "+String(ep).padStart(2,"0")+(episodeLabel?" · "+episodeLabel:"");
  $("plot").textContent=details?.plot||"";
