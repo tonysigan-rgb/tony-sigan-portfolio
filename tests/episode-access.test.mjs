@@ -491,3 +491,25 @@ test("playlist artwork accepts published cover media only and cards use square i
  assert.match(html,/\.soundtrack-cover \{[^}]*aspect-ratio:1\/1/);
  assert.match(html,/\.soundtrack-grid \{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+test("private captions generate valid VTT and SRT for the exact uploaded source version",async()=>{
+ const {captionRecord,renderCaptions,publicSubtitle,studioSubtitle,SUB_LANGS}=await import("../cloudflare/subtitles.js");
+ const cms=new PluffyCMS(context(),{}),etag="a".repeat(32),name=epKey(1);
+ const record={version:1,series:"ps",episode:1,etag,size:1234,languages:SUB_LANGS,status:"ready",cues:[{s:.123,e:1.456,...Object.fromEntries(SUB_LANGS.map(l=>[l,"Example "+l]))}]};
+ const captionName="captions/v1/ps/ep01/"+etag+".json";
+ let activeETag=etag;
+ const bucket={head:async key=>key===name?{etag:activeETag,size:1234}:null,get:async key=>key===captionName?{size:1000,json:async()=>record}:null,list:async({prefix})=>({objects:prefix?.startsWith("captions/v1/ps/ep01/")?[{key:captionName}]:[]})};
+ const env={CMS:stub(cms),PAID_VIDEOS:bucket,VIDEOS:r2()};
+ assert.equal((await captionRecord(env,"ps",1)).state,"ready");
+ assert.match(renderCaptions(record,"en","srt"),/^1\n00:00:00,123 --> 00:00:01,456\nExample en/);
+ assert.match(renderCaptions(record,"ja","vtt"),/^WEBVTT\n\n1\n00:00:00\.123 --> 00:00:01\.456\nExample ja/);
+ const response=await publicSubtitle(new Request("https://worker/api/subtitle?series=ps&ep=1&lang=ja"),env);
+ assert.equal(response.status,200);assert.match(await response.text(),/Example ja/);
+ const download=await studioSubtitle(new Request("https://worker/studio/subtitles?series=ps&ep=1&lang=ms"),env);
+ assert.equal(download.status,200);assert.match(download.headers.get("content-disposition"),/ps-ep01.ms.srt/);
+ assert.match(await download.text(),/Example ms/);
+ await saveCMS(form(1,"login"),env);
+ assert.equal((await publicSubtitle(new Request("https://worker/api/subtitle?series=ps&ep=1&lang=en"),env)).status,403);
+ activeETag="b".repeat(32);assert.equal((await captionRecord(env,"ps",1)).state,"stale");
+ assert.equal((await studioSubtitle(new Request("https://worker/studio/subtitles?series=ps&ep=1&lang=ms"),env)).status,404);
+});

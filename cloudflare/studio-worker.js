@@ -2,6 +2,7 @@ import { videoUploadScript, videoUploadCSS } from "./studio-video-upload.js";
 import { studioLayoutCSS, studioLayoutScript, studioShell, studioView, studioOverview, siteStatusPanel } from "./studio-layout.js";
 import { studioThumbnail, publicThumbnail, thumbnailState, thumbnailPanel, thumbnailScript } from "./thumbnails.js";
 import { publicCors } from "./public-origin.js";
+import { publicSubtitle,studioSubtitle,captionRecord,subtitlePanel,studioCaptionInventory } from "./subtitles.js";
 import { paidAvailability, paymentsAPI, stripeWebhook, testVideo, freeVideo, freeWatch, liveMode, liveReady } from "./payments.js";
 import { livePaymentsAPI, stripeLiveWebhook, premiumVideo, stripeLiveDiagnostics } from "./live-payments.js";
 import { PluffyViewerData, viewerAPI, reactionSummary } from "./viewer-features.js";
@@ -105,13 +106,13 @@ function reactionPanel(data){
     const labels=["love","cry","laugh","heart-eyes"],rows=Array.from({length:40},(_,i)=>i+1).map(n=>{const totals=labels.map(x=>Number(data.find(d=>d.ep===n&&d.reaction===x)?.total||0));return totals.some(Boolean)?'<tr><td>EP'+pad(n)+'</td>'+totals.map(t=>'<td>'+t+'</td>').join("")+'</tr>':"";}).join("");
     return '<section id="reactions" class="panel"><h2>Episode reactions</h2><p class="muted">All-time current reactions. One per browser per episode; viewers may change or remove their reaction. Not unique people.</p><div class="table"><table><thead><tr><th>Episode</th><th>❤️</th><th>😭</th><th>😂</th><th>😍</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">No reactions yet.</td></tr>')+'</tbody></table></div></section>';
   }
-function page({v,a,token,analytics,days,overrides,selected,message,reactions,teasers,teaserMessage,settings,series,seriesMessage,creating,albumView,albums,albumOptions,stripeConnected=false,productionMode=false,productionReady=false,thumbnailEditor="",storageLocked=false,websiteLive=null,siteStatusSaved=false}){
+function page({v,a,token,analytics,days,overrides,selected,message,reactions,teasers,teaserMessage,settings,series,seriesMessage,creating,albumView,albums,albumOptions,stripeConnected=false,productionMode=false,productionReady=false,thumbnailEditor="",subtitleEditor="",subtitleInventory={},storageLocked=false,websiteLive=null,siteStatusSaved=false}){
   const detail=!!(settings&&seriesKey(series)&&Object.hasOwn(settings,series)),isPS=detail&&series==="ps",total=detail?settings[series].count:0;
   const detailURL=albumView?"/?albums=1"+(albumOptions?.selected?"&album="+encodeURIComponent(albumOptions.selected):albumOptions?.creating?"&newAlbum=1":""):detail?"/?series="+encodeURIComponent(series):"/";
   let uploaded=0, thumbs=0, captions=0;
   const rows=isPS?Array.from({length:total},(_,i)=>{
     const n=i+1,k="ps-ep"+pad(n),video=v?v.has(PREFIX+k+".mp4"):null,thumb=a?(a.has("generated/"+k+".jpg")||a.has("assets/thumbs/"+k+".jpg")):null;
-    const langs=["en","ms","zh","ko","tl","th","vi","ja"].filter(l=>a&&a.has("subs/"+k+"."+l+".vtt"));
+    const langs=subtitleInventory[n]||["en","ms","zh","ko","tl","th","vi","ja"].filter(l=>a&&a.has("subs/"+k+"."+l+".vtt"));
     if(video)uploaded++;if(thumb)thumbs++;if(langs.includes("en"))captions++;
     return '<tr><td><div class="ep">'+(thumb?'<img loading="lazy" src="'+(a?.has("generated/"+k+".jpg")?"/studio/thumbnail?series=ps&amp;ep="+n:SITE+"assets/thumbs/"+k+".jpg")+'" alt="">':'<span class="placeholder">EP</span>')+'<b>Episode '+n+'</b></div></td><td>'+status(video,"Uploaded","Missing")+(v?.has("private:"+PREFIX+k+".mp4")?' <small>Private</small>':'')+(v?.has("public:"+PREFIX+k+".mp4")?' <small>Public</small>':'')+'</td><td>'+status(thumb,"Ready","Pending")+'</td><td>'+(a?(langs.length?esc(langs.map(x=>x.toUpperCase()).join(" · ")):"Pending"):"Unknown")+'</td><td>'+(n<=40?'<a href="'+SITE+'drama.html?ep='+n+'" target="_blank" rel="noopener">View</a>':'Studio only')+'</td></tr>';
   }).join(""):"";
@@ -121,7 +122,7 @@ function page({v,a,token,analytics,days,overrides,selected,message,reactions,tea
   const inventory=isPS?'<div class="cards">'+card("Episodes uploaded",v?uploaded+" / "+total:"Unknown")+card("Thumbnails",a?thumbs+" / "+total:"Unknown")+card("English subtitles",a?captions+" / "+total:"Unknown")+card("Production progress",v&&total?Math.round(uploaded/total*100)+"%":"—")+'</div>'+((!v||!a)?'<p class="notice">One or more data sources are unavailable. Unknown does not mean missing. Refresh later.</p>':'')+'<h2 id="inventory">Episode inventory</h2><div class="table"><table><thead><tr><th>Episode</th><th>R2 video</th><th>Thumbnail</th><th>Subtitles</th><th>Player</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">No planned episodes.</td></tr>')+'</tbody></table></div>'+shortcuts:"";
   const seriesHero=detail?'<div class="series-heading">'+seriesArtwork(settings[series])+'<div><h2>'+esc(settings[series].title)+'</h2><p class="muted">Series workspace · '+total+' planned episodes</p></div></div>':"";
   const seriesTabs=detail?'<nav class="studio-tabs" aria-label="Series workspace"><a href="/#series">‹ All series</a><a href="#cms" data-studio-link="cms">Episodes</a><a href="#series-settings" data-studio-link="series-settings">Series details</a><a href="#teasers" data-studio-link="teasers">Teaser</a>'+(isPS?'<a href="#inventory" data-studio-link="inventory">Inventory</a>':'')+'<a href="/?albums=1&amp;forSeries='+esc(series)+'">Albums</a></nav>':"";
-  const detailBody=detail?studioView("series-settings",seriesSettingsPanel(series,settings,token,seriesMessage))+studioView("cms",cmsPanel(series,settings,overrides,selected,token,message,v,thumbnailEditor,storageLocked))+studioView("teasers",teaserPanel(teasers,token,teaserMessage,series,settings))+(isPS?studioView("inventory",inventory):""):"";
+  const detailBody=detail?studioView("series-settings",seriesSettingsPanel(series,settings,token,seriesMessage))+studioView("cms",cmsPanel(series,settings,overrides,selected,token,message,v,thumbnailEditor,storageLocked,subtitleEditor))+studioView("teasers",teaserPanel(teasers,token,teaserMessage,series,settings))+(isPS?studioView("inventory",inventory):""):"";
   const mode=albumView?"albums":creating?"create":detail?"series":"home";
   const body=albumView?studioView("albums",albumPanel(albums,settings,token,albumOptions)):creating?studioView("series-settings",'<nav class="actions series-nav"><a href="/#series">‹ All series</a></nav>'+seriesSettingsPanel("",settings,token,"",true)):detail?detailBody:home;
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Pluffy Studio | Private dashboard</title><style>'+
@@ -136,6 +137,7 @@ export default {async fetch(req,env){
   };
   if(u.pathname==="/api/site-status")return viewer(publicSiteStatus,true);
   if(u.pathname==="/api/thumbnail")return viewer(publicThumbnail,true);
+  if(u.pathname==="/api/subtitle")return playback(publicSubtitle,true);
   if(u.pathname==="/api/paid-availability")return viewer(paidAvailability,true);
   if(u.pathname==="/api/payments")return viewer(paymentsAPI);
   if(u.pathname==="/api/live-payments")return viewer(livePaymentsAPI);
@@ -173,6 +175,7 @@ export default {async fetch(req,env){
     const writeAuthorized=req.method==="POST"&&req.headers.get("Origin")===u.origin&&await validStudioCsrf(req,env,req.headers.get("X-CSRF-Token"));
     return studioThumbnail(req,env,{writeAuthorized});
   }
+  if(u.pathname==="/studio/subtitles"){if(!await auth(req,env))return reply("Unauthorized",401);return studioSubtitle(req,env);}
   if(u.pathname==="/csrf"&&req.method==="GET"){
     if(!await auth(req,env))return reply("Sign in again.",401);
     if(req.headers.get("Sec-Fetch-Site")==="cross-site")return reply("Invalid request origin",403);
@@ -263,13 +266,14 @@ export default {async fetch(req,env){
   ]);
   const val=r=>r.status==="fulfilled"?r.value:null;
   const token=await studioCsrf(req,env),websiteLive=await siteLive(env).catch(()=>null);
-  let thumbnailEditor="";
+  let thumbnailEditor="",subtitleEditor="",subtitleInventory={};
+  if(series==="ps")subtitleInventory=await studioCaptionInventory(env,series).catch(()=>({}));
   if(series&&settings[series].count){
     const requestedEp=u.searchParams.get("edit"),parsed=/^\d{1,3}$/.test(requestedEp||"")?Number(requestedEp):1;
     const n=Math.min(settings[series].count,Math.max(1,parsed||1));
-    if(episodeNumber(series,n)){let mode=await thumbnailState(env,series,n).catch(()=>"pending");if(mode==="pending"&&series==="ps"&&val(a)?.has("assets/thumbs/ps-ep"+pad(n)+".jpg"))mode="legacy";thumbnailEditor=thumbnailPanel(series,n,mode);}
+    if(episodeNumber(series,n)){let mode=await thumbnailState(env,series,n).catch(()=>"pending");if(mode==="pending"&&series==="ps"&&val(a)?.has("assets/thumbs/ps-ep"+pad(n)+".jpg"))mode="legacy";thumbnailEditor=thumbnailPanel(series,n,mode);const caption=await captionRecord(env,series,n,{studio:true}).catch(()=>({state:"pending"}));subtitleEditor=subtitlePanel(series,n,caption.state);}
   }
-  return html(page({thumbnailEditor,websiteLive,siteStatusSaved:u.searchParams.get("siteStatus")==="saved",storageLocked:legacyBucketPrivate(env),productionMode:liveMode(env),productionReady:liveReady(env),stripeConnected:/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||"")&&/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||""),token,v:val(v),a:val(a),analytics:val(m),days,overrides:val(c),selected:u.searchParams.get("edit"),message:u.searchParams.get("uploaded")==="1"?"Video uploaded to private Cloudflare storage. Viewer access saved.":u.searchParams.get("saved")==="1"?"Episode changes saved.":"",reactions:val(rx),teasers:val(t),teaserMessage:u.searchParams.get("teaserSaved")==="1"?(settings?.[series]?.published?"Teaser saved. Visitors will see it on their next page load.":"Teaser saved privately in Studio."):"",settings,series,creating,seriesMessage:u.searchParams.get("profilePublished")==="1"?"Series profile published.":u.searchParams.get("created")==="1"?"Series created as a private draft.":u.searchParams.get("seriesSaved")==="1"?"Series changes saved.":""}),200);
+  return html(page({thumbnailEditor,subtitleEditor,subtitleInventory,websiteLive,siteStatusSaved:u.searchParams.get("siteStatus")==="saved",storageLocked:legacyBucketPrivate(env),productionMode:liveMode(env),productionReady:liveReady(env),stripeConnected:/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||"")&&/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||""),token,v:val(v),a:val(a),analytics:val(m),days,overrides:val(c),selected:u.searchParams.get("edit"),message:u.searchParams.get("uploaded")==="1"?"Video uploaded to private Cloudflare storage. Viewer access saved.":u.searchParams.get("saved")==="1"?"Episode changes saved.":"",reactions:val(rx),teasers:val(t),teaserMessage:u.searchParams.get("teaserSaved")==="1"?(settings?.[series]?.published?"Teaser saved. Visitors will see it on their next page load.":"Teaser saved privately in Studio."):"",settings,series,creating,seriesMessage:u.searchParams.get("profilePublished")==="1"?"Series profile published.":u.searchParams.get("created")==="1"?"Series created as a private draft.":u.searchParams.get("seriesSaved")==="1"?"Series changes saved.":""}),200);
 }};
 
 

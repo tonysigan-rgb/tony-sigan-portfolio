@@ -476,7 +476,7 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-data.js?v=20261221-gateway-v4"></script>
+    <script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-data.js?v=20261221-gateway-v4"></script>
     <script src="pluffy-auth.js?v=20261221-access-v3"></script>
     
     <script src="pluffy-features.js?v=1"></script>
@@ -971,7 +971,7 @@
       function loadCues() {
         const key = `${current}|${ccLang}`; if (key === cueKey) return; cueKey = key; cues = []; showCue("");
         if (ccLang === "off") return;
-        const get = (lang) => { const url = `subs/ps-ep${pad(current + 1)}.${lang}.vtt?v=${window.PLUFFY.subsVersion || 1}`; return (ccCache[url] ||= fetch(url).then((r) => (r.ok ? r.text() : "")).then(parseVtt).catch(() => [])); };
+        const get = (lang) => { const episode=current+1,source=EPISODES[current]?.cf||"",url=`subs/ps-ep${pad(episode)}.${lang}.vtt?v=${window.PLUFFY.subsVersion || 1}`;return window.PLUFFY_SUBTITLES.load("ps",episode,lang,source,url).then(parseVtt).catch(()=>[]); };
         get(ccLang).then((c) => (c.length || ccLang === "en" ? [c, false] : get("en").then((e) => [e, e.length > 0])))
           .then(([c, fallback]) => {
             if (cueKey !== key) return; cues = c;

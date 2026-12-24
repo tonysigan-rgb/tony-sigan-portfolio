@@ -239,7 +239,7 @@ const ccList=$("ccLanguages");LANGS.forEach(([l,name])=>{const b=document.create
 function updateLanguage(){$("ccLabel").textContent=LANGS.find(x=>x[0]===ccLang)?.[2]||"CC";$("ccBtn").setAttribute("aria-pressed",String(ccLang!=="off"));ccList.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===ccLang)));}
 const fmt=t=>{const p=t.trim().split(":").map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1];};
 function parseVtt(t){return t.replace(/\r/g,"").split(/\n\n+/).map(block=>{const lines=block.split("\n"),i=lines.findIndex(x=>x.includes("-->"));if(i<0)return null;const parts=lines[i].split("-->");return {s:fmt(parts[0]),e:fmt(parts[1].trim().split(/\s+/)[0]),t:lines.slice(i+1).join(" ").replace(/<[^>]*>/g,"").trim()};}).filter(x=>x&&x.t&&Number.isFinite(x.s)&&Number.isFinite(x.e)&&x.e>x.s);}
-async function loadCues(){const token=++cueToken;cues=[];lastCaption="";$("subs").replaceChildren();$("ccStatus").textContent="";if(ccLang==="off")return;const n=String(ep).padStart(2,"0"),file=key==="ps"?"ps-ep"+n:key+"-ep"+n;try{const r=await fetch("subs/"+file+"."+ccLang+".vtt",{cache:"no-cache"});if(!r.ok)throw Error("missing");const parsed=parseVtt(await r.text());if(token!==cueToken)return;cues=parsed;$("ccStatus").textContent=parsed.length?"Subtitles ready.":"No subtitles available for this episode.";}catch{if(token!==cueToken)return;$("ccStatus").textContent="This language has no subtitles for this episode yet.";}}
+async function loadCues(){const token=++cueToken;cues=[];lastCaption="";$("subs").replaceChildren();$("ccStatus").textContent="";if(ccLang==="off")return;const n=String(ep).padStart(2,"0"),file=key==="ps"?"ps-ep"+n:key+"-ep"+n;try{const payload=await window.PLUFFY_SUBTITLES.load(key,ep,ccLang,video.src,key==="ps"?"subs/"+file+"."+ccLang+".vtt":"");if(!payload)throw Error("missing");const parsed=parseVtt(payload);if(token!==cueToken)return;cues=parsed;$("ccStatus").textContent=parsed.length?"Subtitles ready.":"No subtitles available for this episode.";}catch{if(token!==cueToken)return;$("ccStatus").textContent="This language has no subtitles for this episode yet.";}}
 let pageCache=new WeakMap(),captionWidth=0;
 function captionPages(c){
  const width=Math.max(80,$("subs").clientWidth-18);
@@ -299,7 +299,7 @@ video.addEventListener("playing",dismissLoadingArtwork);
 video.addEventListener("seeked",()=>{if(video.readyState>=2&&video.currentTime>0)dismissLoadingArtwork();});
 video.addEventListener("timeupdate",()=>{if(!artworkDismissed&&!video.paused&&video.readyState>=2&&video.currentTime>0)dismissLoadingArtwork();});
 
-function setVideo(url){video.src=sourceURL(url);ready=true;status("");video.load();if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});if(play)video.play().catch(()=>{status("Tap the Play button to begin watching.");controls(true);});}
+function setVideo(url){video.src=sourceURL(url);ready=true;status("");video.load();loadCues();if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});if(play)video.play().catch(()=>{status("Tap the Play button to begin watching.");controls(true);});}
 async function start(){if(!valid){status("Unknown episode.");return;}$("episode").textContent="EPISODE "+String(ep).padStart(2,"0");try{
  const response=await fetch(api+"paid-availability",{cache:"no-store",credentials:"omit"});if(!response.ok)throw Error("Availability unavailable.");
  const data=await response.json();availability=data;cfg=data.catalog?.[key];if(!cfg){status("Series catalogue is temporarily unavailable. Retry without leaving this player.");$("retry").hidden=false;return;}if(ep>cfg.count){status("Episode "+ep+" is not enabled yet. Check the planned episode count in Pluffy Studio.");$("retry").hidden=false;return;}
@@ -307,7 +307,7 @@ async function start(){if(!valid){status("Unknown episode.");return;}$("episode"
  const details=cfg.episodeInfo?.[ep],episodeLabel=String(details?.name||"").replace(/^Episode\s*0*\d+\s*(?:[-–—:·]\s*)?/i,"").trim();
  $("desktopWatchEpisode").textContent=$("episode").textContent="EPISODE "+String(ep).padStart(2,"0")+(episodeLabel?" · "+episodeLabel:"");
  $("plot").textContent=details?.plot||"";
- page=Math.floor((ep-1)/40);buildEpisodes();music();updateLanguage();loadCues();
+ page=Math.floor((ep-1)/40);buildEpisodes();music();updateLanguage();
  const item=currentItem(ep),paid=Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free;
  if(item?.released)showLoadingArtwork();
  if(ACCESS.requiresAccount(ep,paid,key,cfg)&&!ACCESS.signedIn()){signIn(paid);return;}
