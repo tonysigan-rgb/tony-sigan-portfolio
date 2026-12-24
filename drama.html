@@ -367,7 +367,7 @@
 .player .bar .native-fs-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:2.85rem;height:2.5rem;flex:none;border-radius:.8rem;background:rgba(24,24,24,.7);font:600 .54rem/1 system-ui,sans-serif;color:#fff}
 .player .bar .native-fs-btn[hidden]{display:none!important}
 .player .bar .native-fs-btn svg{width:1rem;height:1rem}
-</style></head>
+</style><link rel="stylesheet" href="pluffy-portrait-player.css?v=20261224-tiktok-v1"></head>
   <body data-pluffy-holiday="player">
 <div class="pluffy-global-header" role="banner"><div class="pluffy-global-row"><a class="pluffy-brand" data-pluffy-home href="app.html#/" aria-label="pluffyminis home"><img class="pluffy-brand-image" src="assets/pluffyminis-logo.png" alt="pluffyminis" width="1020" height="210"></a><div class="pluffy-top-actions" role="navigation" aria-label="Viewer navigation"><div id="libraryMenu"></div><button type="button" class="pluffy-theme-toggle" data-pluffy-theme-toggle><svg class="theme-day-action" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><svg class="theme-night-action" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 15.3A9 9 0 0 1 8.7 3.2 9 9 0 1 0 20.8 15.3Z"/></svg><span class="theme-action-label theme-day-action">Switch to Day theme</span><span class="theme-action-label theme-night-action">Switch to Night theme</span></button></div></div><div class="pluffy-global-back-row"><a class="pluffy-back-button" data-pluffy-back id="pluffy-player-back" href="pluffyminis.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Back</a></div></div>
     
@@ -918,6 +918,7 @@
 
       /* ---------------- tap / reveal / swipe ---------------- */
       function reveal(stay) {
+        P.classList.remove("portrait-quiet");
         P.classList.add("reveal");
         clearTimeout(hideTimer);
         if (!stay) scheduleHide();
@@ -947,6 +948,7 @@
         // A tap shows the controls (−10s, play/pause, +10s); another tap hides them
         // (ignore a second click within 0.35 s: some phones send two for one tap)
         const now = Date.now(); if (now - lastTapToggle < 350) return; lastTapToggle = now;
+        if (!P.classList.contains("fs")&&playing&&matchMedia("(max-width:820px) and (orientation:portrait)").matches){if(P.classList.contains("portrait-quiet"))reveal();else{P.classList.add("portrait-quiet");P.classList.remove("reveal");}return;}
         if (P.classList.contains("reveal") && playing) P.classList.remove("reveal"); else reveal();
       });
       $("center").onclick = () => { unlockSpare(); P.classList.contains("started") ? togglePlay() : firstPlay(); reveal(); };
@@ -1249,7 +1251,7 @@
       /* ---------------- full screen ---------------- */
       function setFs(on) {
         P.classList.toggle("fs", on);
-        P.classList.remove("reveal");
+        P.classList.remove("reveal","portrait-quiet");
         document.body.classList.toggle("lock", on);
         document.documentElement.classList.toggle("pluffy-fullscreen", on);
         if (!on) { P.style.removeProperty("--fs-obscured-bottom"); P.style.removeProperty("--fs-device-height"); }

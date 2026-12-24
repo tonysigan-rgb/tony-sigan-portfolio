@@ -18,11 +18,13 @@ const LANGS=[["off","Off","CC"],["en","English","EN"],["ms","Bahasa Melayu","BM"
 if(!LANGS.some(x=>x[0]===ccLang))ccLang="off";
 // Never crop footage: all video uses object-fit contain.
 $("autoBtn").setAttribute("aria-pressed",String(auto));$("autoLabel").textContent=auto?"AUTO ON":"AUTO OFF";
+function normalPortraitPhone(){return !landscapeVideo&&window.matchMedia("(max-width:820px) and (orientation:portrait)").matches&&!player.classList.contains("fullscreen")&&!player.classList.contains("immersive")&&document.fullscreenElement!==player;}
 function controls(show=true){
+ player.classList.remove("portrait-transport-hidden");
  player.classList.toggle("quiet",!show);
  $("tap").setAttribute("aria-label",show?"Hide player controls":"Show player controls");
  clearTimeout(controlsTimer);
- if(show&&!video.paused&&(sheet.hidden||sheet.classList.contains("desktop-playlist"))&&ccMenu.hidden&&musicPanel.hidden)controlsTimer=setTimeout(()=>controls(false),3500);
+ if(show&&!video.paused&&(sheet.hidden||sheet.classList.contains("desktop-playlist"))&&ccMenu.hidden&&musicPanel.hidden)controlsTimer=setTimeout(()=>{if(normalPortraitPhone())player.classList.add("portrait-transport-hidden");else controls(false);},3500);
 }
 function setEpisodeSheetOpen(open){sheet.hidden=!open;$("episodesBtn").setAttribute("aria-expanded",String(open));}
 function closePanels(){if(!sheet.classList.contains("desktop-playlist"))setEpisodeSheetOpen(false);musicPanel.hidden=ccMenu.hidden=true;$("musicBtn").setAttribute("aria-expanded","false");$("ccBtn").setAttribute("aria-expanded","false");}
@@ -60,6 +62,7 @@ function togglePanel(node,button){
  const open=node.hidden;closePanels();node.hidden=!open;button.setAttribute("aria-expanded",String(open));controls(true);
 }
 $("episodesBtn").onclick=()=>togglePanel(sheet,$("episodesBtn"));
+if($("portraitEpisodeChip"))$("portraitEpisodeChip").onclick=$("episodesBtn").onclick;
 $("musicBtn").onclick=()=>togglePanel(musicPanel,$("musicBtn"));
 $("ccBtn").onclick=()=>togglePanel(ccMenu,$("ccBtn"));
 $("sheetClose").onclick=()=>{if(sheet.classList.contains("desktop-playlist")){desktopListOpen=false;setEpisodeSheetOpen(false);}else{if(!desktopPlaylistMedia.matches)playlistTouched=true;closePanels();}controls(true);};
