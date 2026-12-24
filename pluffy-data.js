@@ -225,6 +225,11 @@ window.PLUFFY.soundtrack = {
       value.status.every(x=>x&&typeof x.out==="boolean"&&typeof x.early==="boolean"&&typeof x.paid==="boolean")?value.status:null;
   }catch{return null;}};
   P.episodeDisplayStatus=i=>P.displayAvailability?.[i]||null;
+  // Public catalogue badges reflect confirmed released episodes, never series type.
+  P.seriesReleaseCount=key=>key==="ps"?
+    (P.displayAvailability?P.displayAvailability.filter(e=>e.out===true).length:null):
+    (P.accessReady&&Object.hasOwn(P.catalog,key)?Object.values(P.seriesEpisodes[key]||{}).filter(e=>e?.released===true).length:null);
+  P.seriesReleaseBadge=key=>{const count=P.seriesReleaseCount(key);return {count,live:count>0,label:count===null?"CHECK AVAILABILITY":count===0?"UPCOMING":count===1?"1 EPISODE OUT NOW":count+" EPISODES OUT NOW"};};
   P.isPremium=(key,n)=>{const cfg=P.catalog[key];return cfg?(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(n):n>cfg.free&&n<=cfg.count):Number.isInteger(n)&&n>=9&&n<=(key==="ps"?40:999);};
   P.requiresLogin=(key,n)=>Number.isInteger(n)&&n>=1&&n<=(key==="ps"?40:999)&&!P.isPremium(key,n)&&(Array.isArray(P.catalog[key]?.loginEpisodes)?P.catalog[key].loginEpisodes.includes(n):n>=4);
   P.fileUrl=i=>P.accessReady&&!P.isPremium("ps",i+1)?P.episodes[i]?.playbackURL||"":"";

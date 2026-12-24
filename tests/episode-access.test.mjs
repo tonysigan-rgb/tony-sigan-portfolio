@@ -417,3 +417,20 @@ test("player title logo helper accepts only published Studio media or existing P
  assert.equal(logoURL(allowed,"ps"),allowed);
  assert.equal(logoURL(allowed+"?x=1","ps"),"");assert.equal(logoURL("https://example.com/logo.png","ps"),"");
 });
+
+test("series release badges only turn red for confirmed released episodes in the public catalogue",()=>{
+ const scope={window:{},localStorage:{getItem:()=>null,setItem:()=>{}},sessionStorage:{getItem:()=>null,setItem:()=>{}},location:{pathname:"/app.html"},URL,URLSearchParams,Date,console};
+ runInNewContext(readFileSync(new URL("../pluffy-data.js",import.meta.url),"utf8"),scope);
+ const P=scope.window.PLUFFY;
+ P.displayAvailability=[{out:true},{out:true},{out:false,early:true}];
+ P.accessReady=true;P.catalog={ps:{},published:{},upcoming:{}};
+ P.seriesEpisodes={published:{1:{released:true},2:{uploaded:true,released:false}},upcoming:{1:{uploaded:true,released:false}},unpublished:{1:{released:true}}};
+ const b=k=>JSON.parse(JSON.stringify(P.seriesReleaseBadge(k)));
+ assert.deepEqual(b("ps"),{count:2,live:true,label:"2 EPISODES OUT NOW"});
+ assert.deepEqual(b("published"),{count:1,live:true,label:"1 EPISODE OUT NOW"});
+ assert.deepEqual(b("upcoming"),{count:0,live:false,label:"UPCOMING"});
+ assert.deepEqual(b("unpublished"),{count:null,live:false,label:"CHECK AVAILABILITY"});
+ P.seriesEpisodes.upcoming[1].released=true;
+ assert.equal(b("upcoming").live,true);
+ P.accessReady=false;assert.equal(b("published").live,false);
+});
