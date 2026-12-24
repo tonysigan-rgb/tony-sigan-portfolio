@@ -197,6 +197,7 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
 
 /* Loading-state artwork and reserved landscape geometry before metadata. */
 .watch .player .loading-artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;display:block}
+.watch .player.landscape .loading-artwork{object-fit:cover;object-position:center 42%}
 .watch .player .loading-artwork[hidden]{display:none!important}
 .watch .episode-list-loading{padding:1rem;color:#aaa;font:.85rem system-ui,sans-serif}
 @media(max-width:600px) and (orientation:portrait){
