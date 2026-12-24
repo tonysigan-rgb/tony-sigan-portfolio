@@ -55,3 +55,28 @@ test("custom iPhone landscape fullscreen fits and centers the complete video in 
  assert.match(css,/transform:translate\(-50%,-50%\)/);
  assert.match(css,/\.watch \.player\.landscape\.immersive\[data-visible-rotation\] video\{object-fit:contain\}/);
 });
+
+test("portrait episode swipe is single-finger, vertical, and skips only unreleased episodes",()=>{
+ const scope={};new Function("window",read("pluffy-episode-swipe.js"))(scope);
+ const swipe=scope.PLUFFY_EPISODE_SWIPE;
+ assert.equal(swipe.direction(10,-100),1);assert.equal(swipe.direction(-8,100),-1);
+ assert.equal(swipe.direction(4,18),0);assert.equal(swipe.direction(100,70),0);
+ assert.equal(swipe.findReleased(1,1,5,n=>n===3),3);assert.equal(swipe.findReleased(3,-1,5,n=>n===1),1);
+ assert.equal(swipe.findReleased(3,1,5,()=>false),-1);
+ const events={},directions=[];let enabled=true,prevented=0;
+ const surface={addEventListener(name,fn){events[name]=fn;}};
+ const binding=swipe.bind(surface,{enabled:()=>enabled,onSwipe:d=>directions.push(d)});
+ const point=(x,y,id=1)=>({clientX:x,clientY:y,identifier:id});
+ const start=p=>events.touchstart({touches:[p]});
+ const end=p=>events.touchend({touches:[],changedTouches:[p],cancelable:true,preventDefault(){prevented++;}});
+ start(point(50,300));end(point(52,190));assert.deepEqual(directions,[1]);assert.equal(prevented,1);assert.equal(binding.suppressClick(),true);
+ start(point(50,200));end(point(53,310));assert.deepEqual(directions,[1,-1]);
+ start(point(50,200));end(point(140,210));assert.deepEqual(directions,[1,-1]);assert.equal(binding.suppressClick(),false);
+ start(point(50,200));events.touchmove({touches:[point(50,200),point(80,200,2)]});end(point(50,300));assert.deepEqual(directions,[1,-1]);
+ enabled=false;start(point(50,200));end(point(50,300));assert.deepEqual(directions,[1,-1]);
+ const shared=read("pluffy-watch.js"),ps=read("drama.html"),css=read("pluffy-portrait-player.css");
+ assert.match(shared,/location\.assign\(episodeHref\(next\)\)/);
+ assert.match(ps,/if\(n>=0\)\{saveNow\(\);reveal\(\);play\(n,true\);\}/);
+ assert.match(ps,/matchMedia\("\(max-width:820px\) and \(orientation:portrait\)"\)\.matches/);
+ assert.match(css,/#player:not\(\.fs\) \.tap,/);
+});

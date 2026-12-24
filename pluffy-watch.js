@@ -69,6 +69,7 @@ $("sheetClose").onclick=()=>{if(sheet.classList.contains("desktop-playlist")){de
 $("musicClose").onclick=$("ccClose").onclick=()=>{closePanels();controls(true);};
 // Background taps change only control visibility. Play/pause is explicit.
 $("tap").onclick=()=>{
+ if(episodeSwipe?.suppressClick())return;
  const show=player.classList.contains("quiet");
  if(!show&&!(sheet.classList.contains("episode-playlist")&&!sheet.hidden))closePanels();
  controls(show);
@@ -185,6 +186,16 @@ function signIn(paid){video.pause();video.removeAttribute("src");ready=false;$("
 function checkout(){location.replace("pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+ep);}
 const episodeHref=n=>ACCESS.episodeURL(key,n,{config:cfg,app,play:true,paid:!!cfg?.premiumEpisodes?.includes(n)});
 const currentItem=n=>key==="ps"?availability?.episodes?.[n]:availability?.seriesEpisodes?.[key]?.[n];
+let swipeHintTimer;
+function showEpisodeSwipeHint(message){const el=$("episodeSwipeHint");if(!el)return;clearTimeout(swipeHintTimer);el.textContent=message;el.hidden=false;swipeHintTimer=setTimeout(()=>{el.hidden=true;},1500);}
+const episodeSwipe=window.PLUFFY_EPISODE_SWIPE?.bind($("tap"),{
+ enabled:()=>!!cfg&&(!landscapeVideo)&&(normalPortraitPhone()||player.classList.contains("fullscreen")||player.classList.contains("immersive")||document.fullscreenElement===player)&&sheet.hidden&&ccMenu.hidden&&musicPanel.hidden,
+ onSwipe:dir=>{
+  const next=window.PLUFFY_EPISODE_SWIPE.findReleased(ep,dir,cfg.count,n=>currentItem(n)?.released===true);
+  if(next>0){saveProgress();location.assign(episodeHref(next));}
+  else showEpisodeSwipeHint(dir>0?"No more released episodes yet.":"You’re on the first released episode.");
+ }
+});
 function buildEpisodes(){
  if(!cfg)return;
  const size=40,count=cfg.count,begin=page*size+1,end=Math.min(count,begin+size-1);
