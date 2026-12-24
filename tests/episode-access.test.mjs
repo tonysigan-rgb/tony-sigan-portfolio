@@ -513,3 +513,19 @@ test("private captions generate valid VTT and SRT for the exact uploaded source 
  activeETag="b".repeat(32);assert.equal((await captionRecord(env,"ps",1)).state,"stale");
  assert.equal((await studioSubtitle(new Request("https://worker/studio/subtitles?series=ps&ep=1&lang=ms"),env)).status,404);
 });
+
+
+test("studio ready captions use the green confirmation panel for every series",async()=>{
+ const {subtitlePanel,SUB_LANGS}=await import("../cloudflare/subtitles.js");
+ for(const key of ["ps","i-dont-want-to-live-yet","nice-to-meet-you-again"]){
+  const html=subtitlePanel(key,1,"ready");
+  assert.match(html,/video-upload-panel video-upload-confirmed/);
+  assert.match(html,/✓ Subtitles generated and ready in all 8 languages/);
+  assert.equal((html.match(/ download>/g)||[]).length,SUB_LANGS.length);
+  for(const state of ["pending","missing-video","stale","invalid","no-dialogue"]){
+   const other=subtitlePanel(key,1,state);
+   assert.doesNotMatch(other,/video-upload-confirmed/);
+   if(state!=="no-dialogue")assert.doesNotMatch(other,/ download>/);
+  }
+ }
+});

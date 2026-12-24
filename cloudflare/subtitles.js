@@ -86,10 +86,12 @@ export async function studioSubtitle(req,env){
  }catch{return result("Subtitle service temporarily unavailable.",503);}
 }
 export function subtitlePanel(key,ep,state){
- const done=state==="ready"||state==="no-dialogue";
- const message=state==="ready"?"All 8 languages ready.":state==="no-dialogue"?"No spoken dialogue detected. Verify this episode before release.":state==="missing-video"?"Upload the episode to start automatic subtitles.":state==="stale"?"New video version detected. Subtitles are being regenerated.":"Waiting for automatic subtitle generation. Checks run every 15 minutes; processing may take longer.";
+ const ready=state==="ready";
+ const done=ready||state==="no-dialogue";
+ const heading=ready?"✓ Subtitles generated and ready in all 8 languages":"Automatic subtitles (8 languages)";
+ const message=ready?"All eight subtitle tracks match this episode's current video. Viewers can select them when the episode is available to them. Download any SRT file below.":state==="no-dialogue"?"No spoken dialogue detected. Verify this episode before release.":state==="missing-video"?"Upload the episode to start automatic subtitles.":state==="stale"?"New video version detected. Subtitles are being regenerated.":state==="invalid"?"Subtitle files could not be validated. Check again after processing.":"Waiting for automatic subtitle generation. Checks run every 15 minutes; processing may take longer.";
  const links=done?'<div class="actions">'+SUB_LANGS.map(lang=>'<a href="/studio/subtitles?series='+encodeURIComponent(key)+'&amp;ep='+ep+'&amp;lang='+lang+'" download>'+LABELS[lang]+' · SRT</a>').join("")+'</div>':'';
- return '<section class="panel" style="margin:1rem 0"><h3>Automatic subtitles (8 languages)</h3><p class="muted">'+message+'</p>'+links+'<p class="muted">English, Malay, Mandarin, Korean, Tagalog, Thai, Vietnamese and Japanese. Draft captions are private; automatic translations may need review. Refresh Studio to check progress.</p></section>';
+ return '<section class="video-upload-panel'+(ready?' video-upload-confirmed':'')+'" role="status"><h3>'+heading+'</h3><p class="muted">'+message+'</p>'+links+'<p class="muted">English, Malay, Mandarin, Korean, Tagalog, Thai, Vietnamese and Japanese. Draft captions are private; automatic translations may need review. Refresh Studio to check progress.</p></section>';
 }
 export async function studioCaptionInventory(env,key){
  const output={};if(!seriesKey(key))return output;
