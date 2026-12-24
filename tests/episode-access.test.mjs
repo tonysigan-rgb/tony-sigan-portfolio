@@ -434,3 +434,32 @@ test("series release badges only turn red for confirmed released episodes in the
  assert.equal(b("upcoming").live,true);
  P.accessReady=false;assert.equal(b("published").live,false);
 });
+
+test("series soundtrack links stay draft-safe and update the public catalogue per series",async()=>{
+ const cms=new PluffyCMS(context(),{});
+ const psDefault="https://www.epidemicsound.com/playlist/73t08f4w20qjr9vem29r618nku6jr8bw/";
+ assert.equal(cms.purchaseCatalog().ps.soundtrackPlaylist,psDefault);
+ assert.equal(cms.purchaseCatalog()["i-dont-want-to-live-yet"].soundtrackPlaylist,"");
+ const form=new FormData();for(const [k,v] of Object.entries({title:"Test soundtrack series",synopsis:"Test",episode_count:"3",production_status:"upcoming",soundtrack_playlist:"https://www.epidemicsound.com/playlist/series-test-one/"}))form.set(k,v);
+ const {series}=await cms.saveProfile(form);
+ assert.equal(cms.purchaseCatalog()[series],undefined);
+ assert.equal(cms.settings()[series].soundtrackPlaylist,"https://www.epidemicsound.com/playlist/series-test-one/");
+ await send(cms,"/profile/publish",{series});assert.equal(cms.purchaseCatalog()[series].soundtrackPlaylist,"https://www.epidemicsound.com/playlist/series-test-one/");
+ form.set("series",series);form.set("soundtrack_playlist","https://www.epidemicsound.com/playlist/series-test-two/");await cms.saveProfile(form);
+ assert.equal(cms.purchaseCatalog()[series].soundtrackPlaylist,"https://www.epidemicsound.com/playlist/series-test-one/");
+ await send(cms,"/profile/publish",{series});assert.equal(cms.purchaseCatalog()[series].soundtrackPlaylist,"https://www.epidemicsound.com/playlist/series-test-two/");
+ assert.equal(cms.purchaseCatalog().ps.soundtrackPlaylist,psDefault);
+ assert.match(seriesSettingsPanel(series,cms.settings(),"token"),/name="soundtrack_playlist"/);
+ form.set("soundtrack_playlist","https://example.test/playlist/unsafe");await assert.rejects(cms.saveProfile(form),/official Epidemic Sound playlist/);
+ form.set("soundtrack_playlist","https://www.epidemicsound.com/music/tracks/individual-song/");await assert.rejects(cms.saveProfile(form),/official Epidemic Sound playlist/);
+ form.set("soundtrack_playlist","");await cms.saveProfile(form);await send(cms,"/profile/publish",{series});assert.equal(cms.purchaseCatalog()[series].soundtrackPlaylist,"");
+});
+test("soundtrack cards use only official per-series playlist URLs and preserve a removed default",()=>{
+ const scope={window:{},localStorage:{getItem:()=>null,setItem:()=>{}},sessionStorage:{getItem:()=>null,setItem:()=>{}},location:{pathname:"/app.html"},URL,URLSearchParams,Date,console};
+ runInNewContext(readFileSync(new URL("../pluffy-data.js",import.meta.url),"utf8"),scope);
+ const P=scope.window.PLUFFY;
+ assert.match(P.seriesSoundtrackPlaylist("ps"),/epidemicsound\.com\/playlist\//);
+ P.catalog={ps:{soundtrackPlaylist:""},published:{soundtrackPlaylist:"https://www.epidemicsound.com/playlist/series-one/"},unsafe:{soundtrackPlaylist:"https://example.test/playlist/unsafe"}};
+ assert.equal(P.seriesSoundtrackPlaylist("ps"),"");assert.equal(P.seriesSoundtrackPlaylist("published"),"https://www.epidemicsound.com/playlist/series-one/");assert.equal(P.seriesSoundtrackPlaylist("unsafe"),"");assert.equal(P.seriesSoundtrackPlaylist("missing"),"");
+ assert.match(readFileSync(new URL("../app.html",import.meta.url),"utf8"),/soundtrackSection\(SERIES\)/);
+});

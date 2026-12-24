@@ -98,6 +98,7 @@
       .series-soundtrack { margin-top:1.8rem; }
       .series-soundtrack h2 { margin:0 0 .75rem; font-size:1.35rem; }
       .soundtrack-card { display:grid; grid-template-columns:3.25rem minmax(0,1fr); gap:.8rem .85rem; align-items:center; border:1px solid rgba(255,255,255,.16); border-radius:1rem; padding:1rem; background:linear-gradient(125deg,rgba(193,10,10,.2),var(--card) 65%); }
+      .soundtrack-card + .soundtrack-card { margin-top:.75rem; }
       .soundtrack-disc { width:3.25rem; height:3.25rem; border-radius:50%; background:radial-gradient(circle,var(--red2) 0 16%,#151515 18% 54%,#29292b 55% 68%,#18181a 69%); }
       .soundtrack-copy { min-width:0; }
       .soundtrack-copy h3 { font-size:1rem; margin:.15rem 0 .25rem; line-height:1.25; }
@@ -138,7 +139,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261219-shared-header"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261224-release-badge-v1"></script>
+    <script src="pluffy-data.js?v=20261224-series-playlist-v1"></script>
     <script src="pluffy-auth.js?v=20261221-access-v3"></script>
     
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
@@ -208,6 +209,9 @@
       const seriesCard=(s,showUniverse=true)=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${releaseBadge(s).live?" released-badge":" dark"}">${releaseBadge(s).label}</span><h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><div class="small">${esc(s.category??s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div>${showUniverse&&s.universe?`<p class="universe-label">${esc(s.universe)}</p>`:""}</a>${saveButton(s)}</div>`;
       const FOOTER = `<p class="footer">© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK<br><a href="privacy.html" style="display:inline-block;padding:.6rem;color:inherit;text-decoration:underline">Privacy &amp; analytics settings</a></p>`;
 
+      const soundtrackCard=s=>{const url=availability.seriesSoundtrackPlaylist(s.key);return url?`<div class="soundtrack-card" data-soundtrack-series="${esc(s.key)}"><span class="soundtrack-disc" aria-hidden="true"></span><div class="soundtrack-copy"><h3>${esc(s.title)}</h3><p>Official series playlist</p></div><a class="btn soundtrack-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Listen on Epidemic Sound <span aria-hidden="true">↗︎</span></a></div>`:"";};
+      const soundtrackSection=series=>{const cards=series.map(soundtrackCard).join("");return cards?`<section class="series-soundtrack" id="soundtrack" aria-labelledby="series-soundtrack-title"><h2 id="series-soundtrack-title">Soundtrack</h2>${cards}</section>`:"";};
+
       function library() {
         return `<div class="page">
           
@@ -217,14 +221,7 @@
           <div class="watch-title"><h2>Browse series</h2><div class="pluffy-feature-links"><a class="pluffy-explore-link" href="pluffy-explore.html">Explore</a></div></div>
           <div class="grid2">${SERIES.map(s=>seriesCard(s)).join("")}</div>
           <section class="album-carousel" id="home-album-carousel" aria-label="Albums" hidden></section>
-          <section class="series-soundtrack" id="soundtrack" aria-labelledby="series-soundtrack-title">
-            <h2 id="series-soundtrack-title">Soundtrack</h2>
-            <div class="soundtrack-card">
-              <span class="soundtrack-disc" aria-hidden="true"></span>
-              <div class="soundtrack-copy"><h3>P.S. I Think, I Like You</h3><p>Official series playlist</p></div>
-              <a class="btn soundtrack-link" href="https://www.epidemicsound.com/playlist/73t08f4w20qjr9vem29r618nku6jr8bw/" target="_blank" rel="noopener noreferrer">Listen on Epidemic Sound <span aria-hidden="true">↗︎</span></a>
-            </div>
-          </section>
+          ${soundtrackSection(SERIES)}
           ${FOOTER}
         </div>`;
       }
@@ -255,13 +252,13 @@
           </div>`;
         if(s.key!=="ps"){
           const cfg=availability.catalog[s.key],items=availability.seriesEpisodes[s.key]||{};
-          if(!availability.accessReady)return top+`<p class="small">Episode availability could not be checked. <button class="pluffy-explore-link" onclick="location.reload()">Retry</button></p>${related}${FOOTER}</div>`;
+          if(!availability.accessReady)return top+`<p class="small">Episode availability could not be checked. <button class="pluffy-explore-link" onclick="location.reload()">Retry</button></p>${related}${soundtrackSection([s])}${FOOTER}</div>`;
           const first=firstGeneric(s);
           return top+`${first?`<a class="btn" href="${genericWatch(s.key,first)}">▶ Start watching · EP${pad(first)}</a>`:""}
             <p class="small">Free episodes are open to everyone. Login episodes require a free account; paid episodes require an episode or series pass.</p>
             ${cfg?.enabled?`<a class="btn ghost" href="pluffy-unlock.html?series=${encodeURIComponent(s.key)}">🔒 Full series pass · US$6.99</a>`:""}
             <div class="eps-head"><h3>Episodes</h3><span class="small">${total?pad(releasedCount(s)||0)+" / "+pad(total)+" RELEASED":"UPCOMING"}</span></div>
-            ${total?`<div class="eps">${Array.from({length:total},(_,i)=>{const n=i+1,paid=availability.isPremium(s.key,n),out=!!items[n]?.released,href=entry(s.key,n,paid),caption=mark(s.key,n,paid,out);return `<a class="ep ${paid?(owns(s.key,n)&&out?"out":"paid-tile"):out?"out":guestGate(s.key,n,paid)?"locked gate":"locked"}" href="${href}">${out?`<img src="${availability.thumbUrl(n,s.key)}" alt="" loading="lazy" onerror="this.remove()">`:""}<b>${n}</b><small>${caption}</small></a>`;}).join("")}</div>`:`<div class="soon"><p>Episodes are coming soon.</p></div>`}${related}${FOOTER}</div>`;
+            ${total?`<div class="eps">${Array.from({length:total},(_,i)=>{const n=i+1,paid=availability.isPremium(s.key,n),out=!!items[n]?.released,href=entry(s.key,n,paid),caption=mark(s.key,n,paid,out);return `<a class="ep ${paid?(owns(s.key,n)&&out?"out":"paid-tile"):out?"out":guestGate(s.key,n,paid)?"locked gate":"locked"}" href="${href}">${out?`<img src="${availability.thumbUrl(n,s.key)}" alt="" loading="lazy" onerror="this.remove()">`:""}<b>${n}</b><small>${caption}</small></a>`;}).join("")}</div>`:`<div class="soon"><p>Episodes are coming soon.</p></div>`}${related}${soundtrackSection([s])}${FOOTER}</div>`;
         }
 
         return top + `
@@ -271,6 +268,7 @@
             ${status.map((e) => `<a class="ep ${isPaid(e.n)?(owns(s.key,e.n)&&e.out?"out":"paid-tile"):e.out?"out":e.early?"is-early":e.unknown?"":guestGate(s.key,e.n)?"locked gate":"locked"}" href="${entry(s.key,e.n,isPaid(e.n))}">${tile(e)}</a>`).join("")}
           </div>
           ${related}
+          ${soundtrackSection([s])}
           ${FOOTER}
         </div>`;
       }

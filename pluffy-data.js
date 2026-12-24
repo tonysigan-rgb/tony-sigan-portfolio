@@ -229,6 +229,11 @@ window.PLUFFY.soundtrack = {
   P.seriesReleaseCount=key=>key==="ps"?
     (P.displayAvailability?P.displayAvailability.filter(e=>e.out===true).length:null):
     (P.accessReady&&Object.hasOwn(P.catalog,key)?Object.values(P.seriesEpisodes[key]||{}).filter(e=>e?.released===true).length:null);
+  P.seriesSoundtrackPlaylist=key=>{
+    const raw=P.catalog?.[key]?.soundtrackPlaylist??(key==="ps"?"https://www.epidemicsound.com/playlist/73t08f4w20qjr9vem29r618nku6jr8bw/":"");
+    if(typeof raw!=="string"||!raw)return "";
+    try{const u=new URL(raw);return u.protocol==="https:"&&["www.epidemicsound.com","epidemicsound.com"].includes(u.hostname)&&!u.username&&!u.password&&!u.port&&/^\/playlist\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)?u.href:"";}catch{return "";}
+  };
   P.seriesReleaseBadge=key=>{const count=P.seriesReleaseCount(key);return {count,live:count>0,label:count===null?"CHECK AVAILABILITY":count===0?"UPCOMING":count===1?"1 EPISODE OUT NOW":count+" EPISODES OUT NOW"};};
   P.isPremium=(key,n)=>{const cfg=P.catalog[key];return cfg?(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(n):n>cfg.free&&n<=cfg.count):Number.isInteger(n)&&n>=9&&n<=(key==="ps"?40:999);};
   P.requiresLogin=(key,n)=>Number.isInteger(n)&&n>=1&&n<=(key==="ps"?40:999)&&!P.isPremium(key,n)&&(Array.isArray(P.catalog[key]?.loginEpisodes)?P.catalog[key].loginEpisodes.includes(n):n>=4);
