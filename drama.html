@@ -728,6 +728,22 @@
         if (!resumeTarget || !v || v !== CFV || v.readyState < 1) return;
         if (v.currentTime < resumeTarget - 1.5) { try { v.currentTime = resumeTarget; } catch (_) {} }
       }
+      let landscapeHandoff=false;
+      function handoffLandscape(v,autoStart=false){
+        if(landscapeHandoff||v!==CFV||v.readyState<1||!v.videoWidth||!v.videoHeight||!EPISODES[current]?.id||v.dataset.src!==cfUrl(EPISODES[current].id)||!v.currentSrc||v.currentSrc.split("#")[0]!==v.dataset.src.split("#")[0])return false;
+        try{localStorage.setItem("pluffy-aspect:ps:"+(current+1),v.videoWidth>v.videoHeight?"landscape":"portrait");}catch{}
+        if(v.videoWidth<=v.videoHeight)return false;
+        landscapeHandoff=true;
+        const url=new URL("pluffy-watch.html",location.href);
+        url.searchParams.set("series","ps");url.searchParams.set("ep",String(current+1));url.searchParams.set("layout","landscape");
+        if(IN_APP)url.searchParams.set("app","1");
+        if(autoStart||!v.paused||requested.get("play")==="1")url.searchParams.set("play","1");
+        const pos=Math.max(Number.isFinite(v.currentTime)?v.currentTime:0,pendingSeek||0,resumeTarget||0);
+        if(pos>0)url.searchParams.set("at",String(pos));
+        location.replace(url.href);return true;
+      }
+      VIDS.forEach(v=>v.addEventListener("loadedmetadata",()=>{if(v===CFV)handoffLandscape(v);}));
+
       function cfLoad(id, autoStart) {
         const u = cfUrl(id);
         CFV.dataset.retry = "";
@@ -743,6 +759,7 @@
         } else { CFV.preload = "auto"; setSrc(CFV, u, pendingSeek); }
         applySeek();
         syncPhoneFullscreenButton();
+        if(handoffLandscape(CFV,autoStart))return;
         if (autoStart) CFV.play().catch(() => {}); else onState(ST.CUED);
       }
       // If an episode can't load (bad connection), say so; the next tap on play tries again
