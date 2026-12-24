@@ -271,7 +271,7 @@ async function start(){if(!valid){status("Unknown episode.");return;}$("episode"
   catch(err){if(err.status===401){signIn(true);return;}throw err;}
  }
  let url=key==="ps"?api+"free-video?ep="+ep:api+"free-video?series="+encodeURIComponent(key)+"&ep="+ep;
- if(ACCESS.requiresAccount(ep,false,key,cfg)){try{const d=await A.request("free-watch",key==="ps"?{action:"watch"}:{action:"watch",seriesKey:key});if(!d.urls?.[ep])throw Error("Playback unavailable.");url=d.urls[ep];}catch(err){if(err.status===401){signIn(false);return;}throw err;}}
+ if(ACCESS.requiresAccount(ep,false,key,cfg)){try{const d=key==="ps"?await A.request("free-watch",{action:"watch"}):await A.request("free-watch",{action:"watch",seriesKey:key});if(!d.urls?.[ep])throw Error("Playback unavailable.");url=d.urls[ep];}catch(err){if(err.status===401){signIn(false);return;}throw err;}}
  setVideo(url);
 }catch(err){status("Unable to load this episode. Retry or return to the series.");$("retry").hidden=false;}}
 window.addEventListener("storage",e=>{if(e.key===A.key||e.key===null){video.pause();video.removeAttribute("src");location.reload();}});
