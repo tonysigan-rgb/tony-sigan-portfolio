@@ -34,32 +34,37 @@ function closePanels(){if(!sheet.classList.contains("desktop-playlist"))setEpiso
 const playlistEnabled=document.documentElement.dataset.pluffyEpisodeLayout==="mobile-list";
 const playlistMedia=window.matchMedia("(max-width: 600px) and (orientation: portrait)");
 const desktopPlaylistMedia=window.matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)");
-let playlistTouched=false,playlistAutoOpened=player.dataset.initialPlaylist==="1",desktopListOpen=true;
+let playlistTouched=false,playlistAutoOpened=player.dataset.initialPlaylist==="1",desktopListOpen=true,mobileListWasOpen=false;
 function syncEpisodeSheet(){
  if(!playlistEnabled)return;
  const stage=player.closest(".stage");
  if(!stage)return;
- const normal=landscapeVideo&&!player.classList.contains("immersive")&&!player.classList.contains("fullscreen")&&document.fullscreenElement!==player;
+ const full=player.classList.contains("immersive")||player.classList.contains("fullscreen")||document.fullscreenElement===player;
+ const normal=landscapeVideo&&!full;
  const desktop=normal&&desktopPlaylistMedia.matches,below=normal&&playlistMedia.matches;
- const wasDesktop=sheet.classList.contains("desktop-playlist");
+ const wasDesktop=sheet.classList.contains("desktop-playlist"),wasFull=sheet.classList.contains("fullscreen-playlist");
+ if(full&&!wasFull)mobileListWasOpen=sheet.classList.contains("episode-playlist")&&!wasDesktop&&!sheet.hidden;
  const parent=(below||desktop)?stage:player;
  if(sheet.parentNode!==parent)parent.appendChild(sheet);
- sheet.classList.toggle("episode-playlist",below||desktop);
+ sheet.classList.toggle("episode-playlist",below||desktop||full);
+ sheet.classList.toggle("fullscreen-playlist",full);
  sheet.classList.toggle("desktop-playlist",desktop);
  sheet.setAttribute("role",desktop?"complementary":"dialog");
- if(desktop&&!wasDesktop)setEpisodeSheetOpen(desktopListOpen);
- if(wasDesktop&&!desktop)setEpisodeSheetOpen(false);
+ if(full&&!wasFull)setEpisodeSheetOpen(false);
+ else if(desktop&&!wasDesktop)setEpisodeSheetOpen(desktopListOpen);
+ else if(wasFull&&!full)setEpisodeSheetOpen(below&&mobileListWasOpen);
+ else if(wasDesktop&&!desktop)setEpisodeSheetOpen(false);
 }
 
 function maybeOpenLandscapePlaylist(){
  syncEpisodeSheet();
- if(playlistTouched||playlistAutoOpened||!landscapeVideo||!sheet.classList.contains("episode-playlist")||sheet.classList.contains("desktop-playlist")||!ccMenu.hidden||!musicPanel.hidden)return;
+ if(playlistTouched||playlistAutoOpened||!landscapeVideo||!sheet.classList.contains("episode-playlist")||sheet.classList.contains("desktop-playlist")||sheet.classList.contains("fullscreen-playlist")||!ccMenu.hidden||!musicPanel.hidden)return;
  playlistAutoOpened=true;player.dataset.initialPlaylist="1";sheet.hidden=false;
  $("episodesBtn").setAttribute("aria-expanded","true");controls(true);
 }
 function togglePanel(node,button){
  if(node===sheet){syncEpisodeSheet();if(sheet.classList.contains("desktop-playlist")){desktopListOpen=sheet.hidden;setEpisodeSheetOpen(desktopListOpen);controls(true);return;}if(!desktopPlaylistMedia.matches)playlistTouched=true;}
- const open=node.hidden;closePanels();node.hidden=!open;button.setAttribute("aria-expanded",String(open));controls(true);
+ const open=node.hidden;closePanels();node.hidden=!open;button.setAttribute("aria-expanded",String(open));if(open&&node===sheet&&sheet.classList.contains("fullscreen-playlist")){const grid=$("episodesGrid"),active=grid.querySelector(".active");if(active)grid.scrollTop=Math.max(0,active.offsetTop-8);}controls(true);
 }
 $("episodesBtn").onclick=()=>togglePanel(sheet,$("episodesBtn"));
 if($("portraitEpisodeChip"))$("portraitEpisodeChip").onclick=$("episodesBtn").onclick;
@@ -71,7 +76,7 @@ $("musicClose").onclick=$("ccClose").onclick=()=>{closePanels();controls(true);}
 $("tap").onclick=()=>{
  if(episodeSwipe?.suppressClick())return;
  const show=player.classList.contains("quiet");
- if(!show&&!(sheet.classList.contains("episode-playlist")&&!sheet.hidden))closePanels();
+ if(!show&&!(sheet.classList.contains("episode-playlist")&&!sheet.classList.contains("fullscreen-playlist")&&!sheet.hidden))closePanels();
  controls(show);
 };
 $("center").onclick=()=>{togglePlay();controls(true);};
