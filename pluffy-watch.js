@@ -18,7 +18,12 @@ const LANGS=[["off","Off","CC"],["en","English","EN"],["ms","Bahasa Melayu","BM"
 if(!LANGS.some(x=>x[0]===ccLang))ccLang="off";
 // Never crop footage: all video uses object-fit contain.
 $("autoBtn").setAttribute("aria-pressed",String(auto));$("autoLabel").textContent=auto?"AUTO ON":"AUTO OFF";
-function controls(show=true){player.classList.toggle("quiet",!show);clearTimeout(controlsTimer);if(show&&!video.paused&&sheet.hidden&&ccMenu.hidden&&musicPanel.hidden)controlsTimer=setTimeout(()=>player.classList.add("quiet"),3500);}
+function controls(show=true){
+ player.classList.toggle("quiet",!show);
+ $("tap").setAttribute("aria-label",show?"Hide player controls":"Show player controls");
+ clearTimeout(controlsTimer);
+ if(show&&!video.paused&&sheet.hidden&&ccMenu.hidden&&musicPanel.hidden)controlsTimer=setTimeout(()=>controls(false),3500);
+}
 function closePanels(){sheet.hidden=musicPanel.hidden=ccMenu.hidden=true;$("episodesBtn").setAttribute("aria-expanded","false");$("musicBtn").setAttribute("aria-expanded","false");$("ccBtn").setAttribute("aria-expanded","false");}
 
 // Keep one episode panel and move it into normal document flow only on a
@@ -40,7 +45,12 @@ $("episodesBtn").onclick=()=>togglePanel(sheet,$("episodesBtn"));
 $("musicBtn").onclick=()=>togglePanel(musicPanel,$("musicBtn"));
 $("ccBtn").onclick=()=>togglePanel(ccMenu,$("ccBtn"));
 $("sheetClose").onclick=$("musicClose").onclick=$("ccClose").onclick=()=>{closePanels();controls(true);};
-$("tap").onclick=()=>{if(player.classList.contains("quiet"))controls(true);else{togglePlay();controls(true);}};
+// Background taps change only control visibility. Play/pause is explicit.
+$("tap").onclick=()=>{
+ const show=player.classList.contains("quiet");
+ if(!show&&!(sheet.classList.contains("episode-playlist")&&!sheet.hidden))closePanels();
+ controls(show);
+};
 $("center").onclick=()=>{togglePlay();controls(true);};
 function togglePlay(){if(!ready){status("This episode is not ready to play. Check its upload and release status.");controls(true);return;}if(video.paused)video.play().catch(()=>status("Playback was blocked. Tap play again."));else video.pause();}
 $("back10").onclick=()=>{if(ready)video.currentTime=Math.max(0,video.currentTime-10);controls(true);};
@@ -178,7 +188,7 @@ video.addEventListener("pause",()=>{player.classList.add("paused");$("playIcon")
 video.addEventListener("ended",()=>{saveProgress();controls(true);if(auto&&cfg&&ep<cfg.count){const next=ep+1,item=currentItem(next),paid=!!cfg.premiumEpisodes?.includes(next),login=!!cfg.loginEpisodes?.includes(next);if(item?.released&&!paid&&(!login||ACCESS.signedIn()))location.assign(episodeHref(next));else status("Episode finished. Choose the next episode from Episodes.");}});
 video.addEventListener("error",()=>{status("Video playback failed. The uploaded MP4 may be unavailable or unsupported. Retry without leaving this player.");$("retry").hidden=false;});
 setInterval(()=>{if(!video.paused)saveProgress();},5000);
-function setVideo(url){video.src=sourceURL(url);ready=true;status("");video.load();if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});if(play)video.play().catch(()=>{status("Tap the red Play button to begin watching.");controls(true);});}
+function setVideo(url){video.src=sourceURL(url);ready=true;status("");video.load();if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});if(play)video.play().catch(()=>{status("Tap the Play button to begin watching.");controls(true);});}
 async function start(){if(!valid){status("Unknown episode.");return;}$("episode").textContent="EPISODE "+String(ep).padStart(2,"0");try{
  const response=await fetch(api+"paid-availability",{cache:"no-store",credentials:"omit"});if(!response.ok)throw Error("Availability unavailable.");
  const data=await response.json();availability=data;cfg=data.catalog?.[key];if(!cfg){status("Series catalogue is temporarily unavailable. Retry without leaving this player.");$("retry").hidden=false;return;}if(ep>cfg.count){status("Episode "+ep+" is not enabled yet. Check the planned episode count in Pluffy Studio.");$("retry").hidden=false;return;}
