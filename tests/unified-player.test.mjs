@@ -35,3 +35,23 @@ test("legacy watch paths route to unified player; purchase page remains separate
  assert.match(read("pluffy-data.js"),/pluffy-series-progress-v1/);
  assert.match(read("pluffy-library.js"),/PLUFFY_ACCESS\?\.episodeURL/);
 });
+
+test("custom iPhone landscape fullscreen fits and centers the complete video in the visible viewport",()=>{
+ const js=read("pluffy-watch.js"),css=read("pluffy-unified-player.css");
+ const helper=js.match(/function landscapeFit\(viewWidth,viewHeight,videoWidth=16,videoHeight=9\)\{[\s\S]*?\n \}/);
+ assert.ok(helper,"shared landscape fit helper");
+ const fit=new Function(helper[0]+";return landscapeFit")();
+ for(const [vw,vh,rotated] of [[1536,706,false],[706,1536,true],[844,390,false],[390,844,true]]){
+  const result=fit(vw,vh,1920,1080);
+  assert.equal(result.rotated,rotated);
+  assert.equal(result.videoHeight,Math.min(vw,vh));
+  assert.ok(Math.abs(result.videoWidth/result.videoHeight-16/9)<1e-9);
+  assert.ok(result.videoWidth<=result.width);
+  const left=(result.width-result.videoWidth)/2;
+  assert.ok(left>0);assert.ok(Math.abs((left+result.videoWidth)+(left)-result.width)<1e-9);
+ }
+ assert.match(js,/window\.visualViewport\?\.addEventListener\("resize",scheduleImmersiveLayout\)/);
+ assert.match(css,/width:var\(--centered-video-width,100%\);height:var\(--centered-video-height,100%\)/);
+ assert.match(css,/transform:translate\(-50%,-50%\)/);
+ assert.match(css,/\.watch \.player\.landscape\.immersive\[data-visible-rotation\] video\{object-fit:contain\}/);
+});

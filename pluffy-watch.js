@@ -113,9 +113,42 @@ function setFullscreenButton(on){
  $("fsBtn").querySelector("path")?.setAttribute("d",on?"M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5":"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
 }
 
-function enterImmersive(){
+// The custom landscape fullscreen follows the actual drawable iPhone viewport,
+ // not the larger layout viewport behind Safari's bars or the Dynamic Island.
+ // Fit the natural video rectangle in the middle, with symmetric side margins.
+ function landscapeFit(viewWidth,viewHeight,videoWidth=16,videoHeight=9){
+  const rotated=viewHeight>viewWidth;
+  const width=rotated?viewHeight:viewWidth,height=rotated?viewWidth:viewHeight;
+  const scale=Math.min(width/videoWidth,height/videoHeight);
+  return {rotated,width,height,videoWidth:videoWidth*scale,videoHeight:videoHeight*scale};
+ }
+ let immersiveLayoutFrame=0;
+ const immersiveVars=["--visible-view-width","--visible-view-height","--visible-view-left","--visible-view-top","--centered-video-width","--centered-video-height"];
+ function clearLandscapeFit(){delete player.dataset.visibleRotation;for(const name of immersiveVars)player.style.removeProperty(name);}
+ function fitImmersiveLandscape(){
+  if(!player.classList.contains("immersive")||!landscapeVideo){clearLandscapeFit();return;}
+  const vv=window.visualViewport,w=vv?.width||window.innerWidth,h=vv?.height||window.innerHeight;
+  if(!(w>0&&h>0))return;
+  const vw=video.videoWidth>0&&video.videoHeight>0?video.videoWidth:16;
+  const vh=video.videoWidth>0&&video.videoHeight>0?video.videoHeight:9;
+  const fit=landscapeFit(w,h,vw,vh);
+  [w,h,vv?.offsetLeft||0,vv?.offsetTop||0,fit.videoWidth,fit.videoHeight].forEach((n,i)=>player.style.setProperty(immersiveVars[i],n+"px"));
+  player.dataset.visibleRotation=fit.rotated?"portrait":"landscape";
+ }
+ function scheduleImmersiveLayout(){
+  if(immersiveLayoutFrame)return;
+  immersiveLayoutFrame=requestAnimationFrame(()=>{immersiveLayoutFrame=0;fitImmersiveLandscape();});
+ }
+ window.addEventListener("resize",scheduleImmersiveLayout);
+ window.visualViewport?.addEventListener("resize",scheduleImmersiveLayout);
+ window.visualViewport?.addEventListener("scroll",scheduleImmersiveLayout);
+ window.addEventListener("orientationchange",()=>{scheduleImmersiveLayout();setTimeout(scheduleImmersiveLayout,300);});
+ video.addEventListener("loadedmetadata",scheduleImmersiveLayout);
+ video.addEventListener("resize",scheduleImmersiveLayout);
+ function enterImmersive(){
  player.classList.add("immersive","fullscreen");
  document.body.classList.add("pluffy-immersive-open");
+ fitImmersiveLandscape();scheduleImmersiveLayout();
  syncEpisodeSheet();
  setFullscreenButton(true);
  controls(true);
@@ -123,6 +156,7 @@ function enterImmersive(){
 function exitImmersive(){
  player.classList.remove("immersive","fullscreen");
  document.body.classList.remove("pluffy-immersive-open");
+ clearLandscapeFit();
  syncEpisodeSheet();
  setFullscreenButton(false);
  controls(true);
