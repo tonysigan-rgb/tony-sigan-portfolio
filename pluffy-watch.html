@@ -256,6 +256,34 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
  .watch .player:not(.landscape) .subs{bottom:7rem}
 }
 
+
+/* Desktop landscape player: wide video on the left, independent episode sidebar. */
+.watch .desktop-watch-details{display:none}
+@media(min-width:900px) and (hover:hover) and (pointer:fine){
+ .watch:has(.stage > .player.landscape){max-width:120rem;width:100%;padding:1rem 1.25rem 2rem;box-sizing:border-box}
+ body:has(.watch .stage > .player.landscape) .pluffy-global-row,
+ body:has(.watch .stage > .player.landscape) .pluffy-global-back-row{width:100%;max-width:120rem;padding-left:1.25rem;padding-right:1.25rem}
+ .watch .stage:has(> .player.landscape){width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem 1rem;align-items:start}
+ .watch .stage:has(> .desktop-playlist:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(18rem,29%);}
+ .watch .stage > .player.landscape:not(.immersive):not(.fullscreen):not(:fullscreen){grid-column:1;grid-row:1;min-width:0;width:100%;aspect-ratio:16/9;max-height:none;box-sizing:border-box;border-radius:.8rem;box-shadow:none}
+ .watch .stage > .player.landscape:not(.immersive):not(.fullscreen):not(:fullscreen) .meta{display:none}
+ .watch .stage > .player.landscape ~ .desktop-watch-details{display:block;grid-column:1;grid-row:2;padding:0 .15rem .5rem;min-width:0}
+ .watch .desktop-watch-details h1{margin:0 0 .32rem;font:700 clamp(1.05rem,1.4vw,1.45rem)/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+ .watch .desktop-watch-details p{margin:0;color:#aaa;font:500 .84rem/1.4 system-ui,sans-serif}
+ html[data-pluffy-theme="day"] .watch .desktop-watch-details p{color:#765b48}
+ .watch .stage > .desktop-playlist:not([hidden]){grid-column:2;grid-row:1 / span 2;align-self:stretch;contain:size;min-height:0;height:auto;max-height:none;width:100%;box-sizing:border-box;margin:0;padding:.65rem 0 0;display:flex;flex-direction:column;overflow:hidden;border-radius:.8rem}
+ .watch .desktop-playlist .playlist-grip{display:none}
+ .watch .desktop-playlist .sheet-header,.watch .desktop-playlist .sheet-pages{flex:0 0 auto}
+ .watch .desktop-playlist .sheet-header{padding:.3rem .85rem .65rem;align-items:center}
+ .watch .desktop-playlist .sheet-header h3{font:700 1rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+ .watch .desktop-playlist .episodes-grid{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+ .watch .desktop-playlist .episodes-grid a{flex:0 0 auto;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:.65rem;padding:.55rem .7rem;border-radius:.45rem}
+ .watch .desktop-playlist .episodes-grid a.active{padding-left:calc(.7rem - 3px)}
+ .watch .desktop-playlist .episodes-grid a:hover{background:#ffffff0b}
+ html[data-pluffy-theme="day"] .watch .desktop-playlist .episodes-grid a:hover{background:#9a795d15}
+ .watch .desktop-playlist .episode-list-info strong{font-size:clamp(.8rem,1vw,.96rem)}
+ .watch .stage:has(> .player.landscape) .player:not(.fullscreen):not(.immersive):not(:fullscreen) .subs{bottom:6.4rem}
+}
 </style></head>
 <body>
 <div class="pluffy-global-header" role="banner"><div class="pluffy-global-row"><a class="pluffy-brand" data-pluffy-home href="app.html#/" aria-label="pluffyminis home"><img class="pluffy-brand-image" src="assets/pluffyminis-logo.png" alt="pluffyminis" width="1020" height="210"></a><div class="pluffy-top-actions" role="navigation" aria-label="Viewer navigation"><div id="libraryMenu"></div><button type="button" class="pluffy-theme-toggle" data-pluffy-theme-toggle><svg class="theme-day-action" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><svg class="theme-night-action" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 15.3A9 9 0 0 1 8.7 3.2 9 9 0 1 0 20.8 15.3Z"/></svg><span class="theme-action-label theme-day-action">Switch to Day theme</span><span class="theme-action-label theme-night-action">Switch to Night theme</span></button></div></div><div class="pluffy-global-back-row"><a class="pluffy-back-button" data-pluffy-back id="back" href="app.html#/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Back</a></div></div><main class="watch">
@@ -285,6 +313,7 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
 <div class="panel-pop cc-menu" id="ccMenu" role="dialog" aria-label="Subtitle languages" hidden><button type="button" class="close" id="ccClose" aria-label="Close subtitles">✕</button><h3>SUBTITLES</h3><div id="ccLanguages"></div><p class="muted" id="ccStatus" role="status"></p></div>
 <div class="sheet" id="episodeSheet" role="dialog" aria-label="Episode list" hidden><span class="playlist-grip" aria-hidden="true"></span><div class="sheet-header"><h3 id="sheetHeading">ALL EPISODES</h3><button type="button" id="sheetClose" aria-label="Close episode list">✕</button></div><div id="episodesGrid" class="episodes-grid"></div><div class="sheet-pages"><button type="button" id="prevPage">‹ PREVIOUS</button><span id="pageNum"></span><button type="button" id="nextPage">NEXT ›</button></div></div>
 </div>
+<div class="desktop-watch-details"><h1 id="desktopWatchTitle">pluffyminis</h1><p id="desktopWatchEpisode">EPISODE 01</p></div>
 </section>
 <div class="watch-message"><section id="login" hidden><p>Sign in with Google to watch this episode.</p><button type="button" id="loginStart">Continue with Google</button><div id="googleButton" hidden></div></section><div class="actions"><button id="retry" type="button" hidden>Retry loading video</button></div></div>
 </main>
@@ -301,12 +330,13 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
  if(key==="i-dont-want-to-live-yet"){
   const title="I Don't Want to Live (Yet)";
   document.getElementById("seriesName").textContent=title;
-  document.getElementById("title").textContent=title;
+  document.getElementById("desktopWatchTitle").textContent=document.getElementById("title").textContent=title;
   document.getElementById("sheetHeading").textContent=title+" · EPISODES";
  }
- if(window.matchMedia("(max-width: 600px) and (orientation: portrait)").matches){
+ const desktop=window.matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)").matches;
+ if(desktop||window.matchMedia("(max-width: 600px) and (orientation: portrait)").matches){
   stage.appendChild(sheet);sheet.classList.add("episode-playlist");sheet.hidden=false;
-  player.dataset.initialPlaylist="1";
+  if(desktop){sheet.classList.add("desktop-playlist");sheet.setAttribute("role","complementary");}else player.dataset.initialPlaylist="1";
   document.getElementById("episodesBtn").setAttribute("aria-expanded","true");
   const loading=document.createElement("p");loading.className="episode-list-loading";loading.textContent="Loading episodes…";
   document.getElementById("episodesGrid").append(loading);
@@ -314,7 +344,7 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
  }
 })();
 </script>
-<script src="pluffy-auth.js?v=20261221-access-v3"></script><script src="pluffy-watch.js?rev=20261224-auto-layout-v1&amp;v=20261223-playfix-v4"></script><script src="pluffy-watchlist.js?v=2"></script>
+<script src="pluffy-auth.js?v=20261221-access-v3"></script><script src="pluffy-watch.js?rev=20261224-desktop-sidebar-v1&amp;v=20261223-playfix-v4"></script><script src="pluffy-watchlist.js?v=2"></script>
 <script src="pluffy-fit-titles.js?v=1"></script>
 <script src="pluffy-data.js?v=20261221-gateway-v4"></script>
 <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
