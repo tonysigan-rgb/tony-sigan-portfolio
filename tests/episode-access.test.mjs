@@ -463,3 +463,31 @@ test("soundtrack cards use only official per-series playlist URLs and preserve a
  assert.equal(P.seriesSoundtrackPlaylist("ps"),"");assert.equal(P.seriesSoundtrackPlaylist("published"),"https://www.epidemicsound.com/playlist/series-one/");assert.equal(P.seriesSoundtrackPlaylist("unsafe"),"");assert.equal(P.seriesSoundtrackPlaylist("missing"),"");
  assert.match(readFileSync(new URL("../app.html",import.meta.url),"utf8"),/soundtrackSection\(SERIES\)/);
 });
+
+test("playlist cover uploads remain private until series publication and can be removed independently",async()=>{
+ const cms=new PluffyCMS(context(),{});
+ const f=new FormData();for(const [k,v] of Object.entries({series:"ps",title:"P.S. I Think, I Like You",synopsis:"Test",episode_count:"40",production_status:"ongoing",soundtrack_playlist:"https://www.epidemicsound.com/playlist/cover-test/"}))f.set(k,v);
+ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==","base64");
+ f.set("soundtrack_cover_file",new File([png],"playlist-cover.png",{type:"image/png"}));
+ await cms.saveProfile(f);const id=cms.settings().ps.soundtrackCover;assert.match(id,/^m-[a-f0-9]{32}$/);
+ assert.equal(cms.purchaseCatalog().ps.soundtrackCover,"");
+ const media=()=>cms.fetch(new Request("https://internal/public-media?id="+id));assert.equal((await media()).status,404);
+ await send(cms,"/profile/publish",{series:"ps"});assert.equal(cms.purchaseCatalog().ps.soundtrackCover,"https://pluffy-studio.tonysigan.workers.dev/api/media/"+id);
+ assert.equal(cms.purchaseCatalog().ps.soundtrackPlaylist,"https://www.epidemicsound.com/playlist/cover-test/");
+ const response=await media();assert.equal(response.headers.get("content-type"),"image/png");assert.deepEqual(Buffer.from(await response.arrayBuffer()),png);
+ assert.match(seriesSettingsPanel("ps",cms.settings(),"token"),/name="soundtrack_cover_file"/);
+ f.delete("soundtrack_cover_file");await cms.saveProfile(f);assert.equal(cms.settings().ps.soundtrackCover,id);
+ f.set("remove_soundtrack_cover","1");await cms.saveProfile(f);assert.ok(cms.purchaseCatalog().ps.soundtrackCover);
+ await send(cms,"/profile/publish",{series:"ps"});assert.equal(cms.purchaseCatalog().ps.soundtrackCover,"");
+ assert.equal(cms.purchaseCatalog().ps.soundtrackPlaylist,"https://www.epidemicsound.com/playlist/cover-test/");assert.equal((await media()).status,404);
+});
+test("playlist artwork accepts published cover media only and cards use square image grid",()=>{
+ const scope={window:{},localStorage:{getItem:()=>null,setItem:()=>{}},sessionStorage:{getItem:()=>null,setItem:()=>{}},location:{pathname:"/app.html"},URL,URLSearchParams,Date,console};
+ runInNewContext(readFileSync(new URL("../pluffy-data.js",import.meta.url),"utf8"),scope);
+ const P=scope.window.PLUFFY,safe="https://pluffy-studio.tonysigan.workers.dev/api/media/m-"+"a".repeat(32);
+ P.catalog={ps:{soundtrackCover:safe},unsafe:{soundtrackCover:"https://example.test/image.png"}};
+ assert.equal(P.seriesSoundtrackCover("ps"),safe);assert.equal(P.seriesSoundtrackCover("unsafe"),"");assert.equal(P.seriesSoundtrackCover("missing"),"");
+ const html=readFileSync(new URL("../app.html",import.meta.url),"utf8");
+ assert.match(html,/\.soundtrack-cover \{[^}]*aspect-ratio:1\/1/);
+ assert.match(html,/\.soundtrack-grid \{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
