@@ -121,7 +121,7 @@ function timeUpdate(){const t=video.currentTime,d=video.duration||0;$("elapsed")
 $("seek").oninput=()=>{if(ready&&Number.isFinite(video.duration))video.currentTime=video.duration*Number($("seek").value)/1000;controls(true);};
 video.addEventListener("timeupdate",timeUpdate);
 video.addEventListener("loadedmetadata",()=>{updateAspectRatio();timeUpdate();});
-video.addEventListener("play",()=>{player.classList.remove("paused");$("playIcon").innerHTML='<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';controls(true);});
+video.addEventListener("play",()=>{status("");player.classList.remove("paused");$("playIcon").innerHTML='<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';controls(true);});
 video.addEventListener("pause",()=>{player.classList.add("paused");$("playIcon").innerHTML='<path d="M7 4.5v15l12-7.5z"/>';controls(true);saveProgress();});
 video.addEventListener("ended",()=>{saveProgress();controls(true);if(auto&&cfg&&ep<cfg.count){const next=ep+1,item=currentItem(next),paid=!!cfg.premiumEpisodes?.includes(next),login=!!cfg.loginEpisodes?.includes(next);if(item?.released&&!paid&&(!login||ACCESS.signedIn()))location.assign(episodeHref(next));else status("Episode finished. Choose the next episode from Episodes.");}});
 video.addEventListener("error",()=>{status("Video playback failed. The uploaded MP4 may be unavailable or unsupported. Retry without leaving this player.");$("retry").hidden=false;});
