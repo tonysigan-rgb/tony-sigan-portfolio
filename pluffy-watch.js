@@ -64,18 +64,43 @@ function updateAspectRatio(){
  player.closest(".stage")?.classList.toggle("landscape",landscapeVideo);
  syncEpisodeSheet();
 }
+
+// Apple's optional system video fullscreen is separate from our custom
+// fullscreen, and only offered on Apple mobile devices supporting the API.
+const nativeFsButton=$("nativeFsBtn");
+const isAppleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function nativeFsMethod(){return typeof video.webkitEnterFullscreen==="function"?video.webkitEnterFullscreen:typeof video.webkitEnterFullScreen==="function"?video.webkitEnterFullScreen:null;}
+function canEnterNativeFs(){return isAppleMobile&&ready&&video.readyState>=1&&!!nativeFsMethod()&&video.webkitSupportsFullscreen!==false;}
+function syncNativeFsButton(){if(nativeFsButton)nativeFsButton.hidden=!canEnterNativeFs();}
+if(nativeFsButton){
+ nativeFsButton.onclick=()=>{
+  if(!canEnterNativeFs()){status("iPhone fullscreen is unavailable for this video. Use the regular fullscreen button.");return;}
+  try{
+   const result=nativeFsMethod().call(video);
+   if(result?.catch)result.catch(()=>status("iPhone fullscreen could not open. Use the regular fullscreen button."));
+  }catch{status("iPhone fullscreen could not open. Use the regular fullscreen button.");}
+ };
+ ["loadedmetadata","canplay","playing","emptied","error","webkitendfullscreen"].forEach(event=>video.addEventListener(event,syncNativeFsButton));
+ video.addEventListener("webkitbeginfullscreen",()=>{closePanels();});
+ syncNativeFsButton();
+}
+function setFullscreenButton(on){
+ $("fsBtn").setAttribute("aria-label",on?"Exit full screen":"Full screen");
+ $("fsBtn").querySelector("path")?.setAttribute("d",on?"M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5":"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
+}
+
 function enterImmersive(){
  player.classList.add("immersive","fullscreen");
  document.body.classList.add("pluffy-immersive-open");
  syncEpisodeSheet();
- $("fsBtn").setAttribute("aria-label","Exit full screen");
+ setFullscreenButton(true);
  controls(true);
 }
 function exitImmersive(){
  player.classList.remove("immersive","fullscreen");
  document.body.classList.remove("pluffy-immersive-open");
  syncEpisodeSheet();
- $("fsBtn").setAttribute("aria-label","Full screen");
+ setFullscreenButton(false);
  controls(true);
 }
 function mobileFullscreen(){return window.matchMedia?.("(pointer: coarse)")?.matches||!player.requestFullscreen;}
@@ -92,7 +117,7 @@ document.addEventListener("fullscreenchange",()=>{
  const active=document.fullscreenElement===player;
  player.classList.toggle("fullscreen",active);
  syncEpisodeSheet();
- $("fsBtn").setAttribute("aria-label",active?"Exit full screen":"Full screen");
+ setFullscreenButton(active);
  controls(true);
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePanels();if(player.classList.contains("immersive"))exitImmersive();}else if(e.target===document.body&&ready&&e.key===" "){e.preventDefault();togglePlay();}});
