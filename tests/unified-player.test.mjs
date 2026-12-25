@@ -20,7 +20,8 @@ test("uniform controls and companion stylesheet exist",()=>{
  assert.match(css,/\.watch \.player\.landscape\{aspect-ratio:16\/9/);
  assert.match(css,/@media\(orientation:portrait\)/);
  assert.match(js,/video\.videoWidth>video\.videoHeight/);
- assert.match(js,/Video not uploaded yet/);
+ assert.doesNotMatch(js,/Video not uploaded yet|no playable MP4/);
+ assert.match(js,/status\("Coming soon"\)/);
  assert.ok(!html.includes('id="other"'),"No always-visible All Episodes link should masquerade as a play action");
  assert.doesNotMatch(js,/\$\("other"\)/);
  assert.match(html,/Retry loading video/);
@@ -79,4 +80,29 @@ test("portrait episode swipe is single-finger, vertical, and skips only unreleas
  assert.match(ps,/if\(n>=0\)\{saveNow\(\);reveal\(\);play\(n,true\);\}/);
  assert.match(ps,/matchMedia\("\(max-width:820px\) and \(orientation:portrait\)"\)\.matches/);
  assert.match(css,/#player:not\(\.fs\) \.tap,/);
+});
+
+test("unreleased or missing uploads show coming soon before login, checkout or video load",async()=>{
+ const js=read("pluffy-watch.js"),html=read("pluffy-watch.html");
+ const start=js.slice(js.indexOf("async function start()"),js.indexOf('window.addEventListener("storage"'));
+ const run=new Function("ctx",`with(ctx){${start};return start();}`);
+ for(const uploaded of [false,true]){
+  const nodes=new Map(),events=[],classes=new Set();
+  const ctx={valid:true,key:"example",ep:2,api:"/",cfg:null,availability:null,document:{},
+   page:0,window:{},$:id=>{if(!nodes.has(id))nodes.set(id,{hidden:true});return nodes.get(id);},
+   fetch:async()=>({ok:true,json:async()=>({catalog:{example:{count:3,title:"Example",premiumEpisodes:[2]}}})}),
+   buildEpisodes(){},music(){},updateLanguage(){},
+   currentItem:()=>({released:false,uploaded}),
+   player:{classList:{add:c=>classes.add(c)}},status:m=>events.push(m),
+   ACCESS:{requiresAccount(){throw new Error("Must not reach login for an unreleased episode");}},
+   showLoadingArtwork(){throw new Error("Must not load an unreleased video");}
+  };
+  await run(ctx);
+  assert.deepEqual(events,["Coming soon"]);
+  assert.equal(nodes.get("retry").hidden,true);
+  assert.equal(nodes.get("login").hidden,true);
+  assert.ok(classes.has("upcoming"));
+ }
+ assert.match(html,/\.player\.upcoming \.transport/);
+ assert.match(html,/\.player\.upcoming \.watch-status\{background:transparent/);
 });

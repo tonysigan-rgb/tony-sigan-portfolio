@@ -80,7 +80,7 @@ $("tap").onclick=()=>{
  controls(show);
 };
 $("center").onclick=()=>{togglePlay();controls(true);};
-function togglePlay(){if(!ready){status("This episode is not ready to play. Check its upload and release status.");controls(true);return;}if(video.paused)video.play().catch(()=>status("Playback was blocked. Tap play again."));else video.pause();}
+function togglePlay(){if(!ready){if(!player.classList.contains("upcoming"))status("This episode is not ready to play.");controls(true);return;}if(video.paused)video.play().catch(()=>status("Playback was blocked. Tap play again."));else video.pause();}
 $("back10").onclick=()=>{if(ready)video.currentTime=Math.max(0,video.currentTime-10);controls(true);};
 $("forward10").onclick=()=>{if(ready)video.currentTime=Math.min(video.duration||Infinity,video.currentTime+10);controls(true);};
 $("autoBtn").onclick=()=>{auto=!auto;$("autoBtn").setAttribute("aria-pressed",String(auto));$("autoLabel").textContent=auto?"AUTO ON":"AUTO OFF";try{localStorage.setItem("pluffy-autonext-v1",auto?"1":"0");}catch{}controls(true);};
@@ -210,7 +210,7 @@ function buildEpisodes(){
   const a=document.createElement("a"),item=currentItem(n),paid=!!cfg.premiumEpisodes?.includes(n),login=!!cfg.loginEpisodes?.includes(n);
   a.href=episodeHref(n);a.className=(n===ep?"active ":"")+(paid?"premium ":"")+(item?.released?"":"unreleased");
   const name=document.createElement("strong"),tag=document.createElement("small"),num=String(n).padStart(2,"0");
-  name.textContent=num;tag.textContent=paid?"PAID":login?"LOGIN":item?.released?"PLAY":"SOON";
+  name.textContent=num;tag.textContent=!item?.released?"SOON":paid?"PAID":login?"LOGIN":"PLAY";
   a.append(name,tag);
   if(playlistEnabled){
    name.className="episode-grid-number";tag.className="episode-grid-tag";
@@ -223,7 +223,7 @@ function buildEpisodes(){
    copy.className="episode-list-info";const info=cfg.episodeInfo?.[n];
    const label=String(info?.name||"").replace(/^Episode\s*0*\d+\s*(?:[-–—:·]\s*)?/i,"").trim();
    title.textContent="Episode "+num+(label?" · "+label:"");
-   const labels=[];if(n===ep)labels.push("Current episode");if(!item?.released)labels.push("Coming soon");if(paid)labels.push("Paid");else if(login)labels.push("Sign in to watch");else if(item?.released)labels.push("Free to watch");
+   const labels=[];if(n===ep)labels.push("Current episode");if(!item?.released)labels.push("Coming soon");else if(paid)labels.push("Paid");else if(login)labels.push("Sign in to watch");else labels.push("Free to watch");
    sub.textContent=labels.join(" · ");copy.append(title,sub);a.append(thumb,copy);
    a.setAttribute("aria-label",title.textContent+" — "+sub.textContent);
    if(n===ep)a.setAttribute("aria-current","true");
@@ -286,7 +286,7 @@ video.addEventListener("loadedmetadata",()=>{updateAspectRatio();timeUpdate();})
 video.addEventListener("play",()=>{status("");player.classList.remove("paused");$("playIcon").innerHTML='<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';controls(true);});
 video.addEventListener("pause",()=>{player.classList.add("paused");$("playIcon").innerHTML='<path d="M7 4.5v15l12-7.5z"/>';controls(true);saveProgress();});
 video.addEventListener("ended",()=>{saveProgress();controls(true);if(auto&&cfg&&ep<cfg.count){const next=ep+1,item=currentItem(next),paid=!!cfg.premiumEpisodes?.includes(next),login=!!cfg.loginEpisodes?.includes(next);if(item?.released&&!paid&&(!login||ACCESS.signedIn()))location.assign(episodeHref(next));else status("Episode finished. Choose the next episode from Episodes.");}});
-video.addEventListener("error",()=>{status("Video playback failed. The uploaded MP4 may be unavailable or unsupported. Retry without leaving this player.");$("retry").hidden=false;});
+video.addEventListener("error",()=>{if(player.classList.contains("upcoming"))return;status("Video playback failed. The uploaded MP4 may be unavailable or unsupported. Retry without leaving this player.");$("retry").hidden=false;});
 setInterval(()=>{if(!video.paused)saveProgress();},5000);
 
 // Preserve the existing episode thumbnail while the first video frame loads.
@@ -314,10 +314,10 @@ async function start(){if(!valid){status("Unknown episode.");return;}$("episode"
  $("plot").textContent=details?.plot||"";
  page=Math.floor((ep-1)/40);buildEpisodes();music();updateLanguage();
  const item=currentItem(ep),paid=Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free;
- if(item?.released)showLoadingArtwork();
+ if(!item?.released){player.classList.add("upcoming");status("Coming soon");$("retry").hidden=true;$("login").hidden=true;return;}
+ showLoadingArtwork();
  if(ACCESS.requiresAccount(ep,paid,key,cfg)&&!ACCESS.signedIn()){signIn(paid);return;}
  if(!paid&&key==="ps"&&q.get("layout")!=="landscape"){location.replace(ACCESS.episodeURL(key,ep,{config:cfg,app,play,at}));return;}
- if(!item?.released){status(item?.uploaded?"This episode has not been released yet. Check the release date in Pluffy Studio.":"Video not uploaded yet. Your episode details are saved, but no playable MP4 has been detected in private R2. Upload EP"+String(ep).padStart(2,"0")+" in Pluffy Studio.");$("retry").hidden=false;return;}
  if(paid){
   if(data.paymentMode!=="live"){checkout();return;}
   try{const result=await A.request("live-payments",{action:"status"}),owned=result.purchases?.[key];if(!owned?.series&&!owned?.episodes?.includes(ep)){checkout();return;}const ticket=await A.request("live-payments",{action:"watch",seriesKey:key,ep});setVideo(ticket.url);return;}
