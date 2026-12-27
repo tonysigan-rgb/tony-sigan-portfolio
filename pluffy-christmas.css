@@ -50,3 +50,20 @@
 body:has(.modal:not([hidden])) .pluffy-snow,
 body:has(.modal:not([hidden])) .pluffy-snow * {visibility:hidden;animation-play-state:paused}
 @media(prefers-reduced-motion:reduce) {.pluffy-snow {display:none!important}}
+
+/* New Year 2027: elegant golden sparkles, not a player overlay. */
+.pluffy-new-year body[data-pluffy-holiday="browse"] {
+  background-image:radial-gradient(ellipse at 0 0,rgba(245,181,63,.17),transparent 42%),radial-gradient(ellipse at 100% 0,rgba(76,99,197,.16),transparent 42%);
+}
+.pluffy-new-year body[data-pluffy-holiday="browse"] :is(.header,.nav,.pluffy-global-header) {
+  border-bottom:1px solid rgba(244,194,90,.44);
+}
+.pluffy-new-year body[data-pluffy-holiday="browse"] .pluffy-brand {position:relative}
+.pluffy-new-year body[data-pluffy-holiday="browse"] .pluffy-brand::after {
+  content:"✦ 2027";display:inline-block;flex:none;white-space:nowrap;color:#b9821c;background:rgba(244,194,90,.13);border:1px solid rgba(244,194,90,.32);border-radius:999px;padding:2px 5px;margin-left:5px;font:700 clamp(8px,1.5vw,11px)/1.2 system-ui,sans-serif;
+}
+.pluffy-new-year body[data-pluffy-holiday="browse"] :is(.dot,.logo i) {background:#ffcf60;box-shadow:0 0 .65rem rgba(255,193,68,.50)}
+.pluffy-new-year body[data-pluffy-holiday="player"] .top {border-bottom-color:rgba(244,194,90,.35)}
+.pluffy-new-year body[data-pluffy-holiday="player"] .info {background-image:linear-gradient(160deg,rgba(244,194,90,.10),transparent 35%)}
+.pluffy-new-year-confetti .pluffy-snowflake {color:#ffce66;text-shadow:0 0 5px rgba(255,189,52,.65)}
+@media(max-width:380px){.pluffy-new-year body[data-pluffy-holiday="browse"] .pluffy-brand::after{content:"✦";padding:2px 3px;margin-left:3px}}

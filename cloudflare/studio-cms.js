@@ -157,6 +157,15 @@ export class PluffyCMS extends DurableObject{
     this.sql.exec("INSERT INTO platform_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value","site_live",live?"1":"0");
     return live;
   }
+  festiveTheme(){
+    const value=this.sql.exec("SELECT value FROM platform_settings WHERE key=?","festive_theme").toArray()[0]?.value;
+    return value===undefined?"new-year":validFestiveTheme(value)?value:"off";
+  }
+  setFestiveTheme(theme){
+    if(!validFestiveTheme(theme))throw Error("Invalid festive theme.");
+    this.sql.exec("INSERT INTO platform_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value","festive_theme",theme);
+    return theme;
+  }
   albumsVisible(){return this.sql.exec("SELECT value FROM platform_settings WHERE key=?","albums_visible").toArray()[0]?.value==="1";}
   setAlbumsVisible(visible){if(typeof visible!=="boolean")throw Error("Invalid album visibility.");this.sql.exec("INSERT INTO platform_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value","albums_visible",visible?"1":"0");return visible;}
   albumRows(){return this.sql.exec("SELECT album,draft,published,updated FROM series_albums ORDER BY updated DESC, rowid DESC").toArray();}
@@ -303,6 +312,8 @@ export class PluffyCMS extends DurableObject{
     if(p==="/purchase-catalog"&&req.method==="GET")return Response.json(this.purchaseCatalog());
     if(p==="/albums"&&req.method==="GET")return Response.json(this.albums());
     if(p==="/public-albums"&&req.method==="GET")return Response.json(this.publicAlbums(),{headers:{"X-Pluffy-Albums-Visible":this.albumsVisible()?"1":"0"}});
+    if(p==="/festive-theme"&&req.method==="GET")return Response.json({theme:this.festiveTheme()});
+    if(p==="/festive-theme"&&req.method==="POST"){try{return Response.json({theme:this.setFestiveTheme((await req.json()).theme)});}catch(e){return Response.json({error:e.message},{status:400});}}
     if(p==="/site-status"&&req.method==="GET")return Response.json({live:this.siteLive()});
     if(p==="/site-status"&&req.method==="POST"){try{return Response.json({live:this.setSiteLive((await req.json()).live)});}catch(e){return Response.json({error:e.message},{status:400});}}
     if(p==="/album/visibility"&&req.method==="GET")return Response.json({visible:this.albumsVisible()});
@@ -464,6 +475,28 @@ export function cmsPanel(series,settings,overrides,selected,token,message="",vid
 
 
 export async function albumList(env){const r=await stub(env).fetch("https://cms.internal/albums");if(!r.ok)throw Error("Album storage unavailable.");return r.json();}
+export const validFestiveTheme=theme=>["off","christmas","new-year"].includes(theme);
+export async function festiveTheme(env){
+  const r=await stub(env).fetch("https://cms.internal/festive-theme");
+  if(!r.ok)throw Error("Festive theme unavailable.");
+  const body=await r.json();
+  if(!validFestiveTheme(body.theme))throw Error("Festive theme unavailable.");
+  return body.theme;
+}
+export async function saveFestiveTheme(form,env){
+  const theme=form.get("theme");
+  if(!validFestiveTheme(theme))throw Error("Invalid festive theme.");
+  const response=await stub(env).fetch("https://cms.internal/festive-theme",{method:"POST",body:JSON.stringify({theme})});
+  const body=await response.json();
+  if(!response.ok||body.theme!==theme)throw Error("Theme could not be confirmed. Refresh Studio.");
+  return theme;
+}
+export async function publicFestiveTheme(req,env){
+  const headers={"Content-Type":"application/json","Cache-Control":"no-store, max-age=0","X-Content-Type-Options":"nosniff"};
+  if(!["GET","HEAD"].includes(req.method))return new Response(null,{status:405,headers:{...headers,Allow:"GET, HEAD"}});
+  try{return new Response(req.method==="HEAD"?null:JSON.stringify({theme:await festiveTheme(env)}),{headers});}
+  catch{return new Response(req.method==="HEAD"?null:JSON.stringify({theme:"off",unavailable:true}),{status:503,headers});}
+}
 export async function siteLive(env){
   const r=await stub(env).fetch("https://cms.internal/site-status");
   if(!r.ok)throw Error("Site status unavailable.");

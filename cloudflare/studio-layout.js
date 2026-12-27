@@ -8,7 +8,7 @@ export function studioNavigation(mode){
     navItem(prefix+"overview","overview","Overview","◈")+navItem(prefix+"series","series","Content","▤")+
     navItem(prefix+"audience","audience","Analytics","▥")+navItem(prefix+"reactions","reactions","Community","♡")+
     navItem("/?albums=1","albums","Albums","▧")+navItem(prefix+"monetisation","monetisation","Monetisation","$")+
-    navItem(prefix+"site-status","site-status","Site status","⏻")+navItem(prefix+"tools","tools","Tools & resources","⚙")+'</div></nav><div class="studio-sidebar-footer"><a href="https://pluffyminis.tonysiganlapok.com/" target="_blank" rel="noopener">View streaming platform <span aria-hidden="true">↗</span></a><small>Private creator workspace</small></div></aside>';
+    navItem(prefix+"site-status","site-status","Site status","⏻")+navItem(prefix+"festive-theme","festive-theme","Festive theme","✦")+navItem(prefix+"tools","tools","Tools & resources","⚙")+'</div></nav><div class="studio-sidebar-footer"><a href="https://pluffyminis.tonysiganlapok.com/" target="_blank" rel="noopener">View streaming platform <span aria-hidden="true">↗</span></a><small>Private creator workspace</small></div></aside>';
 }
 export const studioView=(key,markup)=>'<div class="studio-view" data-studio-view="'+key+'">'+markup+'</div>';
 export function studioOverview(settings,analytics,days,productionReady){
@@ -31,6 +31,15 @@ export function siteStatusPanel(live,token,saved=false){
  return '<section id="site-status"><div class="studio-page-heading"><div><h1>Site status</h1><p class="muted">Control whether the Pluffyminis streaming platform is open to viewers.</p></div><a class="studio-primary" href="https://pluffyminis.tonysiganlapok.com/" target="_blank" rel="noopener">View website ↗</a></div>'+
    (saved?'<p role="status" class="notice">Website status saved.</p>':'')+
    '<div class="studio-surface site-status-panel"><div class="site-status-main"><div><div class="site-status-label"><span class="studio-indicator '+(live===true?"ready":"pending")+'"></span><span>'+state+'</span></div><h2>Website access</h2><p id="site-status-description" class="muted">'+explanation+'</p></div>'+control+'</div><div class="site-status-details"><div><b>ON · Live</b><p>Public website and episode access work as usual.</p></div><div><b>OFF · Maintenance</b><p>Pause the platform while you update content or system settings.</p></div></div><p class="muted site-status-foot">Studio, video storage, verified purchases and payment confirmations remain available. Changes take effect for new requests immediately; active viewer pages check approximately every 15 seconds.</p></div></section>';
+}
+export function festiveThemePanel(theme,token,saved=false){
+ const options=[["off","Off","Normal Pluffyminis appearance","○"],["christmas","Christmas","Red and green accents with gentle snow","❄"],["new-year","New Year 2027","Midnight gold accents and sparkling confetti","✦"]];
+ const loaded=options.some(([key])=>key===theme);
+ return '<section id="festive-theme"><div class="studio-page-heading"><div><h1>Festive theme</h1><p class="muted">Choose one theme for the public streaming platform. Switch it anytime.</p></div><a class="studio-primary" href="https://pluffyminis.tonysiganlapok.com/" target="_blank" rel="noopener">View website ↗</a></div>'+
+ (saved&&loaded?'<p role="status" class="notice">Festive theme saved.</p>':'')+
+ '<div class="studio-surface"><h2>Website appearance</h2><p class="muted">Only seasonal decorations change. Your existing light/dark appearance, videos, subtitles and access remain as they are.</p>'+
+ (loaded?'<form method="post" action="/cms/festive-theme"><input type="hidden" name="csrf" value="'+htmlEscape(token)+'"><div class="festive-theme-grid">'+options.map(([key,label,description,icon])=>'<button type="submit" name="theme" value="'+key+'" aria-pressed="'+(key===theme)+'" class="festive-theme-option '+key+'"><span class="festive-theme-icon" aria-hidden="true">'+icon+'</span><strong>'+label+'</strong><span>'+description+'</span><small>'+(key===theme?"✓ Active":"Set theme")+'</small></button>').join("")+'</div></form>':'<p class="notice">Theme setting could not be loaded. Refresh Studio to try again.</p>')+
+ '<p class="muted">Changes appear when viewers reload, or within about 30 seconds on an open page. Choose Off to remove all festive effects.</p></div></section>';
 }
 export function studioShell({mode,refresh,tokenMarkup,body,seriesHero="",seriesTabs="",checked}){
   const defaultView=mode==="home"?"overview":mode==="series"?"cms":mode==="create"?"series-settings":"albums";
@@ -61,6 +70,12 @@ export const studioLayoutScript = `(()=>{
   window.addEventListener("hashchange",()=>sync(false));sync(true);
 })();`;
 export const studioLayoutCSS = `
+.festive-theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
+.studio-app .festive-theme-option{color:#f6f2fc;background:#1b1822;border:1px solid #4a4254;border-radius:14px;text-align:left;padding:18px;display:grid;gap:7px;cursor:pointer;font:inherit}
+.studio-app .festive-theme-option strong{font-size:17px}.studio-app .festive-theme-option small{color:#ffdf42;font-weight:700}
+.studio-app .festive-theme-option span:not(.festive-theme-icon){font-size:13px;color:#e1d8eb}
+.studio-app .festive-theme-option.christmas{background:linear-gradient(135deg,#19342a,#43252b)}.studio-app .festive-theme-option.new-year{background:linear-gradient(135deg,#12152d,#483620)}
+.studio-app .festive-theme-option[aria-pressed=true]{outline:2px solid #ffdf42;outline-offset:2px}.festive-theme-icon{font-size:26px;color:#ffdf42}
 /* Modern, branded creator workspace. Existing CMS control selectors retain their behavior. */
 .studio-app{--studio-bg:#100f16;--studio-surface:#1a1822;--studio-subtle:#24212e;--studio-line:#393443;--studio-accent:#ffdf42;--studio-text:#f6f2fc;--studio-muted:#b7adc7;background:var(--studio-bg);color:var(--studio-text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark}
 .studio-app *{box-sizing:border-box}.studio-app [hidden]{display:none!important}
