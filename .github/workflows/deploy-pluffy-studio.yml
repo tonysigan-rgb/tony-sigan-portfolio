@@ -23,6 +23,8 @@ on:
       - 'cloudflare/studio-cms.js'
       - 'cloudflare/audience-analytics.js'
       - 'cloudflare/viewer-features.js'
+      - 'cloudflare/episode-engagement.js'
+      - 'tests/episode-engagement.test.mjs'
       - 'cloudflare/payments.js'
       - 'cloudflare/protect-video.js'
       - 'cloudflare/live-payments.js'
@@ -54,7 +56,7 @@ jobs:
         with:
           node-version: "24"
       - name: Verify episode access, payment grants and albums
-        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs tests/thumbnails.test.mjs tests/studio-layout.test.mjs tests/studio-video-upload.test.mjs tests/maintenance-pages.test.mjs tests/unified-player.test.mjs
+        run: node --test tests/episode-access.test.mjs tests/live-payments.test.mjs tests/albums.test.mjs tests/thumbnails.test.mjs tests/studio-layout.test.mjs tests/studio-video-upload.test.mjs tests/maintenance-pages.test.mjs tests/unified-player.test.mjs tests/episode-engagement.test.mjs
       - name: Validate credentials and deploy private Worker
         shell: bash
         env:
@@ -149,10 +151,10 @@ jobs:
             }
             const page=await safeFetch(frontend+"/pluffy-watch.html?series="+key+"&ep=1&probe=1");
             const html=await page.text();
-            console.log("EP01 public page:",JSON.stringify({status:page.status,finalURL:page.url,title:html.split(/<title[^>]*>/i)[1]?.split("</title>")[0]||null,isPlayer:html.includes('id="video"'),updated:html.includes("playfix-v4"),isMaintenance:html.includes("We're making a few updates."),htmlStart:html.slice(0,240),server:page.headers.get("server"),siteGate:page.headers.get("X-Pluffy-Site-Gate")}));
+            console.log("EP01 public page:",JSON.stringify({status:page.status,finalURL:page.url,title:html.split(/<title[^>]*>/i)[1]?.split("</title>")[0]||null,isPlayer:html.includes('id="video"'),updated:html.includes("pluffy-engagement.js?v=1"),isMaintenance:html.includes("We're making a few updates."),htmlStart:html.slice(0,240),server:page.headers.get("server"),siteGate:page.headers.get("X-Pluffy-Site-Gate")}));
             for(const other of ["https://pluffyminis.pages.dev/pluffy-watch.html","https://tonysigan-rgb.github.io/tony-sigan-portfolio/pluffy-watch.html"]){
               try{const p=await safeFetch(other+"?diagnostic=20261223");const h=await p.text();
-                console.log("Player host comparison:",JSON.stringify({requested:other,status:p.status,finalURL:p.url,player:h.includes('id="video"'),playfix:h.includes("playfix-v4"),title:h.split(/<title[^>]*>/i)[1]?.split("</title>")[0]||null,htmlStart:h.slice(0,120)}));
+                console.log("Player host comparison:",JSON.stringify({requested:other,status:p.status,finalURL:p.url,player:h.includes('id="video"'),playfix:h.includes("pluffy-engagement.js?v=1"),title:h.split(/<title[^>]*>/i)[1]?.split("</title>")[0]||null,htmlStart:h.slice(0,120)}));
               }catch(e){console.log("Player host comparison: unavailable",other,e.name);}
             }
           }catch(e){console.log("::warning::Playback health probe unavailable:",e.name);process.exitCode=1;}
@@ -203,4 +205,19 @@ jobs:
             console.log("::warning::Some live website updates have not yet been confirmed.");
           }
           if(!result.pagesMiddleware)console.log("::warning::Pages middleware was not confirmed; the viewer-side maintenance guard and protected playback are separate.");
+          JS
+
+
+      - name: Verify engagement API without changing viewer data
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const url="https://pluffy-studio.tonysigan.workers.dev/api/episode-engagement";
+          for(const origin of ["https://pluffyminis.tonysiganlapok.com","https://tonysigan-rgb.github.io"]){
+            const pre=await fetch(url,{method:"OPTIONS",headers:{Origin:origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"}});
+            if(pre.status!==204||pre.headers.get("Access-Control-Allow-Origin")!==origin||!pre.headers.get("Access-Control-Allow-Headers")?.toLowerCase().includes("authorization"))throw Error("Engagement preflight not verified");
+            const anon=await fetch(url,{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({series:"ps",ep:1,action:"get"})});
+            if(anon.status!==401)throw Error("Engagement account protection not verified: "+anon.status);
+            console.log(origin,"engagement API available and requires sign-in");
+          }
           JS

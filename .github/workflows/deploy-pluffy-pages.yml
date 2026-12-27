@@ -74,7 +74,7 @@ jobs:
               try{
                 const r=await fetch(host+"/pluffy-watch.html?deploy="+process.env.GITHUB_SHA,{cache:"no-store",signal:AbortSignal.timeout(10000)});
                 const html=await r.text();
-                if(r.ok&&html.includes('data-pluffy-page="viewer"')&&html.includes("playfix-v4")){ok=true;break;}
+                if(r.ok&&html.includes('data-pluffy-page="viewer"')&&html.includes("pluffy-engagement.js?v=1")){ok=true;break;}
               }catch{}
               await new Promise(done=>setTimeout(done,3500));
             }
@@ -82,3 +82,4 @@ jobs:
             if(!ok)process.exitCode=1;
           }
           JS
+

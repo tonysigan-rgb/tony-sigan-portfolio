@@ -12,6 +12,7 @@ const status=message=>{const el=$("status");el.textContent=message;el.hidden=!me
 const clock=t=>{t=Number.isFinite(t)?Math.max(0,t):0;return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");};
 const safeText=t=>String(t??"");
 let cfg=null,availability=null,ready=false,auto=true,landscapeVideo=player.classList.contains("landscape"),controlsTimer=null;
+let engagement;
 let ccLang="off",cues=[],cueToken=0,lastCaption="",page=0;
 try{auto=localStorage.getItem("pluffy-autonext-v1")!=="0";ccLang=localStorage.getItem("pluffy-cc")||"off";}catch{}
 const LANGS=[["off","Off","CC"],["en","English","EN"],["ms","Bahasa Melayu","BM"],["zh","中文（简体）","中文"],["ko","한국어","KR"],["tl","Tagalog / Filipino","PH"],["th","ภาษาไทย / Thai","TH"],["vi","Tiếng Việt / Vietnamese","VI"],["ja","日本語 / Japanese","JPN"]];
@@ -24,10 +25,10 @@ function controls(show=true){
  player.classList.toggle("quiet",!show);
  $("tap").setAttribute("aria-label",show?"Hide player controls":"Show player controls");
  clearTimeout(controlsTimer);
- if(show&&!video.paused&&(sheet.hidden||sheet.classList.contains("desktop-playlist"))&&ccMenu.hidden&&musicPanel.hidden)controlsTimer=setTimeout(()=>{if(normalPortraitPhone())player.classList.add("portrait-transport-hidden");else controls(false);},3500);
+ if(show&&!video.paused&&(sheet.hidden||sheet.classList.contains("desktop-playlist"))&&ccMenu.hidden&&musicPanel.hidden&&!engagement?.open())controlsTimer=setTimeout(()=>{if(normalPortraitPhone())player.classList.add("portrait-transport-hidden");else controls(false);},3500);
 }
 function setEpisodeSheetOpen(open){sheet.hidden=!open;$("episodesBtn").setAttribute("aria-expanded",String(open));}
-function closePanels(){if(!sheet.classList.contains("desktop-playlist"))setEpisodeSheetOpen(false);musicPanel.hidden=ccMenu.hidden=true;$("musicBtn").setAttribute("aria-expanded","false");$("ccBtn").setAttribute("aria-expanded","false");}
+function closePanels(){engagement?.hide();if(!sheet.classList.contains("desktop-playlist"))setEpisodeSheetOpen(false);musicPanel.hidden=ccMenu.hidden=true;$("musicBtn").setAttribute("aria-expanded","false");$("ccBtn").setAttribute("aria-expanded","false");}
 
 // Keep one episode panel and move it into normal document flow only on a
 // portrait phone with a landscape video, so it cannot cover the video.
@@ -73,8 +74,9 @@ $("ccBtn").onclick=()=>togglePanel(ccMenu,$("ccBtn"));
 $("sheetClose").onclick=()=>{if(sheet.classList.contains("desktop-playlist")){desktopListOpen=false;setEpisodeSheetOpen(false);}else{if(!desktopPlaylistMedia.matches)playlistTouched=true;closePanels();}controls(true);};
 $("musicClose").onclick=$("ccClose").onclick=()=>{closePanels();controls(true);};
 // Background taps change only control visibility. Play/pause is explicit.
-$("tap").onclick=()=>{
+$("tap").onclick=(event)=>{
  if(episodeSwipe?.suppressClick())return;
+ if(engagement?.doubleTap(event))return;
  const show=player.classList.contains("quiet");
  if(!show&&!(sheet.classList.contains("episode-playlist")&&!sheet.classList.contains("fullscreen-playlist")&&!sheet.hidden))closePanels();
  controls(show);
@@ -194,7 +196,7 @@ const currentItem=n=>key==="ps"?availability?.episodes?.[n]:availability?.series
 let swipeHintTimer;
 function showEpisodeSwipeHint(message){const el=$("episodeSwipeHint");if(!el)return;clearTimeout(swipeHintTimer);el.textContent=message;el.hidden=false;swipeHintTimer=setTimeout(()=>{el.hidden=true;},1500);}
 const episodeSwipe=window.PLUFFY_EPISODE_SWIPE?.bind($("tap"),{
- enabled:()=>!!cfg&&(!landscapeVideo)&&(normalPortraitPhone()||player.classList.contains("fullscreen")||player.classList.contains("immersive")||document.fullscreenElement===player)&&sheet.hidden&&ccMenu.hidden&&musicPanel.hidden,
+ enabled:()=>!!cfg&&(!landscapeVideo)&&(normalPortraitPhone()||player.classList.contains("fullscreen")||player.classList.contains("immersive")||document.fullscreenElement===player)&&sheet.hidden&&ccMenu.hidden&&musicPanel.hidden&&!engagement?.open(),
  onSwipe:dir=>{
   const next=window.PLUFFY_EPISODE_SWIPE.findReleased(ep,dir,cfg.count,n=>currentItem(n)?.released===true);
   if(next>0){saveProgress();location.assign(episodeHref(next));}
@@ -304,7 +306,7 @@ video.addEventListener("playing",dismissLoadingArtwork);
 video.addEventListener("seeked",()=>{if(video.readyState>=2&&video.currentTime>0)dismissLoadingArtwork();});
 video.addEventListener("timeupdate",()=>{if(!artworkDismissed&&!video.paused&&video.readyState>=2&&video.currentTime>0)dismissLoadingArtwork();});
 
-function setVideo(url){video.src=sourceURL(url);ready=true;status("");video.load();loadCues();if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});if(play)video.play().catch(()=>{status("Tap the Play button to begin watching.");controls(true);});}
+function setVideo(url){video.src=sourceURL(url);ready=true;engagement?.refresh();status("");video.load();loadCues();if(Number.isFinite(at)&&at>=0)video.addEventListener("loadedmetadata",()=>{if(at<video.duration)video.currentTime=at;},{once:true});if(play)video.play().catch(()=>{status("Tap the Play button to begin watching.");controls(true);});}
 async function start(){if(!valid){status("Unknown episode.");return;}$("episode").textContent="EPISODE "+String(ep).padStart(2,"0");try{
  const response=await fetch(api+"paid-availability",{cache:"no-store",credentials:"omit"});if(!response.ok)throw Error("Availability unavailable.");
  const data=await response.json();availability=data;cfg=data.catalog?.[key];if(!cfg){status("Series catalogue is temporarily unavailable. Retry without leaving this player.");$("retry").hidden=false;return;}if(ep>cfg.count){status("Episode "+ep+" is not enabled yet. Check the planned episode count in Pluffy Studio.");$("retry").hidden=false;return;}
@@ -330,5 +332,7 @@ async function start(){if(!valid){status("Unknown episode.");return;}$("episode"
 window.addEventListener("storage",e=>{if(e.key===A.key||e.key===null){video.pause();video.removeAttribute("src");location.reload();}});
 window.addEventListener("pageshow",e=>{if(e.persisted){video.pause();video.removeAttribute("src");location.reload();}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&ready)saveProgress();});
+engagement=window.PLUFFY_ENGAGEMENT?.mount({player,series:key,episode:()=>ep,available:()=>ready,portrait:()=>!landscapeVideo,closeOthers:closePanels,showControls:()=>controls(true)});
 updateLanguage();controls(true);start();
 })();
+

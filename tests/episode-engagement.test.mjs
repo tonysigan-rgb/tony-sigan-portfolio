@@ -1,0 +1,46 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {engagementAPI,engagementStorage,engagementSummary,moderateEngagement} from "../cloudflare/episode-engagement.js";
+const series="s-"+"a".repeat(32),origin="https://pluffyminis.tonysiganlapok.com";
+test("engagement persists by account and episode, with counts and moderation",async()=>{
+ const database=new DatabaseSync(":memory:");
+ const sql={exec(q,...args){const st=database.prepare(q);if(st.columns().length)return{toArray:()=>st.all(...args)};st.run(...args);return{toArray:()=>[]}}};
+ const env={FEATURE_LIMITER:{limit:async()=>({success:true})},VIEWER_DATA:{idFromName:x=>x,get:()=>({fetch:(url,init)=>engagementStorage(sql,new Request(url,init))})}};
+ const avail=async()=>Response.json({catalog:{ps:{},[series]:{}},seriesEpisodes:{ps:{1:{released:true},2:{released:true}},[series]:{1:{released:true}}}});
+ const auth=async token=>{if(!token)throw Error();return {uid:token.repeat(64).slice(0,64),email:"private@example.com"}};
+ const api=(body,user="a",org=origin)=>engagementAPI(new Request("https://worker/api/episode-engagement",{method:"POST",headers:{Origin:org,Authorization:user?"Bearer "+user:""},body:JSON.stringify({series:"ps",ep:1,...body})}),env,auth,avail);
+ const result=async(body,user)=>{const r=await api(body,user);assert.equal(r.status,200);return r.json()};
+ assert.equal((await api({action:"get"},"")).status,401);
+ assert.equal((await api({action:"get"},"a","https://wrong.example")).status,403);
+ assert.equal((await api({action:"like",liked:true,ep:3})).status,403);
+ const cors=await engagementAPI(new Request("https://worker/api/episode-engagement",{method:"OPTIONS",headers:{Origin:origin}}),env,auth,avail);
+ assert.equal(cors.status,204);assert.match(cors.headers.get("Access-Control-Allow-Headers"),/Authorization/);
+ assert.equal((await result({action:"like",liked:true})).likes,1);
+ assert.equal((await result({action:"like",liked:true})).likes,1);
+ assert.equal((await result({action:"get"},"b")).liked,false);
+ assert.equal((await result({action:"like",liked:true},"b")).likes,2);
+ assert.equal((await result({action:"like",liked:false})).likes,1);
+ assert.equal((await result({action:"get",ep:2})).likes,0);
+ assert.equal((await result({action:"like",liked:true,series})).likes,1);
+ assert.equal((await api({action:"comment",text:"https://spam.example"})).status,400);
+ const posted=await result({action:"comment",text:"I loved this episode!"});assert.equal(posted.count,1);
+ const id=posted.comments[0].id;assert.equal(posted.comments[0].mine,true);assert.doesNotMatch(JSON.stringify(posted),/private@example|a{64}/);
+ assert.equal((await api({action:"comment",text:"Again"})).status,429);
+ assert.equal((await result({action:"delete",id},"b")).count,1);
+ assert.equal((await result({action:"report",id},"b")).count,1);
+ assert.equal((await result({action:"report",id},"c")).count,1);
+ assert.equal((await result({action:"report",id},"d")).count,0);
+ const second=await result({action:"comment",text:"Great work",series},"e");assert.equal(second.count,1);
+ const summary=await engagementSummary(env);assert.equal(summary.likes.length,2);assert.equal(summary.comments.length,1);assert.equal(summary.comments[0].series,series);
+ await moderateEngagement(env,second.comments[0].id);assert.equal((await result({action:"get",series},"e")).count,0);
+ database.close();
+});
+test("both players mount shared engagement and retain access/playback controls",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ for(const file of ["drama.html","pluffy-watch.html"])assert.match(read(file),/pluffy-engagement\.js/);
+ for(const file of ["drama.html","pluffy-watch.js"]){assert.match(read(file),/PLUFFY_ENGAGEMENT\?\.mount/);assert.match(read(file),/engagement\?\.doubleTap/)}
+ assert.match(read("cloudflare/studio-worker.js"),/engagementPanel\(engagement,settings,token\)/);
+ assert.doesNotThrow(()=>new Function(read("pluffy-engagement.js")));
+});

@@ -1,3 +1,4 @@
+import { engagementStorage } from "./episode-engagement.js";
 import { isPublicOrigin } from "./public-origin.js";
 import { DurableObject } from "cloudflare:workers";
 const ORIGIN="https://tonysigan-rgb.github.io";
@@ -93,6 +94,7 @@ export class PluffyViewerData extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.ctx=ctx;this.sql=ctx.storage.sql;this.sql.exec("CREATE TABLE IF NOT EXISTS reactions(id TEXT NOT NULL, ep INTEGER NOT NULL, reaction TEXT NOT NULL, PRIMARY KEY(id,ep)) WITHOUT ROWID");}
  async fetch(req){
   const p=new URL(req.url).pathname;
+  if(p.startsWith("/engagement"))return engagementStorage(this.sql,req);
   if(p==="/summary")return Response.json(this.sql.exec("SELECT ep,reaction,COUNT(*) AS total FROM reactions GROUP BY ep,reaction ORDER BY ep").toArray());
   if(req.method!=="POST")return Response.json({error:"Method not allowed"},{status:405});
   const b=await req.json();
@@ -201,4 +203,5 @@ export class PluffyViewerData extends DurableObject {
   return Response.json({error:"Not found"},{status:404});
  }
 }
+
 
