@@ -118,29 +118,40 @@ test("public seasonal script switches cleanly, honors reduced motion and does no
  const src=readFileSync(new URL("../pluffy-christmas.js",import.meta.url),"utf8");
  for(const page of ["app","drama","pluffyminis","pluffy-watch","pluffy-explore","pluffy-albums","pluffy-account","pluffy-notifications","pluffy-login","pluffy-unlock","teaser"]){
   const html=readFileSync(new URL("../"+page+".html",import.meta.url),"utf8");
-  assert.match(html,/pluffy-christmas\.js\?v=20261228-theme/);assert.match(html,/data-pluffy-holiday="(browse|player)"/);
+  assert.match(html,/pluffy-christmas\.js\?v=20261228-fireworks/);assert.match(html,/data-pluffy-holiday="(browse|player)"/);
  }
- function setup(mode,initial){
+ function setup(mode,initial,page="viewer",now=Date.parse("2026-12-28T08:00:00+08:00")){
   const classes=new Set(),children=[],listeners={},reduce={matches:false,addEventListener(_,callback){listeners.reduce=callback}};
-  let next=initial,fetchResult=true;
+  let next=initial,fetchResult=true,clock=now,cleared=0;
   function elm(){return {className:"",children:[],style:{setProperty(){}},setAttribute(){},toggleAttribute(){},appendChild(x){this.children.push(x)},remove(){const i=children.indexOf(this);if(i>=0)children.splice(i,1)}}}
   const body={dataset:{pluffyHoliday:mode},appendChild(x){children.push(x)}};
-  const document={body,documentElement:{classList:{toggle(c,v){if(v)classes.add(c);else classes.delete(c)}}},hidden:false,createElement:elm,addEventListener(n,f){listeners[n]=f}};
+  const anchor={before(x){children.push(x)}};
+  const document={body,getElementById(id){return (page==="app"&&id==="app"||page==="web"&&id==="top")?anchor:null},documentElement:{dataset:{pluffyPage:page},classList:{toggle(c,v){if(v)classes.add(c);else classes.delete(c)}}},hidden:false,createElement:elm,addEventListener(n,f){listeners[n]=f}};
   const window={matchMedia:()=>reduce,addEventListener(n,f){listeners[n]=f}};
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
-  runInNewContext(src,{document,window,fetch:async()=>({ok:fetchResult,json:async()=>({theme:next})}),AbortController,setTimeout:()=>1,clearTimeout(){},setInterval(f){listeners.poll=f}});
-  return {classes,children,reduce,listeners,flush,setTheme(t){next=t;listeners.poll()},fail(){fetchResult=false;listeners.poll()}};
+  runInNewContext(src,{document,window,fetch:async()=>({ok:fetchResult,json:async()=>({theme:next})}),AbortController,Date:{parse:Date.parse,now:()=>clock},setTimeout:()=>1,clearTimeout(){},setInterval(f,ms){listeners[ms===1000?"tick":"poll"]=f;return ms},clearInterval(){cleared++}});
+  return {classes,children,reduce,listeners,flush,get cleared(){return cleared},advance(t){clock=t;listeners.tick?.()},setTheme(t){next=t;listeners.poll()},fail(){fetchResult=false;listeners.poll()}};
  }
  const browse=setup("browse","new-year");await browse.flush();
  assert.deepEqual([...browse.classes],["pluffy-new-year"]);assert.equal(browse.children.length,1);
- assert.match(browse.children[0].className,/confetti/);
+ assert.equal(browse.children[0].className,"pluffy-fireworks");assert.equal(browse.children[0].children.length,6);assert.equal(browse.children[0].children[0].children.length,16);
  browse.setTheme("christmas");await browse.flush();
  assert.deepEqual([...browse.classes],["pluffy-christmas"]);assert.equal(browse.children.length,1);
- assert.doesNotMatch(browse.children[0].className,/confetti/);
+ assert.equal(browse.children[0].className,"pluffy-snow");
  browse.reduce.matches=true;browse.listeners.reduce();assert.equal(browse.children.length,0);
  browse.reduce.matches=false;browse.listeners.reduce();assert.equal(browse.children.length,1);
  browse.setTheme("off");await browse.flush();assert.equal(browse.classes.size,0);assert.equal(browse.children.length,0);
  browse.fail();await browse.flush();assert.equal(browse.children.length,0);
  const player=setup("player","new-year");await player.flush();
  assert.ok(player.classes.has("pluffy-new-year"));assert.equal(player.children.length,0);
+ const app=setup("browse","new-year","app",Date.parse("2026-12-28T08:00:00+08:00"));await app.flush();
+ const counter=app.children.find(x=>x.className==="pluffy-new-year-countdown");
+ assert.ok(counter);assert.equal(counter.children[0].children[0].textContent,"Countdown to 2027");
+ const values=()=>counter.children[1].children.map(u=>u.children[0].textContent);
+ assert.deepEqual(values(),["03","16","00","00"]);
+ app.advance(Date.parse("2026-12-31T23:59:59+08:00"));assert.deepEqual(values(),["00","00","00","01"]);
+ app.advance(Date.parse("2027-01-01T00:00:00+08:00"));assert.deepEqual(values(),["00","00","00","00"]);
+ assert.equal(counter.children[0].children[0].textContent,"Happy New Year 2027!");
+ app.reduce.matches=true;app.listeners.reduce();assert.equal(app.children.length,1);assert.equal(app.children[0],counter);
+ app.setTheme("off");await app.flush();assert.equal(app.children.length,0);assert.equal(app.cleared,1);
 });
