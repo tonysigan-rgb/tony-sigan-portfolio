@@ -77,3 +77,10 @@ html[data-pluffy-page=web] .ph-home>.wrap{width:100%}
  html[data-pluffy-page=web] .ph-nav a{display:none}
 }
 @media(max-width:680px){html[data-pluffy-page=web] footer{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom,0px))}}
+/* Genre/category metadata should never wrap, even on a narrow three-card rail. */
+.ph-home .ph-catalogue .ph-genre{display:block;white-space:nowrap;max-width:100%;min-width:0;overflow:hidden;font-family:var(--display,system-ui);letter-spacing:0;font-size:.68rem;line-height:1.3}
+.ph-home .ph-catalogue .watch-item{display:flex;flex-direction:column;align-self:stretch}
+.ph-home .ph-catalogue .watch-item .card{flex:1;display:flex;flex-direction:column}
+.ph-home .ph-catalogue .watch-item .card h3{min-height:2.5em;line-height:1.25}
+.ph-home .ph-catalogue .watch-item .universe-label{margin-top:.35rem}
+.ph-home .ph-catalogue .watch-item .save-series{margin-top:.6rem}
