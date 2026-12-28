@@ -35,6 +35,7 @@ function closePanels(){engagement?.hide();if(!sheet.classList.contains("desktop-
 const playlistEnabled=document.documentElement.dataset.pluffyEpisodeLayout==="mobile-list";
 const playlistMedia=window.matchMedia("(max-width: 600px) and (orientation: portrait)");
 const desktopPlaylistMedia=window.matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)");
+let desktopCinemaEntered=false;
 let playlistTouched=false,playlistAutoOpened=player.dataset.initialPlaylist==="1",desktopListOpen=true,mobileListWasOpen=false;
 function syncEpisodeSheet(){
  if(!playlistEnabled)return;
@@ -134,7 +135,7 @@ function setFullscreenButton(on){
  const immersiveVars=["--visible-view-width","--visible-view-height","--visible-view-left","--visible-view-top","--centered-video-width","--centered-video-height"];
  function clearLandscapeFit(){delete player.dataset.visibleRotation;for(const name of immersiveVars)player.style.removeProperty(name);}
  function fitImmersiveLandscape(){
-  if(!player.classList.contains("immersive")||!landscapeVideo){clearLandscapeFit();return;}
+  if(!player.classList.contains("immersive")||!landscapeVideo||player.classList.contains("desktop-cinema")){clearLandscapeFit();return;}
   const vv=window.visualViewport,w=vv?.width||window.innerWidth,h=vv?.height||window.innerHeight;
   if(!(w>0&&h>0))return;
   const vw=video.videoWidth>0&&video.videoHeight>0?video.videoWidth:16;
@@ -162,13 +163,31 @@ function setFullscreenButton(on){
  controls(true);
 }
 function exitImmersive(){
- player.classList.remove("immersive","fullscreen");
+ player.classList.remove("immersive","fullscreen","desktop-cinema");
  document.body.classList.remove("pluffy-immersive-open");
  clearLandscapeFit();
  syncEpisodeSheet();
  setFullscreenButton(false);
  controls(true);
 }
+// Landscape episodes enter an edge-to-edge browser viewport once actual PC
+// playback starts. The existing fullscreen icon or Escape exits this mode;
+// a later click on the fullscreen icon can still use native browser fullscreen.
+function maybeEnterDesktopCinema(){
+ if(desktopCinemaEntered||!ready||!landscapeVideo||!desktopPlaylistMedia.matches||
+    video.paused||!video.videoWidth||!video.videoHeight)return;
+ desktopCinemaEntered=true;
+ if(document.fullscreenElement||player.classList.contains("immersive"))return;
+ player.classList.add("desktop-cinema");
+ enterImmersive();
+}
+video.addEventListener("playing",maybeEnterDesktopCinema);
+desktopPlaylistMedia.addEventListener?.("change",()=>{
+ if(!desktopPlaylistMedia.matches&&player.classList.contains("desktop-cinema"))exitImmersive();
+});
+player.addEventListener("mousemove",()=>{
+ if(player.classList.contains("desktop-cinema"))controls(true);
+});
 function mobileFullscreen(){return window.matchMedia?.("(pointer: coarse)")?.matches||!player.requestFullscreen;}
 $("fsBtn").onclick=async()=>{
  if(player.classList.contains("immersive")){exitImmersive();return;}
@@ -181,9 +200,9 @@ $("fsBtn").onclick=async()=>{
 };
 document.addEventListener("fullscreenchange",()=>{
  const active=document.fullscreenElement===player;
- player.classList.toggle("fullscreen",active);
+ player.classList.toggle("fullscreen",active||player.classList.contains("immersive"));
  syncEpisodeSheet();
- setFullscreenButton(active);
+ setFullscreenButton(active||player.classList.contains("immersive"));
  controls(true);
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePanels();if(player.classList.contains("immersive"))exitImmersive();}else if(e.target===document.body&&ready&&e.key===" "){e.preventDefault();togglePlay();}});
@@ -288,7 +307,7 @@ video.addEventListener("loadedmetadata",()=>{updateAspectRatio();timeUpdate();})
 video.addEventListener("play",()=>{status("");player.classList.remove("paused");$("playIcon").innerHTML='<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';controls(true);});
 video.addEventListener("pause",()=>{player.classList.add("paused");$("playIcon").innerHTML='<path d="M7 4.5v15l12-7.5z"/>';controls(true);saveProgress();});
 video.addEventListener("ended",()=>{saveProgress();controls(true);if(auto&&cfg&&ep<cfg.count){const next=ep+1,item=currentItem(next),paid=!!cfg.premiumEpisodes?.includes(next),login=!!cfg.loginEpisodes?.includes(next);if(item?.released&&!paid&&(!login||ACCESS.signedIn()))location.assign(episodeHref(next));else status("Episode finished. Choose the next episode from Episodes.");}});
-video.addEventListener("error",()=>{if(player.classList.contains("upcoming"))return;status("Video playback failed. The uploaded MP4 may be unavailable or unsupported. Retry without leaving this player.");$("retry").hidden=false;});
+video.addEventListener("error",()=>{if(player.classList.contains("upcoming"))return;if(player.classList.contains("desktop-cinema"))exitImmersive();status("Video playback failed. The uploaded MP4 may be unavailable or unsupported. Retry without leaving this player.");$("retry").hidden=false;});
 setInterval(()=>{if(!video.paused)saveProgress();},5000);
 
 // Preserve the existing episode thumbnail while the first video frame loads.
@@ -335,4 +354,5 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&ready)save
 engagement=window.PLUFFY_ENGAGEMENT?.mount({player,series:key,episode:()=>ep,available:()=>ready,portrait:()=>!landscapeVideo,closeOthers:closePanels,showControls:()=>controls(true)});
 updateLanguage();controls(true);start();
 })();
+
 

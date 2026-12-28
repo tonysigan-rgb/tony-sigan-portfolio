@@ -106,3 +106,21 @@ test("unreleased or missing uploads show coming soon before login, checkout or v
  assert.match(html,/\.player\.upcoming \.transport/);
  assert.match(html,/\.player\.upcoming \.watch-status\{background:transparent/);
 });
+
+
+test("PC landscape cinema enters only once on actual playback and uses the existing fullscreen UI",()=>{
+ const js=read("pluffy-watch.js"),html=read("pluffy-watch.html");
+ const source=js.slice(js.indexOf("function maybeEnterDesktopCinema(){"),js.indexOf('video.addEventListener("playing",maybeEnterDesktopCinema)'));
+ const run=new Function("state",`with(state){${source};maybeEnterDesktopCinema();}`);
+ const make=()=>({desktopCinemaEntered:false,ready:true,landscapeVideo:true,desktopPlaylistMedia:{matches:true},video:{paused:false,videoWidth:1920,videoHeight:1080},document:{fullscreenElement:null},player:{classList:{contains:()=>false,add(c){assert.equal(c,"desktop-cinema");}}},entries:0,enterImmersive(){this.entries++;}});
+ for(const change of [{ready:false},{landscapeVideo:false},{desktopPlaylistMedia:{matches:false}},{video:{paused:true,videoWidth:1920,videoHeight:1080}},{video:{paused:false,videoWidth:0,videoHeight:0}}]){
+  const state=Object.assign(make(),change);run(state);assert.equal(state.entries,0);
+ }
+ const state=make();run(state);run(state);assert.equal(state.entries,1);assert.equal(state.desktopCinemaEntered,true);
+ const full=make();full.document.fullscreenElement={};run(full);assert.equal(full.entries,0);
+ assert.match(js,/video\.addEventListener\("playing",maybeEnterDesktopCinema\)/);
+ assert.match(js,/classList\.remove\("immersive","fullscreen","desktop-cinema"\)/);
+ assert.match(html,/\.watch \.player\.landscape\.desktop-cinema\{\s*position:fixed;inset:0;width:100vw;height:100dvh/);
+ assert.match(html,/\.desktop-cinema video\{object-fit:contain;object-position:center\}/);
+ assert.match(html,/body:has\(\.watch \.player\.desktop-cinema\) \.pluffy-global-header/);
+});

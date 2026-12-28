@@ -285,6 +285,25 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
  .watch .stage:has(> .player.landscape) .player:not(.fullscreen):not(.immersive):not(:fullscreen) .subs{bottom:6.4rem}
 }
 
+/* PC landscape cinema: fill the drawable browser viewport during playback.
+   Keep the existing fullscreen controls, right-hand episode drawer and full
+   picture (contain, so ultrawide monitors do not crop or stretch footage). */
+@media(min-width:900px) and (hover:hover) and (pointer:fine){
+ html:has(.watch .player.desktop-cinema),body:has(.watch .player.desktop-cinema){
+  overflow:hidden!important;overscroll-behavior:none;background:#000!important;
+ }
+ body:has(.watch .player.desktop-cinema) .pluffy-global-header,
+ body:has(.watch .player.desktop-cinema) .desktop-watch-details,
+ body:has(.watch .player.desktop-cinema) .watch-message{display:none!important}
+ .watch .player.landscape.desktop-cinema{
+  position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;border-radius:0;box-shadow:none;aspect-ratio:auto;
+  transform:none;background:#000;z-index:1000;
+ }
+ .watch .player.landscape.desktop-cinema video{object-fit:contain;object-position:center}
+ .watch .player.desktop-cinema.quiet .tap{cursor:none}
+}
+
 .watch .portrait-episode-chip{display:none}
 /* Unreleased episodes are a normal catalogue state, not playback errors. */
 .watch .player.upcoming .transport,.watch .player.upcoming .seek-controls{display:none!important}
@@ -351,10 +370,11 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
  }
 })();
 </script>
-<script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-auth.js?v=20261224-youtube-welcome-v1"></script><script src="pluffy-engagement.js?v=1"></script><script src="pluffy-watch.js?rev=20261227-engagement-v1"></script><script src="pluffy-watchlist.js?v=2"></script>
+<script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-auth.js?v=20261224-youtube-welcome-v1"></script><script src="pluffy-engagement.js?v=1"></script><script src="pluffy-watch.js?rev=20261228-desktop-cinema-v1"></script><script src="pluffy-watchlist.js?v=2"></script>
 <script src="pluffy-fit-titles.js?v=1"></script>
 <script src="pluffy-data.js?v=20261221-gateway-v4"></script>
 <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
 <script src="pluffy-library.js?v=20261219-shared-header"></script>
 <script src="pluffy-dock.js?v=20261228-dock" defer></script></body></html>
+
 
