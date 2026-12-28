@@ -300,6 +300,9 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
   margin:0;padding:0;border:0;border-radius:0;box-shadow:none;aspect-ratio:auto;
   transform:none;background:#000;z-index:1000;
  }
+ /* Explicit viewport units also remove the browser's native fullscreen
+    percentage-width gutter on PC. */
+ .watch .player.landscape:fullscreen{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
  .watch .player.landscape.desktop-cinema video{object-fit:contain;object-position:center}
  .watch .player.desktop-cinema.quiet .tap{cursor:none}
 }
