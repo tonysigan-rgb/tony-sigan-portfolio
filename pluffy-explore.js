@@ -3,10 +3,10 @@ const P=window.PLUFFY,F=window.PLUFFY_FEATURES,$=id=>document.getElementById(id)
 if(new URLSearchParams(location.search).get("from")==="web")$("back").href="pluffyminis.html";
 const format=at=>new Date(at).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}),epName=n=>"EP"+String(n).padStart(2,"0");
 const web=new URLSearchParams(location.search).get("from")==="web";
-if(web)$("albums-link").href="pluffy-albums.html?from=web";
+
 function route(){const k=location.hash.slice(1)||"characters";
  if(k==="notifications"||k==="account"){location.replace("pluffy-"+k+".html"+(web?"?from=web":""));return;}
- const key=["characters","pluffyverse","extras","support"].includes(k)?k:"characters";document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!==key);document.querySelectorAll(".tabs a").forEach(a=>a.hash==="#"+key?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));}
+ const key=k==="support"?"support":"characters";document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!==key);document.querySelectorAll(".tabs a").forEach(a=>a.hash==="#"+key?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));}
 window.addEventListener("hashchange",route);route();
 function renderCharacters(){
  const root=$("characters"),profiles=P.seriesProfiles||{};
@@ -25,7 +25,7 @@ function renderCharacters(){
 }
 let charactersReady=false,characterRefresh=null;
 function refreshCharacters(){
- if(!charactersReady||document.hidden||location.hash!=="#characters"||characterRefresh)return;
+ if(!charactersReady||document.hidden||location.hash==="#support"||characterRefresh)return;
  characterRefresh=P.loadCMS().then(renderCharacters).finally(()=>{characterRefresh=null;});
 }
 document.addEventListener("visibilitychange",refreshCharacters);

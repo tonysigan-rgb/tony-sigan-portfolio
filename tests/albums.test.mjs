@@ -85,7 +85,7 @@ test('the global Albums switch defaults to off, preserves publications and comme
 });
 
 test('viewer album entry points are hidden until the switch is read',()=>{
- for(const f of ['app.html','pluffyminis.html','pluffy-explore.html']){
+ for(const f of ['app.html','pluffyminis.html']){
   const s=readFileSync(new URL('../'+f,import.meta.url),'utf8');
   assert.match(s,/pluffy-album-carousel.js\?v=2/);
   assert.match(s,/(?:aria-label="Albums"|data-album-link) hidden/);
