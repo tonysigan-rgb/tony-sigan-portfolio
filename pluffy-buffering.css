@@ -1,0 +1,17 @@
+/* Keep the original controls accessible inside the unobtrusive loading ring. */
+#player > .pluffy-buffering{
+ position:absolute;z-index:4;left:50%;top:50%;width:5.2rem;height:5.2rem;
+ transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.23);
+ border-top-color:#fff;border-right-color:#fff;border-radius:50%;
+ box-sizing:border-box;pointer-events:none;box-shadow:0 0 12px #0005;
+ animation:pluffy-buffer-spin .85s linear infinite;
+}
+#player > .pluffy-buffering[hidden]{display:none!important;animation:none}
+#player.locked > .pluffy-buffering,#player.upcoming > .pluffy-buffering{display:none!important}
+@media(max-width:600px){
+ .watch #player.landscape:not(.immersive):not(.fullscreen):not(:fullscreen) > .pluffy-buffering{
+  top:calc((100% - 4.5rem)*.5);width:4.65rem;height:4.65rem;
+ }
+}
+@keyframes pluffy-buffer-spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#player > .pluffy-buffering{animation-duration:2s}}
