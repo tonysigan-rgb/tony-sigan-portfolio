@@ -84,3 +84,5 @@ html[data-pluffy-page=web] .ph-home>.wrap{width:100%}
 .ph-home .ph-catalogue .watch-item .card h3{min-height:2.5em;line-height:1.25}
 .ph-home .ph-catalogue .watch-item .universe-label{margin-top:.35rem}
 .ph-home .ph-catalogue .watch-item .save-series{margin-top:.6rem}
+.ph-dots button.ph-slide-toggle{width:1.8rem;font-size:.8rem;line-height:1;color:inherit;font-weight:700;border:1px solid #8885;border-radius:999px}
+.ph-dots button.ph-slide-toggle:after{content:none}

@@ -529,3 +529,22 @@ test("studio ready captions use the green confirmation panel for every series",a
   }
  }
 });
+
+test("featured slider artwork is a separate published image, with independent removal and normal poster fallback",async()=>{
+ const cms=new PluffyCMS(context(),{});
+ const f=new FormData();for(const [k,v] of Object.entries({series:"ps",title:"P.S. I Think, I Like You",synopsis:"Test",episode_count:"40",production_status:"ongoing"}))f.set(k,v);
+ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==","base64");
+ const oldPoster=cms.purchaseCatalog().ps.poster;
+ f.set("featured_poster_file",new File([png],"slider.png",{type:"image/png"}));
+ await cms.saveProfile(f);const id=cms.settings().ps.featuredPoster;
+ assert.match(id,/^m-[a-f0-9]{32}$/);assert.equal(cms.purchaseCatalog().ps.featuredPoster,"");
+ const media=()=>cms.fetch(new Request("https://internal/public-media?id="+id));assert.equal((await media()).status,404);
+ await send(cms,"/profile/publish",{series:"ps"});
+ const published="https://pluffy-studio.tonysigan.workers.dev/api/media/"+id;
+ assert.equal(cms.purchaseCatalog().ps.featuredPoster,published);assert.equal(cms.publicProfiles().ps.featuredPoster,published);
+ assert.equal(cms.purchaseCatalog().ps.poster,oldPoster);assert.deepEqual(Buffer.from(await (await media()).arrayBuffer()),png);
+ const panel=seriesSettingsPanel("ps",cms.settings(),"token");assert.match(panel,/name="featured_poster_file"/);assert.match(panel,/name="remove_featured_poster"/);
+ f.delete("featured_poster_file");await cms.saveProfile(f);assert.equal(cms.settings().ps.featuredPoster,id);
+ f.set("remove_featured_poster","1");await cms.saveProfile(f);assert.equal(cms.purchaseCatalog().ps.featuredPoster,published);
+ await send(cms,"/profile/publish",{series:"ps"});assert.equal(cms.purchaseCatalog().ps.featuredPoster,"");assert.equal(cms.purchaseCatalog().ps.poster,oldPoster);assert.equal((await media()).status,404);
+});

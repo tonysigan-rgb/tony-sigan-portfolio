@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {rea
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const pages=['app','pluffyminis','drama','pluffy-watch','pluffy-explore','pluffy-albums','pluffy-account','pluffy-login','pluffy-notifications','pluffy-unlock','teaser','privacy','terms'];
 test('all public viewer pages include the same dock stylesheet and navigation script',()=>{
- for(const page of pages){const html=read(page+'.html');assert.match(html,/pluffy-dock\.css\?v=20261228-dock/);assert.match(html,/pluffy-dock\.js\?v=20261228-dock/);}
+ for(const page of pages){const html=read(page+'.html');assert.match(html,/pluffy-dock\.css\?v=20261228-noback/);assert.match(html,/pluffy-dock\.js\?v=20261228-dock/);}
  const css=read('pluffy-dock.css');assert.match(css,/position:fixed;z-index:75;bottom:calc\(\.65rem \+ env\(safe-area-inset-bottom,0px\)\);left:50%/);assert.match(css,/\.pluffy-fullscreen \.pluffy-mobile-dock/);assert.match(css,/--portrait-nav:var\(--pluffy-dock-space\)/);
 });
 test('dock active tab and all four destinations correctly reflect viewer routes',()=>{

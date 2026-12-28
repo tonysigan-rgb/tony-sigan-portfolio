@@ -27,22 +27,25 @@ function progress(item){
  const duration=Number(p?.dur),time=Number(item.t);
  return duration>0&&Number.isFinite(time)?Math.min(100,Math.max(0,time/duration*100)):0;
 }
-let featuredKey="";
+const SLIDE_INTERVAL=3000;
+let featuredKey="",stopRotation=null,rotationPaused=!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+function nextFeatured(series,key){const i=series.findIndex(s=>s.key===key);return series.length?series[(i+1)%series.length].key:"";}
 function hero(series,app){
  const s=series.find(x=>x.key===featuredKey)||series.find(x=>first(x))||series[0];
  if(!s)return "";
  featuredKey=s.key;
+ const artwork=s.featuredPoster||s.poster;
  const n=first(s),status=P().seriesReleaseBadge(s.key),url=n?watch(s.key,n,app):details(s.key,app),saved=W().has(s.key);
  return `<article class="ph-feature" aria-label="Featured series">
- <img class="ph-feature-bg" src="${esc(s.poster)}" alt="" aria-hidden="true">
- <img class="ph-feature-art" src="${esc(s.poster)}" alt="${esc(s.title)} poster" fetchpriority="high">
+ <img class="ph-feature-bg" src="${esc(artwork)}" alt="" aria-hidden="true">
+ <img class="ph-feature-art" src="${esc(artwork)}" alt="${esc(s.title)} poster" fetchpriority="high">
  <div class="ph-feature-shade"></div><div class="ph-feature-copy">
  <span class="ph-original">PLUFFYMINIS ORIGINAL</span><h1><a href="${details(s.key,app)}">${esc(s.title)}</a></h1>
  <p class="ph-tags">${esc(s.category??s.tags?.join(" · ")??"Original series")}</p>
  <span class="ph-release${status.live?" ph-out":""}">${esc(status.label)}</span>
  <div class="ph-actions"><a class="ph-play" href="${esc(url)}">${icon("play")}${n?"Play Show":"View Series"}</a><button type="button" class="ph-list" data-watch="${esc(s.key)}" aria-pressed="${saved}" aria-label="${saved?"Remove from":"Add to"} My List">${saved?"✓ My List":"+ My List"}</button></div>
  </div></article>
- <div class="ph-dots" role="group" aria-label="Choose featured series">${series.map(x=>`<button type="button" data-ph-feature="${esc(x.key)}" aria-label="Feature ${esc(x.title)}" aria-pressed="${x.key===s.key}"></button>`).join("")}</div>`;
+ <div class="ph-dots" role="group" aria-label="Choose featured series">${series.map(x=>`<button type="button" data-ph-feature="${esc(x.key)}" aria-label="Feature ${esc(x.title)}" aria-pressed="${x.key===s.key}"></button>`).join("")}${series.length>1?`<button type="button" class="ph-slide-toggle" data-ph-toggle aria-label="${rotationPaused?"Start":"Pause"} automatic slideshow" title="${rotationPaused?"Start":"Pause"} slideshow">${rotationPaused?"▶":"Ⅱ"}</button>`:""}</div>`;
 }
 function history(series,app){
  const rows=(P().seriesHistory?.()||[]).flatMap(item=>{
@@ -56,13 +59,33 @@ const searchMarkup=(series,app)=>`<section id="ph-search" class="ph-search" hidd
 const nav=app=>`<nav class="ph-nav" aria-label="Main navigation"><a href="${app?"app.html#/":"#top"}" aria-current="page">${icon("home")}<span>Home</span></a><a href="pluffy-explore.html${app?"":"?from=web"}">${icon("explore")}<span>Explore</span></a><button type="button" data-ph-search aria-controls="ph-search" aria-expanded="false">${icon("search")}<span>Search</span></button><a href="pluffy-account.html${app?"":"?from=web"}">${icon("profile")}<span>My Pluffy</span></a></nav>`;
 function bind(root,series,app){
  const host=root.querySelector("[data-ph-feature-host]");
- if(host)host.innerHTML=hero(series,app);
+ stopRotation?.();stopRotation=null;
+ if(host){
+   host.innerHTML=hero(series,app);
+   let timer=null,hovered=false,touching=false;
+   const show=()=>{host.innerHTML=hero(series,app);};
+   const clear=()=>{if(timer!==null)clearInterval(timer);timer=null;};
+   const tick=()=>{
+     if(!host.isConnected){clear();return;}
+     const rect=host.getBoundingClientRect();
+     if(rotationPaused||document.hidden||hovered||touching||host.querySelector(":focus-visible")||rect.bottom<=0||rect.top>=window.innerHeight)return;
+     featuredKey=nextFeatured(series,featuredKey);show();
+   };
+   const schedule=()=>{clear();if(series.length>1&&!rotationPaused)timer=setInterval(tick,SLIDE_INTERVAL);};
+   const onClick=e=>{
+     const dot=e.target.closest("[data-ph-feature]"),toggle=e.target.closest("[data-ph-toggle]");
+     if(dot){featuredKey=dot.dataset.phFeature;const keyboard=e.detail===0;show();if(keyboard)host.querySelector('[data-ph-feature][aria-pressed="true"]')?.focus({preventScroll:true});schedule();}
+     if(toggle){const keyboard=e.detail===0;rotationPaused=!rotationPaused;show();if(keyboard)host.querySelector("[data-ph-toggle]")?.focus({preventScroll:true});schedule();}
+   };
+   const enter=e=>{if(e.pointerType==="mouse")hovered=true;},leave=()=>{hovered=false;touching=false;},down=()=>{touching=true;},up=()=>{touching=false;};
+   host.addEventListener("click",onClick);host.addEventListener("pointerenter",enter);host.addEventListener("pointerleave",leave);host.addEventListener("pointerdown",down);host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
+   stopRotation=()=>{clear();host.removeEventListener("click",onClick);host.removeEventListener("pointerenter",enter);host.removeEventListener("pointerleave",leave);host.removeEventListener("pointerdown",down);host.removeEventListener("pointerup",up);host.removeEventListener("pointercancel",up);};
+   schedule();
+ }
  const cont=root.querySelector("[data-ph-resume-host]");
  if(cont)cont.innerHTML=history(series,app);
  const search=root.querySelector("#ph-search"),button=root.querySelector("[data-ph-search]");
- root.querySelectorAll("[data-ph-feature]").forEach(b=>b.addEventListener("click",change));
- function change(e){featuredKey=e.currentTarget.dataset.phFeature;host.innerHTML=hero(series,app);host.querySelectorAll("[data-ph-feature]").forEach(b=>b.addEventListener("click",change));host.querySelector('[aria-pressed="true"][data-ph-feature]')?.focus({preventScroll:true});}
  if(button&&search){button.addEventListener("click",()=>{search.hidden=!search.hidden;button.setAttribute("aria-expanded",String(!search.hidden));if(!search.hidden){search.scrollIntoView({block:"center"});search.querySelector("input").focus({preventScroll:true});}});search.querySelector("input").addEventListener("input",e=>{let count=0;const q=e.target.value.trim().toLowerCase();search.querySelectorAll("[data-ph-search-item]").forEach(a=>{a.hidden=!a.dataset.phQuery.includes(q);if(!a.hidden)count++;});search.querySelector("[data-ph-no-results]").hidden=!!count;});}
 }
-window.PLUFFY_HOME={hero,history,searchMarkup,nav,bind,first,released,progress};
+window.PLUFFY_HOME={hero,history,searchMarkup,nav,bind,first,released,progress,nextFeatured,SLIDE_INTERVAL};
 })();

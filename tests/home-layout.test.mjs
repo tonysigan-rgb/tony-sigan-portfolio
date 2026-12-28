@@ -31,3 +31,23 @@ test('both catalogue routes use common home and preserve existing series, app, a
  }
  const [H]=setup();assert.match(H.nav(true),/pluffy-account\.html/);assert.match(H.searchMarkup(series,true),/data-ph-query="p\.s\. &amp; friends/);
 });
+test('slider chooses dedicated art only for feature and cycles every three seconds',()=>{
+ const [H]=setup([{key:'ps',ep:1,t:20}]);let custom=[{...series[0],featuredPoster:'custom.jpg'},...series.slice(1)];
+ const feature=H.hero(custom,true);assert.match(feature,/class="ph-feature-art" src="custom.jpg"/);assert.match(H.history(custom,true),/src="ps.jpg"/);
+ assert.equal(H.SLIDE_INTERVAL,3000);assert.equal(H.nextFeatured(custom,'ps'),custom[1].key);assert.equal(H.nextFeatured(custom,custom[2].key),'ps');assert.match(feature,/Pause automatic slideshow/);
+ const [Q]=setup();assert.match(Q.hero(series,true),/class="ph-feature-art" src="ps.jpg"/);
+});
+test('automatic slider advances on timer but pauses when tab hidden, pointer over it, or reduced motion is set',()=>{
+ let interval=null,delay=null,cleared=0,hidden=false;const listeners={};
+ const host={isConnected:true,innerHTML:'',getBoundingClientRect:()=>({top:0,bottom:500}),querySelector:()=>null,addEventListener:(n,f)=>listeners[n]=f,removeEventListener(){}};
+ let window={innerHeight:800,matchMedia:()=>({matches:false}),PLUFFY:{episodeDisplayStatus:i=>({out:i===0}),episodes:[{}],seriesEpisodes:{},seriesReleaseBadge:()=>({live:true,label:'OUT'}),seriesHistory:()=>[],isPremium:()=>false},PLUFFY_WATCHLIST:{has:()=>false},PLUFFY_ACCESS:{episodeURL:()=>'/watch'}};
+ const document={get hidden(){return hidden}};
+ runInNewContext(source,{window,document,localStorage:{getItem:()=>null},setInterval:(f,ms)=>{interval=f;delay=ms;return 1},clearInterval:()=>{interval=null;cleared++}});
+ const H=window.PLUFFY_HOME,root={querySelector:s=>s==='[data-ph-feature-host]'?host:null};
+ H.bind(root,series,true);assert.equal(delay,3000);assert.match(host.innerHTML,/P\.S\. &amp; Friends/);
+ interval();assert.match(host.innerHTML,/Other Show/);
+ hidden=true;interval();assert.match(host.innerHTML,/Other Show/);hidden=false;
+ listeners.pointerenter({pointerType:'mouse'});interval();assert.match(host.innerHTML,/Other Show/);listeners.pointerleave();
+ interval();assert.match(host.innerHTML,/Upcoming/);interval();assert.match(host.innerHTML,/P\.S\. &amp; Friends/);
+ host.isConnected=false;interval();assert.equal(cleared,1);
+});

@@ -28,3 +28,7 @@
  html.pluffy-has-dock:is([data-pluffy-page="player"],[data-pluffy-page="viewer"]:has(.watch .stage > #player:not(.landscape))) body{padding-bottom:0}
  html.pluffy-has-dock:is([data-pluffy-page="player"],[data-pluffy-page="viewer"]:has(.watch .stage > #player:not(.landscape))) .pluffy-global-header{display:none}
 }
+
+@media(max-width:680px),(max-width:820px) and (orientation:portrait){
+ html.pluffy-has-dock body[data-pluffy-holiday="browse"] .pluffy-global-back-row{display:none!important}
+}
