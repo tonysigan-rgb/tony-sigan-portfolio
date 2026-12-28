@@ -115,7 +115,7 @@ def main():
         except Exception as exc:
             failed+=1
             row={"series":source["series"],"episode":source["episode"],"status":"audit_error","error_type":type(exc).__name__}
-        print("AUDIT_RESULT "+json.dumps(row,separators=(",",":")),flush=True)
+        print("AUDIT_RESULT "+json.dumps(row,separators=(",",":"),default=lambda value: value.item()),flush=True)
     print("AUDIT_DONE "+str(len(sources))+" failed "+str(failed),flush=True)
     return 1 if failed else 0
 
