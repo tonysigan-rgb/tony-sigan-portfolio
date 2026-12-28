@@ -1,0 +1,39 @@
+name: One-time subtitle accuracy audit
+on:
+  push:
+    branches: [subtitle-audit-20261228]
+    paths:
+      - scripts/audit_subtitles.py
+      - .github/workflows/subtitle-audit.yml
+permissions:
+  contents: read
+concurrency:
+  group: subtitle-audit-20261228
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --global wrangler@4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-large-v3-m2m100-418m-v1
+      - run: python -m pip install --quiet faster-whisper
+      - run: |
+          python -m pip install --quiet "torch>=2.6,<3" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet "transformers>=4.48,<5" sentencepiece
+      - name: Compare all current subtitle tracks to source audio (EP02 first)
+        run: python scripts/audit_subtitles.py
