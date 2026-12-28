@@ -51,3 +51,8 @@ test('automatic slider advances on timer but pauses when tab hidden, pointer ove
  interval();assert.match(host.innerHTML,/Upcoming/);interval();assert.match(host.innerHTML,/P\.S\. &amp; Friends/);
  host.isConnected=false;interval();assert.equal(cleared,1);
 });
+test('soundtrack tiles use compact square artwork alongside playlist title',()=>{
+ const css=readFileSync(new URL('../pluffy-home.css',import.meta.url),'utf8');
+ assert.match(css,/\.series-soundtrack \.soundtrack-card\{display:grid;grid-template-columns:3\.25rem minmax\(0,1fr\)/);
+ assert.match(css,/\.series-soundtrack \.soundtrack-cover\{width:3\.25rem;aspect-ratio:1\/1/);
+});
