@@ -420,7 +420,7 @@
           <div class="swipe-hint" id="swipeHint"></div>
           <div class="subs" id="subs" aria-live="off"></div>
           <div class="st-panel" id="stPanel" role="dialog" aria-label="Soundtrack">
-            <div class="st-head"><img src="assets/epidemic-sound-white.png" alt="Epidemic Sound" /><button id="stClose" aria-label="Close">✕</button></div>
+            <div class="st-head"><strong>Music credits</strong><button id="stClose" aria-label="Close">✕</button></div>
             <small class="k" id="stKicker">SOUNDTRACK</small>
             <div id="stList"></div>
           </div>
@@ -476,7 +476,7 @@
 
     <script>if (/[?&]app=1/.test(location.search)) { document.documentElement.classList.add("in-app"); addEventListener("DOMContentLoaded", () => { const h = document.querySelector(".bar .home"); if (h) { h.href = "app.html#/series/ps"; h.setAttribute("aria-label", "Back to series"); } }); }</script>
     <script src="pluffy-buffering.js?v=1"></script><script src="pluffy-tv.js?v=1"></script><script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-data.js?v=20261221-gateway-v4"></script>
+    <script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-data.js?v=20261231-soundtrack"></script>
     <script src="pluffy-auth.js?v=20261224-youtube-welcome-v1"></script>
     
     <script src="pluffy-features.js?v=1"></script><script src="pluffy-engagement.js?v=1"></script>
@@ -1050,14 +1050,11 @@
       if(document.fonts)document.fonts.ready.then(resetCaptionLayout);
       /* Soundtrack list (songs per episode: window.PLUFFY.soundtrack). Opening it never pauses the episode. */
       const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      // Song title -> its Epidemic Sound page (song.link), or Epidemic Sound's search for that exact song + artist
-      const songUrl = (sg) => sg.link || `https://www.epidemicsound.com/music/search/?term=${encodeURIComponent(`${sg.title} ${((sg.by || [])[0] || [""])[0]}`)}`;
       function renderSoundtrack() {
         const list = (window.PLUFFY.soundtrack || {})[current + 1] || [];
         $("stKicker").textContent = `SOUNDTRACK · EP${pad(current + 1)}`;
-        const link = (a) => `<a href="${esc(a[1] || "https://www.epidemicsound.com/")}" target="_blank" rel="noreferrer">${esc(a[0])}</a>`;
         $("stList").innerHTML = list.length
-          ? `<ol>${list.map((sg) => `<li><b><a href="${esc(songUrl(sg))}" target="_blank" rel="noreferrer">${esc(sg.title)}</a></b><span>${(sg.by || []).map(link).join(", ")}${sg.feat && sg.feat.length ? ` feat. ${sg.feat.map(link).join(", ")}` : ""}</span></li>`).join("")}</ol>`
+          ? `<ol>${list.map(sg=>`<li><b>${esc(sg.title)}</b><span>${esc((sg.by||[]).map(a=>a[0]).join(", "))}${sg.feat?.length?" feat. "+esc(sg.feat.map(a=>a[0]).join(", ")):""}</span><span>${window.PLUFFY.musicLinks(sg).map(({provider,url})=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(provider)} ↗</a>`).join(" · ")}</span></li>`).join("")}</ol>`
           : `<p class="none">Songs for this episode coming soon.</p>`;
       }
       function setSoundtrack(open) {

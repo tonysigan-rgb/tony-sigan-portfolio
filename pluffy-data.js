@@ -234,6 +234,34 @@ window.PLUFFY.soundtrack = {
     if(typeof raw!=="string"||!raw)return "";
     try{const u=new URL(raw);return u.protocol==="https:"&&["www.epidemicsound.com","epidemicsound.com"].includes(u.hostname)&&!u.username&&!u.password&&!u.port&&/^\/playlist\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)?u.href:"";}catch{return "";}
   };
+  function musicURL(value,platform,kind){
+  if(typeof value!=="string"||!value)return "";
+  try{
+    const u=new URL(value),h=u.hostname;
+    if(u.protocol!=="https:"||u.username||u.password||u.port)return "";
+    const id="[A-Za-z0-9_-]+",yt=/^[A-Za-z0-9_-]{11}$/;
+    if(platform==="spotify"&&h==="open.spotify.com"&&new RegExp("^/(?:intl-[a-z-]+/)?"+(kind==="playlist"?"playlist":"track")+"/"+id+"/?$").test(u.pathname))return u.href;
+    if(platform==="youtube"&&["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com"].includes(h)){
+      if(kind==="playlist"&&["/playlist","/watch"].includes(u.pathname)&&new RegExp("^"+id+"$").test(u.searchParams.get("list")||""))return u.href;
+      if(kind==="track"&&((u.pathname==="/watch"&&yt.test(u.searchParams.get("v")||""))||(/^\/shorts\/[A-Za-z0-9_-]{11}\/?$/.test(u.pathname))))return u.href;
+    }
+    if(platform==="youtube"&&kind==="track"&&h==="youtu.be"&&yt.test(u.pathname.slice(1)))return u.href;
+    if(platform==="epidemic"&&["www.epidemicsound.com","epidemicsound.com"].includes(h)&&new RegExp("^/"+(kind==="playlist"?"playlist":"music/tracks")+"/"+id+"/?$").test(u.pathname))return u.href;
+  }catch{}
+  return "";
+}
+  P.musicLinks=track=>{
+    const links=[];
+    for(const [provider,platform,raw] of [["Epidemic Sound","epidemic",track?.link],["Spotify","spotify",track?.spotifyLink||track?.link],["YouTube","youtube",track?.youtubeLink||track?.link]]){
+      const url=musicURL(raw,platform,"track");if(url)links.push({provider,url});
+    }
+    return links;
+  };
+  P.seriesSoundtrackPlaylists=key=>[
+    {provider:"Epidemic Sound",url:P.seriesSoundtrackPlaylist(key)},
+    {provider:"Spotify",url:musicURL(P.catalog?.[key]?.spotifyPlaylist,"spotify","playlist")},
+    {provider:"YouTube",url:musicURL(P.catalog?.[key]?.youtubePlaylist,"youtube","playlist")}
+  ].filter(x=>x.url);
   P.seriesSoundtrackCover=key=>safeImage(P.catalog?.[key]?.soundtrackCover);
   P.seriesReleaseBadge=key=>{const count=P.seriesReleaseCount(key);return {count,live:count>0,label:count===null?"CHECK AVAILABILITY":count===0?"UPCOMING":count===1?"1 EPISODE OUT NOW":count+" EPISODES OUT NOW"};};
   P.isPremium=(key,n)=>{const cfg=P.catalog[key];return cfg?(Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(n):n>cfg.free&&n<=cfg.count):Number.isInteger(n)&&n>=9&&n<=(key==="ps"?40:999);};

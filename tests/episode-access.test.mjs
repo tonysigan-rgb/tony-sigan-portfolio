@@ -548,3 +548,43 @@ test("featured slider artwork is a separate published image, with independent re
  f.set("remove_featured_poster","1");await cms.saveProfile(f);assert.equal(cms.purchaseCatalog().ps.featuredPoster,published);
  await send(cms,"/profile/publish",{series:"ps"});assert.equal(cms.purchaseCatalog().ps.featuredPoster,"");assert.equal(cms.purchaseCatalog().ps.poster,oldPoster);assert.equal((await media()).status,404);
 });
+
+test("Spotify and YouTube playlists publish independently, preserve existing Epidemic links and reject unsafe URLs",async()=>{
+ const cms=new PluffyCMS(context(),{}), f=new FormData();
+ const spotify="https://open.spotify.com/playlist/SpotifyExample",youtube="https://www.youtube.com/playlist?list=PLExample";
+ for(const [k,v] of Object.entries({series:"ps",title:cms.settings().ps.title,synopsis:"Test",episode_count:"40",production_status:"ongoing",spotify_playlist:spotify,youtube_playlist:youtube}))f.set(k,v);
+ const previous=cms.purchaseCatalog().ps.soundtrackPlaylist;
+ await cms.saveProfile(f);
+ assert.equal(cms.purchaseCatalog().ps.spotifyPlaylist,"");
+ assert.equal(cms.settings().ps.spotifyPlaylist,spotify);
+ await send(cms,"/profile/publish",{series:"ps"});
+ assert.equal(cms.purchaseCatalog().ps.spotifyPlaylist,spotify);
+ assert.equal(cms.purchaseCatalog().ps.youtubePlaylist,youtube);
+ assert.equal(cms.purchaseCatalog().ps.soundtrackPlaylist,previous);
+ assert.match(seriesSettingsPanel("ps",cms.settings(),"token"),/name="spotify_playlist"/);
+ assert.match(seriesSettingsPanel("ps",cms.settings(),"token"),/name="youtube_playlist"/);
+ f.set("spotify_playlist","https://open.spotify.com.evil.test/playlist/abc");await assert.rejects(cms.saveProfile(f),/official Spotify playlist/);
+ f.set("spotify_playlist","");await cms.saveProfile(f);await send(cms,"/profile/publish",{series:"ps"});
+ assert.equal(cms.purchaseCatalog().ps.spotifyPlaylist,"");
+ assert.equal(cms.purchaseCatalog().ps.youtubePlaylist,youtube);
+});
+test("Episode songs may have Spotify and YouTube links without Epidemic Sound",async()=>{
+ const cms=new PluffyCMS(context(),{}),env={CMS:stub(cms),VIDEOS:r2([])};
+ const f=form(3,"guest");f.set("song_title","Original song");f.set("song_singer","Independent artist");f.set("song_link","");
+ f.set("song_spotify","https://open.spotify.com/track/SpotifyExample");f.set("song_youtube","https://youtu.be/abcdefghijk");
+ await saveCMS(f,env);
+ const [track]=cms.purchaseCatalog().ps.episodeInfo[3].tracks;
+ assert.equal(track.spotifyLink,"https://open.spotify.com/track/SpotifyExample");assert.equal(track.youtubeLink,"https://youtu.be/abcdefghijk");
+ f.set("song_youtube","https://youtube.com.evil.test/watch?v=abcdefghijk");await assert.rejects(saveCMS(f,env),/official YouTube track/);
+});
+test("Viewer renders only configured official playlist and song links",()=>{
+ const scope={window:{},localStorage:{getItem:()=>null,setItem:()=>{}},sessionStorage:{getItem:()=>null,setItem:()=>{}},location:{pathname:"/app.html"},URL,URLSearchParams,Date,console};
+ runInNewContext(readFileSync(new URL("../pluffy-data.js",import.meta.url),"utf8"),scope);
+ const P=scope.window.PLUFFY;
+ P.catalog={ps:{soundtrackPlaylist:"",spotifyPlaylist:"https://open.spotify.com/playlist/example",youtubePlaylist:"https://youtube.com/playlist?list=PLexample"}};
+ assert.equal(P.seriesSoundtrackPlaylists("ps").map(p=>p.provider).join(","),"Spotify,YouTube");
+ P.catalog.ps.youtubePlaylist="https://youtube.com.evil.test/playlist?list=PLexample";
+ assert.equal(P.seriesSoundtrackPlaylists("ps").map(p=>p.provider).join(","),"Spotify");
+ assert.equal(P.musicLinks({link:"https://youtu.be/abcdefghijk",spotifyLink:"https://open.spotify.com/track/abc"}).map(p=>p.provider).join(","),"Spotify,YouTube");
+ assert.equal(P.musicLinks({link:"javascript:alert(1)",youtubeLink:"https://youtube.com.evil.test/watch?v=abcdefghijk"}).length,0);
+});

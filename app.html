@@ -143,7 +143,7 @@
     <script src="pluffy-fit-titles.js?v=1"></script>
     <script src="pluffy-library.js?v=20261219-shared-header"></script>
     <script src="pluffy-analytics.js?v=2"></script>
-    <script src="pluffy-data.js?v=20261228-slider"></script>
+    <script src="pluffy-data.js?v=20261231-soundtrack"></script>
     <script src="pluffy-auth.js?v=20261224-youtube-welcome-v1"></script>
     
     <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
@@ -214,7 +214,7 @@
       const seriesCard=(s,showUniverse=true)=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${releaseBadge(s).live?" released-badge":" dark"}">${releaseBadge(s).label}</span><h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><div class="small ph-genre" data-fit-title>${esc(s.category??s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div>${showUniverse&&s.universe?`<p class="universe-label">${esc(s.universe)}</p>`:""}</a>${saveButton(s)}</div>`;
       const FOOTER = `<p class="footer">© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK<br><a href="privacy.html" style="display:inline-block;padding:.6rem;color:inherit;text-decoration:underline">Privacy &amp; analytics settings</a></p>`;
 
-      const soundtrackCard=s=>{const url=availability.seriesSoundtrackPlaylist(s.key),cover=availability.seriesSoundtrackCover(s.key)||s.poster||"";return url?`<a class="soundtrack-card" data-soundtrack-series="${esc(s.key)}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(s.title)} playlist on Epidemic Sound"><div class="soundtrack-cover"><span class="soundtrack-disc" aria-hidden="true"></span>${cover?`<img src="${esc(cover)}" alt="" loading="lazy" onerror="this.hidden=true">`:""}<span class="soundtrack-open" aria-hidden="true">↗</span></div><div class="soundtrack-copy"><h3>${esc(s.title)}</h3><p>Epidemic Sound playlist</p></div></a>`:"";};
+      const soundtrackCard=s=>{const cover=availability.seriesSoundtrackCover(s.key)||s.poster||"";return availability.seriesSoundtrackPlaylists(s.key).map(({provider,url})=>`<a class="soundtrack-card" data-soundtrack-series="${esc(s.key)}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(s.title)} playlist on ${esc(provider)}"><div class="soundtrack-cover"><span class="soundtrack-disc" aria-hidden="true"></span>${cover?`<img src="${esc(cover)}" alt="" loading="lazy" onerror="this.hidden=true">`:""}<span class="soundtrack-open" aria-hidden="true">↗</span></div><div class="soundtrack-copy"><h3>${esc(s.title)}</h3><p>${esc(provider)} playlist</p></div></a>`).join("");};
       const soundtrackSection=series=>{const cards=series.map(soundtrackCard).join("");return cards?`<section class="series-soundtrack" id="soundtrack" aria-labelledby="series-soundtrack-title"><h2 id="series-soundtrack-title">Soundtrack</h2><div class="soundtrack-grid">${cards}</div></section>`:"";};
 
       function library() {
