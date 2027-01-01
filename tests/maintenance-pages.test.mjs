@@ -5,7 +5,7 @@ import {onRequest,MAINTENANCE_HTML} from "../functions/_middleware.js";
 test("streaming Pages middleware returns HTTP 503 if off, passes through when on, and excludes policy pages, assets and personal portfolio",async()=>{
  const originalFetch=globalThis.fetch;
  let live=false,passed=0,read=0;
- globalThis.fetch=async()=>{read++;return Response.json({live});};
+ globalThis.fetch=async url=>{read++;assert.equal(new URL(url).searchParams.get("site"),"primary");return Response.json({live});};
  const ctx=(path,host="pluffyminis.tonysiganlapok.com",method="GET")=>({
    request:new Request("https://"+host+path,{method}),
    env:{ASSETS:{fetch:async()=>new Response("<h1>Pluffyminis maintenance</h1>",{headers:{"Content-Type":"text/html"}})}},
@@ -32,5 +32,5 @@ test("all streaming entry pages load the maintenance guard and the maintenance s
  const guard=readFileSync(new URL("../pluffy-maintenance.js",import.meta.url),"utf8");
  assert.doesNotThrow(()=>new Function(guard));assert.match(guard,/setInterval\(check,15000\)/);assert.match(guard,/media\.pause\(\)/);
  const maintenance=readFileSync(new URL("../maintenance.html",import.meta.url),"utf8");
- assert.match(maintenance,/setInterval\(check,15000\)/);assert.match(maintenance,/Your account and purchases are safe/);
+ assert.match(maintenance,/setInterval\(check,15000\)/);assert.match(maintenance,/Your account and purchases are safe/);assert.match(maintenance,/id="alternate"/);assert.match(maintenance,/details=1/);
 });
