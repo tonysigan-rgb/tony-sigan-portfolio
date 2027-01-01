@@ -9,7 +9,7 @@ registerHooks({resolve(specifier, context, next) {
   if(specifier==='cloudflare:workers')return {url:'data:text/javascript,export class DurableObject {}',shortCircuit:true};
   return next(specifier,context);
 }});
-const {PluffyCMS,episodeAccess,premiumEpisodeNumbers,saveCMS,cmsPanel,seriesSettingsPanel}=await import('../cloudflare/studio-cms.js');
+const {PluffyCMS,episodeAccess,premiumEpisodeNumbers,saveCMS,cmsPanel,soundtrackPanel,soundtrackSeriesPanel,seriesSettingsPanel}=await import('../cloudflare/studio-cms.js');
 const {isPremium,verifiedSession,freeVideo,freeWatch,signFreeTicket,validFreeTicket,paidAvailability,protectFreeEpisode}=await import('../cloudflare/payments.js');
 const {PluffyViewerData}=await import('../cloudflare/viewer-features.js');
 
@@ -587,4 +587,27 @@ test("Viewer renders only configured official playlist and song links",()=>{
  assert.equal(P.seriesSoundtrackPlaylists("ps").map(p=>p.provider).join(","),"Spotify");
  assert.equal(P.musicLinks({link:"https://youtu.be/abcdefghijk",spotifyLink:"https://open.spotify.com/track/abc"}).map(p=>p.provider).join(","),"Spotify,YouTube");
  assert.equal(P.musicLinks({link:"javascript:alert(1)",youtubeLink:"https://youtube.com.evil.test/watch?v=abcdefghijk"}).length,0);
+});
+
+test("dedicated soundtrack editor preserves video metadata and vice versa",async()=>{
+ const cms=new PluffyCMS(context(),{}),env={CMS:stub(cms),VIDEOS:r2()};
+ const video=form(11,"paid");video.set("section","video");video.delete("song_form");video.set("name","Original title");video.set("release","2099-01-01");await saveCMS(video,env);
+ const music=new FormData();for(const [k,v] of Object.entries({section:"soundtrack",series:"ps",episode:"11",song_form:"1",song_title:"Test track",song_singer:"Test artist",song_link:"https://www.epidemicsound.com/music/tracks/test-track/",song_spotify:"https://open.spotify.com/embed/track/AAAAAAAAAAAAAAAAAAAAAA",song_youtube:""}))music.set(k,v);
+ await saveCMS(music,env);
+ let saved=cms.episodes("ps")[11];assert.equal(saved.access,"paid");assert.equal(saved.name,"Original title");assert.equal(saved.release,"2099-01-01");assert.equal(saved.tracks[0].title,"Test track");assert.equal(saved.tracks[0].spotifyLink,"https://open.spotify.com/embed/track/AAAAAAAAAAAAAAAAAAAAAA");
+ video.set("name","Updated title");await saveCMS(video,env);saved=cms.episodes("ps")[11];assert.equal(saved.name,"Updated title");assert.equal(saved.tracks[0].title,"Test track");
+ const videoHtml=cmsPanel("ps",cms.settings(),cms.episodes("ps"),11,"token");assert.match(videoHtml,/Video Episode Manager/);assert.doesNotMatch(videoHtml,/name="song_title"/);
+ const musicHtml=soundtrackPanel("ps",cms.settings(),cms.episodes("ps"),11,"token");assert.match(musicHtml,/name="section" value="soundtrack"/);assert.match(musicHtml,/Test track/);assert.doesNotMatch(musicHtml,/name="episode_access"/);assert.match(soundtrackSeriesPanel(cms.settings()),/#soundtrack/);
+ video.set("action","reset");await saveCMS(video,env);assert.equal(cms.episodes("ps")[11].tracks[0].title,"Test track");
+});
+
+test("one song sources box detects five platforms, preserves old credits and rejects unsafe links",async()=>{
+ const cms=new PluffyCMS(context(),{}),env={CMS:stub(cms),VIDEOS:r2()};
+ const f=new FormData();for(const [k,v] of Object.entries({section:"soundtrack",series:"ps",episode:"11",song_form:"1",source_form:"1",song_title:"Example",song_singer:"Artist",song_sources:["https://www.epidemicsound.com/music/tracks/example/","https://open.spotify.com/embed/track/AAAAAAAAAAAAAAAAAAAAAA","https://www.youtube.com/embed/AAAAAAAAAAA","https://embed.music.apple.com/my/song/example/123456","https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F123456&auto_play=true"].join("\n")}))f.set(k,v);
+ await saveCMS(f,env);
+ const song=cms.episodes("ps")[11].tracks[0];assert.equal(song.sources.length,5);assert.match(song.appleMusicLink,/embed.music.apple.com/);assert.match(song.soundcloudLink,/auto_play=false/);
+ const html=soundtrackPanel("ps",cms.settings(),cms.episodes("ps"),11,"token");assert.match(html,/name="song_sources"/);assert.doesNotMatch(html,/name="song_spotify"|name="song_youtube"|name="song_link"/);
+ const code=readFileSync(new URL("../pluffy-data.js",import.meta.url),"utf8"),w={};runInNewContext(code,{window:w,URL,URLSearchParams});assert.equal(w.PLUFFY.musicLinks(song).length,5);
+ f.set("song_sources","https://evil.example/song");await assert.rejects(saveCMS(f,env),/official Epidemic Sound/);
+ assert.equal(cms.episodes("ps")[11].tracks[0].sources.length,5);
 });
