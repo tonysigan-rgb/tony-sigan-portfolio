@@ -75,6 +75,10 @@ jobs:
                 const r=await fetch(host+"/pluffy-watch.html?deploy="+process.env.GITHUB_SHA,{cache:"no-store",signal:AbortSignal.timeout(10000)});
                 const html=await r.text();
                 if(r.ok&&html.includes('data-pluffy-page="viewer"')&&html.includes("pluffy-engagement.js?v=1")){ok=true;break;}
+                if(r.status===503&&r.headers.get("X-Pluffy-Site-Gate")==="maintenance"&&html.includes("We're making a few updates.")){
+                  const status=await fetch("https://pluffy-studio.tonysigan.workers.dev/api/site-status?site=primary",{cache:"no-store",signal:AbortSignal.timeout(5000)});
+                  if(status.ok&&(await status.json()).live===false){ok=true;console.log("Primary intentionally in maintenance; gate verified.");break;}
+                }
               }catch{}
               await new Promise(done=>setTimeout(done,3500));
             }
