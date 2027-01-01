@@ -418,9 +418,9 @@ html[data-pluffy-theme="day"] .watch .episode-ost-row,html[data-pluffy-theme="da
  }
 })();
 </script>
-<script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-auth.js?v=20261224-youtube-welcome-v1"></script><script src="pluffy-engagement.js?v=1"></script><script src="pluffy-buffering.js?v=1"></script><script src="pluffy-tv.js?v=1"></script><script src="pluffy-watch.js?rev=20270101-art"></script><script src="pluffy-watchlist.js?v=2"></script>
+<script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20270101-domain"></script><script src="pluffy-auth.js?v=20261224-youtube-welcome-v1"></script><script src="pluffy-engagement.js?v=1"></script><script src="pluffy-buffering.js?v=1"></script><script src="pluffy-tv.js?v=1"></script><script src="pluffy-watch.js?rev=20270101-art"></script><script src="pluffy-watchlist.js?v=2"></script>
 <script src="pluffy-fit-titles.js?v=1"></script>
-<script src="pluffy-data.js?v=20270101-sources"></script>
+<script src="pluffy-data.js?v=20270101-domain"></script>
 <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
 <script src="pluffy-library.js?v=20261219-shared-header"></script>
 <script>
@@ -445,7 +445,7 @@ html[data-pluffy-theme="day"] .watch .episode-ost-row,html[data-pluffy-theme="da
     const row=document.createElement("li");
     if(!title){row.className="episode-ost-empty";row.textContent=item.textContent;fragment.append(row);continue;}
     row.className="episode-ost-row";
-    const art=document.createElement("img");art.className="episode-ost-art";art.alt="";art.loading="lazy";const cover=list.dataset.cover||"drama-icon.png";art.src=/^(https:\/\/pluffy-studio\.tonysigan\.workers\.dev\/api\/media\/m-[a-f0-9]{32}|https:\/\/tonysigan-rgb\.github\.io\/tony-sigan-portfolio\/assets\/projects\/[A-Za-z0-9_.%-]+|drama-icon\.png)$/.test(cover)?cover:"drama-icon.png";row.append(art);queueMicrotask(()=>window.PLUFFY?.loadTrackArtwork?.(art,links.map(a=>({provider:a.textContent.replace(/\s*↗\s*$/,"").trim(),url:a.href}))));
+    const art=document.createElement("img");art.className="episode-ost-art";art.alt="";art.loading="lazy";const cover=list.dataset.cover||"drama-icon.png",relative=cover.replace(/^https:\/\/(?:pluffyminis\.tonysiganlapok\.com\/|tonysigan-rgb\.github\.io\/tony-sigan-portfolio\/)/,"");art.src=/^(https:\/\/pluffy-studio\.tonysigan\.workers\.dev\/api\/media\/m-[a-f0-9]{32}|assets\/projects\/[A-Za-z0-9_.%-]+|drama-icon\.png)$/.test(relative)?relative:"drama-icon.png";row.append(art);queueMicrotask(()=>window.PLUFFY?.loadTrackArtwork?.(art,links.map(a=>({provider:a.textContent.replace(/\s*↗\s*$/,"").trim(),url:a.href}))));
     const name=document.createElement("strong");
     if(links.length){const a=document.createElement("a");a.className="episode-ost-title";external(a,links[0].href);a.textContent=title.textContent;a.insertAdjacentHTML("beforeend"," "+arrow);name.append(a);}else name.textContent=title.textContent;
     row.append(name);
