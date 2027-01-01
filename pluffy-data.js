@@ -249,16 +249,59 @@ window.PLUFFY.soundtrack = {
       if(kind==="track"&&((u.pathname==="/watch"&&yt.test(u.searchParams.get("v")||""))||(/^\/shorts\/[A-Za-z0-9_-]{11}\/?$/.test(u.pathname))))return u.href;
     }
     if(platform==="youtube"&&kind==="track"&&h==="youtu.be"&&yt.test(u.pathname.slice(1)))return u.href;
+    if(kind==="track"&&platform==="apple"&&["music.apple.com","embed.music.apple.com"].includes(h)&&/^\/[a-z]{2}\/(?:song|album)\/[^/]+\/\d+\/?$/i.test(u.pathname)){
+      const track=u.searchParams.get("i");if(u.pathname.includes("/album/")&&!/^\d+$/.test(track||""))return "";
+      return u.origin+u.pathname+(track&&/^\d+$/.test(track)?"?i="+track:"");
+    }
+    if(kind==="track"&&platform==="soundcloud"){
+      if(["soundcloud.com","www.soundcloud.com"].includes(h)&&/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?$/.test(u.pathname))return u.href;
+      if(["on.soundcloud.com","snd.sc"].includes(h)&&/^\/[A-Za-z0-9_-]+\/?$/.test(u.pathname))return u.href;
+      if(h==="w.soundcloud.com"&&/^\/player\/?$/.test(u.pathname)){
+        const nested=new URL(u.searchParams.get("url")||"");if(nested.username||nested.password||nested.port||!["https:","http:"].includes(nested.protocol))return "";
+        const valid=nested.hostname==="api.soundcloud.com"&&/^\/tracks\/\d+\/?$/.test(nested.pathname)||nested.hostname==="soundcloud.com"&&/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?$/.test(nested.pathname);
+        if(valid){nested.protocol="https:";const player=new URL("https://w.soundcloud.com/player/");player.searchParams.set("url",nested.origin+nested.pathname);player.searchParams.set("show_artwork","true");player.searchParams.set("auto_play","false");return player.href;}
+      }
+    }
     if(platform==="epidemic"&&["www.epidemicsound.com","epidemicsound.com"].includes(h)&&new RegExp("^/"+(kind==="playlist"?"playlist":"music/tracks")+"/"+id+"/?$").test(u.pathname))return u.href;
   }catch{}
   return "";
 }
+  const providers=[["Epidemic Sound","epidemic"],["Spotify","spotify"],["YouTube","youtube"],["Apple Music","apple"],["SoundCloud","soundcloud"]];
+  P.musicEmbedSource=value=>{
+    for(const [,p] of providers){const url=musicURL(value,p,"track");if(!url)continue;const u=new URL(url);
+      if(p==="spotify"&&u.pathname.startsWith("/embed/track/")||p==="youtube"&&u.pathname.startsWith("/embed/")||p==="apple"&&u.hostname==="embed.music.apple.com"||p==="soundcloud"&&u.hostname==="w.soundcloud.com")return url;
+    }return "";
+  };
   P.musicLinks=track=>{
+    const raw=[...(Array.isArray(track?.sources)?track.sources:[]),track?.link,track?.spotifyLink,track?.youtubeLink,track?.appleMusicLink,track?.soundcloudLink];
     const links=[];
-    for(const [provider,platform,raw] of [["Epidemic Sound","epidemic",track?.link],["Spotify","spotify",track?.spotifyLink||track?.link],["YouTube","youtube",track?.youtubeLink||track?.link]]){
-      const url=musicURL(raw,platform,"track");if(url)links.push({provider,url});
+    for(const [provider,platform] of providers){
+      const matches=raw.map(v=>musicURL(v,platform,"track")).filter(Boolean);
+      const url=matches.find(P.musicEmbedSource)||matches[0];if(url)links.push({provider,url});
     }
     return links;
+  };
+  // Artwork metadata only. A series cover is always available as a visual fallback.
+  const artCache=new Map();
+  const metadata=(url)=>{try{return fetch(url,{credentials:"omit",...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(4000)}:{})}).then(r=>r.ok?r.json():null).catch(()=>null);}catch{return Promise.resolve(null);}};
+  const safeImageURL=(value,domain)=>{try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&domain(u.hostname)?u.href:"";}catch{return "";}};
+  async function trackArtworkURL(links){
+    const sp=(links||[]).find(p=>p.provider==="Spotify"&&musicURL(p.url,"spotify","track"));
+    if(sp){
+      const id=new URL(sp.url).pathname.match(/\/track\/([A-Za-z0-9]+)\/?$/)?.[1];
+      if(id){const key="sp:"+id;if(!artCache.has(key))artCache.set(key,metadata("https://open.spotify.com/oembed?url="+encodeURIComponent("https://open.spotify.com/track/"+id)).then(v=>safeImageURL(v?.thumbnail_url,h=>h==="i.scdn.co"||h.endsWith(".spotifycdn.com")||h==="mosaic.scdn.co")));const art=await artCache.get(key);if(art)return art;}
+    }
+    const yt=(links||[]).find(p=>p.provider==="YouTube"&&musicURL(p.url,"youtube","track"));
+    if(yt){const u=new URL(yt.url);const id=u.hostname==="youtu.be"?u.pathname.slice(1):u.pathname==="/watch"?u.searchParams.get("v"):u.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})\/?$/)?.[1];if(/^[A-Za-z0-9_-]{11}$/.test(id||""))return "https://i.ytimg.com/vi/"+id+"/mqdefault.jpg";}
+    const apple=(links||[]).find(p=>p.provider==="Apple Music"&&musicURL(p.url,"apple","track"));
+    if(apple){const u=new URL(apple.url),id=u.searchParams.get("i")||u.pathname.match(/\/(\d+)\/?$/)?.[1],country=u.pathname.split("/")[1];if(/^\d+$/.test(id||"")){const key="am:"+country+":"+id;if(!artCache.has(key))artCache.set(key,metadata("https://itunes.apple.com/lookup?id="+id+"&country="+encodeURIComponent(country)).then(v=>safeImageURL(v?.results?.find(x=>String(x.trackId)===id)?.artworkUrl100,h=>h==="mzstatic.com"||h.endsWith(".mzstatic.com"))));const art=await artCache.get(key);if(art)return art;}}
+    const sc=(links||[]).find(p=>p.provider==="SoundCloud"&&musicURL(p.url,"soundcloud","track"));
+    if(sc){const u=new URL(sc.url),url=u.hostname==="w.soundcloud.com"?u.searchParams.get("url"):u.href,key="sc:"+url;if(!artCache.has(key))artCache.set(key,metadata("https://soundcloud.com/oembed?format=json&url="+encodeURIComponent(url)).then(v=>safeImageURL(v?.thumbnail_url,h=>h==="sndcdn.com"||h.endsWith(".sndcdn.com"))));const art=await artCache.get(key);if(art)return art;}
+    return "";
+  }
+  P.loadTrackArtwork=(img,links)=>{
+    if(!img)return;const fallback=img.getAttribute("src")||"drama-icon.png";
+    trackArtworkURL(links).then(url=>{if(!url||!img.isConnected)return;img.addEventListener("error",()=>{img.src=fallback;},{once:true});img.src=url;}).catch(()=>{});
   };
   P.seriesSoundtrackPlaylists=key=>[
     {provider:"Epidemic Sound",url:P.seriesSoundtrackPlaylist(key)},
