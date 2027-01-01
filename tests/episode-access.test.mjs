@@ -611,3 +611,13 @@ test("one song sources box detects five platforms, preserves old credits and rej
  f.set("song_sources","https://evil.example/song");await assert.rejects(saveCMS(f,env),/official Epidemic Sound/);
  assert.equal(cms.episodes("ps")[11].tracks[0].sources.length,5);
 });
+
+test("bundled artwork works on the primary custom domain and the backup origin",()=>{
+ const cms=new PluffyCMS(context(),{});
+ assert.match(cms.purchaseCatalog().ps.playerLogo,/^https:\/\/pluffyminis\.tonysiganlapok\.com\//);
+ const w={};runInNewContext(readFileSync(new URL("../pluffy-data.js",import.meta.url),"utf8"),{window:w,URL,URLSearchParams});
+ const P=w.PLUFFY;
+ P.catalog={ps:{soundtrackCover:"https://pluffyminis.tonysiganlapok.com/assets/projects/test.jpg"},legacy:{soundtrackCover:"https://tonysigan-rgb.github.io/tony-sigan-portfolio/assets/projects/test.jpg"}};
+ assert.equal(P.seriesSoundtrackCover("ps"),"assets/projects/test.jpg");
+ assert.equal(P.seriesSoundtrackCover("legacy"),"assets/projects/test.jpg");
+});
