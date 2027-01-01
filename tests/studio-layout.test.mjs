@@ -76,12 +76,34 @@ test("site status is admin-only, durable, and does not take Studio or read-only 
   assert.equal(response.status,503,route);assert.equal((await response.json()).maintenance,true);
  }
  const home=await worker.fetch(request("/",{headers:{Cookie:cookie}}),env);assert.equal(home.status,200);
- const markup=await home.text();assert.match(markup,/role="switch" aria-label="Website live" aria-checked="false"/);
+ const markup=await home.text();assert.match(markup,/role="switch" aria-label="Primary website live" aria-checked="false"/);
  assert.equal((await worker.fetch(request("/api/paid-availability"),env)).status,200);
  assert.equal((await change("1",token)).status,303);
  assert.equal((await (await status()).json()).live,true);
  const on=await worker.fetch(request("/",{headers:{Cookie:cookie}}),env);
- assert.match(await on.text(),/role="switch" aria-label="Website live" aria-checked="true"/);
+ assert.match(await on.text(),/role="switch" aria-label="Primary website live" aria-checked="true"/);
+});
+
+test("primary and GitHub backup switches are independent; active fallback remains usable",async()=>{
+ const primary="https://pluffyminis.tonysiganlapok.com",backup="https://tonysigan-rgb.github.io";
+ const headers={Cookie:cookie,"Content-Type":"application/x-www-form-urlencoded",Origin:"https://studio.test"};
+ const token=(await (await worker.fetch(request("/csrf",{headers:{Cookie:cookie}}),env)).json()).csrf;
+ const change=(site,live)=>worker.fetch(request("/cms/site-status",{method:"POST",headers,body:new URLSearchParams({site,live,csrf:token})}),env);
+ const status=async(origin,query="")=>(await (await worker.fetch(request("/api/site-status"+query,{headers:origin?{Origin:origin}:{}}),env)).json());
+ const media=async(origin,query="")=>worker.fetch(request("/api/free-video?ep=1"+query,{headers:origin?{Origin:origin}:{}}),env);
+ try{
+  assert.equal((await change("backup","0")).status,303);assert.equal((await status(primary)).live,true);assert.equal((await status(backup)).live,false);
+  assert.equal((await status(backup,"?details=1")).alternateUrl,primary+"/");
+  assert.equal((await media(backup)).status,503);assert.notEqual((await media(primary)).status,503);
+  assert.equal((await change("backup","1")).status,303);assert.equal((await change("primary","0")).status,303);
+  assert.equal((await status(primary)).live,false);assert.equal((await status(backup)).live,true);
+  assert.equal((await status(undefined,"?site=primary")).live,false);assert.equal((await status(undefined,"?site=backup")).live,true);
+  assert.match((await status(primary,"?details=1")).alternateUrl,/github\.io/);
+  assert.equal((await media(primary,"&site=backup")).status,503);
+  assert.equal((await media(undefined,"&site=primary")).status,503);assert.notEqual((await media(undefined,"&site=backup")).status,503);
+  const home=await (await worker.fetch(request("/",{headers:{Cookie:cookie}}),env)).text();
+  assert.match(home,/aria-label="Primary website live" aria-checked="false"/);assert.match(home,/aria-label="GitHub backup live" aria-checked="true"/);
+ }finally{await change("primary","1");await change("backup","1");}
 });
 
 test("festive theme is durable, defaults to New Year, and is exclusive of the maintenance controls",async()=>{
