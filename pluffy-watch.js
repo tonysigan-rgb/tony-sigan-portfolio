@@ -209,7 +209,7 @@ document.addEventListener("fullscreenchange",()=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePanels();if(player.classList.contains("immersive"))exitImmersive();}else if(e.target===document.body&&ready&&e.key===" "){e.preventDefault();togglePlay();}});
 $("retry").onclick=()=>location.reload();
-function sourceURL(url){const u=new URL(url);if(u.origin!=="https://pluffy-studio.tonysigan.workers.dev"||!["/api/free-video","/api/premium-video"].includes(u.pathname))throw Error("Unexpected playback link.");return u.href;}
+function sourceURL(url){const u=new URL(url);if(u.origin!=="https://pluffy-studio.tonysigan.workers.dev"||!["/api/free-video","/api/premium-video"].includes(u.pathname))throw Error("Unexpected playback link.");if(location.hostname==="tonysigan-rgb.github.io")u.searchParams.set("site","backup");else if(location.hostname==="pluffyminis.tonysiganlapok.com"||location.hostname.endsWith(".pluffyminis.pages.dev")||location.hostname==="pluffyminis.pages.dev")u.searchParams.set("site","primary");return u.href;}
 function signIn(paid){video.pause();video.removeAttribute("src");ready=false;$("login").hidden=false;status("Sign in to continue this episode.");if(!$("loginStart").dataset.mounted){$("loginStart").dataset.mounted="1";A.mount($("loginStart"),$("googleButton"),person=>{if(person?.persistent===false){status("Enable browser storage and try again.");$("loginStart").disabled=false;$("loginStart").hidden=false;return;}location.replace(ACCESS.watchURL(key,ep,{paid,play:true,at,app}));},status);}}
 function checkout(){location.replace("pluffy-unlock.html?series="+encodeURIComponent(key)+"&ep="+ep);}
 const episodeHref=n=>ACCESS.episodeURL(key,n,{config:cfg,app,play:true,paid:!!cfg?.premiumEpisodes?.includes(n)});
