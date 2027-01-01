@@ -240,6 +240,9 @@ window.PLUFFY.soundtrack = {
     const u=new URL(value),h=u.hostname;
     if(u.protocol!=="https:"||u.username||u.password||u.port)return "";
     const id="[A-Za-z0-9_-]+",yt=/^[A-Za-z0-9_-]{11}$/;
+    // Accept only explicitly pasted, official track embed URLs; never infer embeds from ordinary links.
+    if(kind==="track"&&platform==="spotify"&&h==="open.spotify.com"&&/^\/embed\/track\/[A-Za-z0-9]{22}\/?$/.test(u.pathname))return u.origin+u.pathname.replace(/\/$/,"");
+    if(kind==="track"&&platform==="youtube"&&["www.youtube.com","youtube.com","www.youtube-nocookie.com","youtube-nocookie.com"].includes(h)&&/^\/embed\/[A-Za-z0-9_-]{11}\/?$/.test(u.pathname))return u.origin+u.pathname.replace(/\/$/,"");
     if(platform==="spotify"&&h==="open.spotify.com"&&new RegExp("^/(?:intl-[a-z-]+/)?"+(kind==="playlist"?"playlist":"track")+"/"+id+"/?$").test(u.pathname))return u.href;
     if(platform==="youtube"&&["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com"].includes(h)){
       if(kind==="playlist"&&["/playlist","/watch"].includes(u.pathname)&&new RegExp("^"+id+"$").test(u.searchParams.get("list")||""))return u.href;
