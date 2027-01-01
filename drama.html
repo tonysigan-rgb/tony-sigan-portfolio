@@ -685,7 +685,9 @@
       const spare = () => (CFV === VIDS[0] ? VIDS[1] : VIDS[0]);
       // start (seconds) is added as "#t=" so iPhone starts the file right there, instead of at 0:00 and jumping later
       function setSrc(v, u, start) {
-        const full = u && start > 0 ? `${u}#t=${start.toFixed(1)}` : u;
+        let source=u;
+        if(u)try{const url=new URL(u,location.href);if(url.origin==="https://pluffy-studio.tonysigan.workers.dev"&&/^\/api\/(?:free-video|premium-video|test-video)$/.test(url.pathname)){if(location.hostname==="tonysigan-rgb.github.io")url.searchParams.set("site","backup");else if(location.hostname==="pluffyminis.tonysiganlapok.com"||location.hostname==="pluffyminis.pages.dev"||location.hostname.endsWith(".pluffyminis.pages.dev"))url.searchParams.set("site","primary");source=url.href;}}catch{}
+        const full = source && start > 0 ? `${source}#t=${start.toFixed(1)}` : source;
         if (v.dataset.src !== u || (start > 0 && v.dataset.full !== full)) {
           v.dataset.src = u; v.dataset.full = full || "";
           if (u) v.src = full; else { v.removeAttribute("src"); v.load(); }
