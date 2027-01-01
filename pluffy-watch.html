@@ -321,7 +321,9 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
 .watch .episode-ost h2{font:700 1.05rem/1.3 system-ui,sans-serif;margin:0 0 .65rem;display:flex;align-items:center;gap:.45rem}
 .watch .episode-ost h2 svg,.watch .episode-ost-full svg{width:1.2rem;height:1.2rem;flex:none}
 .watch .episode-ost-list{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
-.watch .episode-ost-row{padding:.6rem 0;border-bottom:1px solid #ffffff18;min-width:0}
+.watch .episode-ost-row{padding:.6rem 0;border-bottom:1px solid #ffffff18;min-width:0;display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:.15rem .65rem;align-items:start}
+.watch .episode-ost-row>:not(.episode-ost-art){grid-column:2}
+.watch .episode-ost-art{grid-column:1;grid-row:1 / span 3;display:block;aspect-ratio:1;width:3.2rem;object-fit:cover;border-radius:.4rem;background:#29272d}
 .watch .episode-ost-row strong{display:block;font:650 .93rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
 .watch .episode-ost-row small,.watch .episode-ost-empty{display:block;color:#aaa;font:.78rem/1.4 system-ui,sans-serif;margin:.18rem 0}
 .watch .episode-ost-row a{text-decoration:none;color:inherit}
@@ -337,6 +339,7 @@ html[data-pluffy-theme="day"] .watch .episode-playlist a.active .episode-list-in
 .watch .episode-ost .episode-ost-listen{border:1px solid #ffffff26;padding:.35rem .6rem}
 .watch .episode-ost-embed{display:block;margin-top:.6rem;border:0;border-radius:.65rem;width:100%;background:#111}
 .watch .episode-ost-embed.spotify{height:152px}
+.watch .episode-ost-embed.apple,.watch .episode-ost-embed.soundcloud{height:180px}
 .watch .episode-ost-embed.youtube{aspect-ratio:16/9;min-height:200px}
 .watch .episode-ost a:hover,.watch .episode-ost a:focus-visible{border-color:currentColor}
 html[data-pluffy-theme="day"] .watch .player.landscape ~ .episode-ost{background:#fcf0d5;color:#493022;border-color:#9a795d55}
@@ -415,9 +418,9 @@ html[data-pluffy-theme="day"] .watch .episode-ost-row,html[data-pluffy-theme="da
  }
 })();
 </script>
-<script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-auth.js?v=20261224-youtube-welcome-v1"></script><script src="pluffy-engagement.js?v=1"></script><script src="pluffy-buffering.js?v=1"></script><script src="pluffy-tv.js?v=1"></script><script src="pluffy-watch.js?rev=20261231-soundtrack"></script><script src="pluffy-watchlist.js?v=2"></script>
+<script src="pluffy-subtitles.js?v=20261224-1"></script><script src="pluffy-episode-swipe.js?v=20261224-1"></script><script src="pluffy-player-logo.js?v=20261224-1"></script><script src="pluffy-auth.js?v=20261224-youtube-welcome-v1"></script><script src="pluffy-engagement.js?v=1"></script><script src="pluffy-buffering.js?v=1"></script><script src="pluffy-tv.js?v=1"></script><script src="pluffy-watch.js?rev=20270101-art"></script><script src="pluffy-watchlist.js?v=2"></script>
 <script src="pluffy-fit-titles.js?v=1"></script>
-<script src="pluffy-data.js?v=20270101-embed"></script>
+<script src="pluffy-data.js?v=20270101-sources"></script>
 <script src="pluffy-features.js?v=20261218-viewer-nav"></script>
 <script src="pluffy-library.js?v=20261219-shared-header"></script>
 <script>
@@ -427,12 +430,12 @@ html[data-pluffy-theme="day"] .watch .episode-ost-row,html[data-pluffy-theme="da
  const key=new URLSearchParams(location.search).get("series")||"ps";
  if(key==="ps"||key==="i-dont-want-to-live-yet"||/^s-[a-f0-9]{32}$/.test(key))full.href="app.html#/soundtrack/"+encodeURIComponent(key);
  const arrow='<svg class="episode-ost-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>';
- const icon=p=>p==="Spotify"?'<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1DB954"/><path d="M5 9c5-1.5 10-1 14 1.4M6.7 12.5c3.7-1 8.3-.7 11.4 1.1M8 16c3-.7 6-.5 8.8.9" fill="none" stroke="#111" stroke-width="1.7" stroke-linecap="round"/></svg>':p==="YouTube"?'<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="4" fill="#f03"/><path d="m10 8.5 6 3.5-6 3.5z" fill="white"/></svg>':'<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="currentColor" opacity=".12"/><path d="M6 7h12M6 12h9M6 17h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+ const icon=p=>p==="Apple Music"?"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#fa3f64\"/><path d=\"M9 17V6.8l10-2.1v10\" stroke=\"white\" stroke-width=\"1.8\" fill=\"none\" stroke-linejoin=\"round\"/><ellipse cx=\"6.5\" cy=\"17\" rx=\"3.5\" ry=\"2.5\" fill=\"white\"/><ellipse cx=\"16.5\" cy=\"14.7\" rx=\"3.5\" ry=\"2.5\" fill=\"white\"/></svg>":p==="SoundCloud"?"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#ff5500\"/><path d=\"M3 13v3M6 10v6M9 8v8M12 8a5 5 0 0 1 6.7 4.4A3.1 3.1 0 1 1 18 18h-6z\" fill=\"white\" stroke=\"white\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>":p==="Spotify"?'<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1DB954"/><path d="M5 9c5-1.5 10-1 14 1.4M6.7 12.5c3.7-1 8.3-.7 11.4 1.1M8 16c3-.7 6-.5 8.8.9" fill="none" stroke="#111" stroke-width="1.7" stroke-linecap="round"/></svg>':p==="YouTube"?'<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="4" fill="#f03"/><path d="m10 8.5 6 3.5-6 3.5z" fill="white"/></svg>':'<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="currentColor" opacity=".12"/><path d="M6 7h12M6 12h9M6 17h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
  function external(a,url){a.href=url;a.target="_blank";a.rel="noopener noreferrer";}
- function embedSource(url){try{const u=new URL(url);if(u.protocol!=="https:"||u.username||u.password||u.port)return "";if(u.hostname==="open.spotify.com"&&/^\/embed\/track\/[A-Za-z0-9]{22}\/?$/.test(u.pathname))return u.origin+u.pathname;if(["www.youtube.com","youtube.com","www.youtube-nocookie.com","youtube-nocookie.com"].includes(u.hostname)&&/^\/embed\/[A-Za-z0-9_-]{11}\/?$/.test(u.pathname))return u.origin+u.pathname;}catch{}return "";}
+ function embedSource(url){return window.PLUFFY?.musicEmbedSource?.(url)||"";}
  function closeEmbeds(){list.querySelectorAll("button[data-episode-embed][aria-expanded='true']").forEach(b=>{b.setAttribute("aria-expanded","false");b.nextElementSibling?.replaceChildren();});}
  document.getElementById("video")?.addEventListener("play",closeEmbeds);
- list.addEventListener("click",event=>{const b=event.target.closest("button[data-episode-embed]");if(!b)return;const wasOpen=b.getAttribute("aria-expanded")==="true";closeEmbeds();if(wasOpen)return;const src=embedSource(b.dataset.episodeEmbed);if(!src)return;document.getElementById("video")?.pause();const frame=document.createElement("iframe");frame.src=src;frame.title=b.dataset.episodeName+" official player";frame.className="episode-ost-embed"+(src.includes("open.spotify.com")?" spotify":" youtube");frame.loading="lazy";frame.allow="encrypted-media; fullscreen; picture-in-picture";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";b.nextElementSibling.append(frame);b.setAttribute("aria-expanded","true");});
+ list.addEventListener("click",event=>{const b=event.target.closest("button[data-episode-embed]");if(!b)return;const wasOpen=b.getAttribute("aria-expanded")==="true";closeEmbeds();if(wasOpen)return;const src=embedSource(b.dataset.episodeEmbed);if(!src)return;document.getElementById("video")?.pause();const frame=document.createElement("iframe");frame.src=src;frame.title=b.dataset.episodeName+" official player";frame.className="episode-ost-embed"+(src.includes("open.spotify.com")?" spotify":src.includes("embed.music.apple.com")?" apple":src.includes("w.soundcloud.com")?" soundcloud":" youtube");frame.loading="lazy";frame.allow="encrypted-media; fullscreen; picture-in-picture";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";b.nextElementSibling.append(frame);b.setAttribute("aria-expanded","true");});
  function embedButton(link,title){const src=embedSource(link.href);if(!src)return null;const provider=link.textContent.replace(/\s*↗\s*$/,"").trim(),wrap=document.createElement("div"),b=document.createElement("button");wrap.className="episode-ost-inline";b.type="button";b.className="episode-ost-platform episode-ost-listen";b.dataset.episodeEmbed=src;b.dataset.episodeName=title;b.setAttribute("aria-expanded","false");b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 5 12 7-12 7z"/></svg>';const label=document.createElement("span");label.textContent="Listen here · "+provider;b.append(label);wrap.append(b,document.createElement("div"));return wrap;}
  function render(){
   if(!source.childElementCount)return;
@@ -442,6 +445,7 @@ html[data-pluffy-theme="day"] .watch .episode-ost-row,html[data-pluffy-theme="da
     const row=document.createElement("li");
     if(!title){row.className="episode-ost-empty";row.textContent=item.textContent;fragment.append(row);continue;}
     row.className="episode-ost-row";
+    const art=document.createElement("img");art.className="episode-ost-art";art.alt="";art.loading="lazy";const cover=list.dataset.cover||"drama-icon.png";art.src=/^(https:\/\/pluffy-studio\.tonysigan\.workers\.dev\/api\/media\/m-[a-f0-9]{32}|https:\/\/tonysigan-rgb\.github\.io\/tony-sigan-portfolio\/assets\/projects\/[A-Za-z0-9_.%-]+|drama-icon\.png)$/.test(cover)?cover:"drama-icon.png";row.append(art);queueMicrotask(()=>window.PLUFFY?.loadTrackArtwork?.(art,links.map(a=>({provider:a.textContent.replace(/\s*↗\s*$/,"").trim(),url:a.href}))));
     const name=document.createElement("strong");
     if(links.length){const a=document.createElement("a");a.className="episode-ost-title";external(a,links[0].href);a.textContent=title.textContent;a.insertAdjacentHTML("beforeend"," "+arrow);name.append(a);}else name.textContent=title.textContent;
     row.append(name);
