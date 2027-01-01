@@ -8,7 +8,7 @@ import { paidAvailability, paymentsAPI, stripeWebhook, testVideo, freeVideo, fre
 import { livePaymentsAPI, stripeLiveWebhook, premiumVideo, stripeLiveDiagnostics } from "./live-payments.js";
 import { PluffyViewerData, viewerAPI, reactionSummary, authenticatedViewer } from "./viewer-features.js";
 export { PluffyViewerData };
-import { PluffyCMS, legacyBucketPrivate, siteLive, saveSiteLive, publicSiteStatus, festiveTheme, saveFestiveTheme, publicFestiveTheme, maintenanceResponse, publicCMS, cmsList, saveCMS, cmsPanel, soundtrackPanel, soundtrackSeriesPanel, cmsFormScript, teaserList, saveTeaser, teaserPanel, SERIES, seriesKey, episodePrefix, episodeStorageKey, episodeNumber, seriesList, studioEpisodes, saveSeries, seriesCards, seriesSettingsPanel, profileScript, saveProfile, publishProfile, seriesMedia, seriesArtwork, albumList, albumVisibility, saveAlbumVisibility, albumPanel, albumScript, saveAlbum, publishAlbum, publicAlbumsAPI, albumCommentsAPI, studioAlbumComments, removeAlbumComment } from "./studio-cms.js";
+import { PluffyCMS, legacyBucketPrivate, siteStatuses, siteLiveForRequest, saveSiteLive, publicSiteStatus, festiveTheme, saveFestiveTheme, publicFestiveTheme, maintenanceResponse, publicCMS, cmsList, saveCMS, cmsPanel, soundtrackPanel, soundtrackSeriesPanel, cmsFormScript, teaserList, saveTeaser, teaserPanel, SERIES, seriesKey, episodePrefix, episodeStorageKey, episodeNumber, seriesList, studioEpisodes, saveSeries, seriesCards, seriesSettingsPanel, profileScript, saveProfile, publishProfile, seriesMedia, seriesArtwork, albumList, albumVisibility, saveAlbumVisibility, albumPanel, albumScript, saveAlbum, publishAlbum, publicAlbumsAPI, albumCommentsAPI, studioAlbumComments, removeAlbumComment } from "./studio-cms.js";
 export { PluffyCMS };
 import { ingest, audience, PluffyAudience } from "./audience-analytics.js";
 export { PluffyAudience };
@@ -144,7 +144,7 @@ export default {async fetch(req,env){
   const u=new URL(req.url);
   const viewer=async (handler,previewRead=false)=>publicCors(req,await handler(req,env),previewRead);
   const playback=async(handler,previewRead=false)=>{
-    if(req.method!=="OPTIONS"&&!await siteLive(env).catch(()=>false))return publicCors(req,maintenanceResponse(),previewRead);
+    if(req.method!=="OPTIONS"&&!await siteLiveForRequest(req,env).catch(()=>false))return publicCors(req,maintenanceResponse(),previewRead);
     return viewer(handler,previewRead);
   };
   if(u.pathname==="/api/festive-theme")return viewer(publicFestiveTheme,true);
@@ -286,7 +286,7 @@ export default {async fetch(req,env){
     series?studioEpisodes(env,series):null,!series&&!creating?reactionSummary(env):null,series?teaserList(env,true):null,!series&&!creating?engagementSummary(env):null
   ]);
   const val=r=>r.status==="fulfilled"?r.value:null;
-  const token=await studioCsrf(req,env),[websiteLive,websiteTheme]=await Promise.all([siteLive(env).catch(()=>null),festiveTheme(env).catch(()=>null)]);
+  const token=await studioCsrf(req,env),[websiteLive,websiteTheme]=await Promise.all([siteStatuses(env).catch(()=>null),festiveTheme(env).catch(()=>null)]);
   let thumbnailEditor="",subtitleEditor="",subtitleInventory={};
   if(series==="ps")subtitleInventory=await studioCaptionInventory(env,series).catch(()=>({}));
   if(series&&settings[series].count){
