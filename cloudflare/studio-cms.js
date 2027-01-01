@@ -216,15 +216,17 @@ export class PluffyCMS extends DurableObject{
       return [key,{title:pub.title,poster:pub.poster,featuredPoster:pub.featuredPoster,playerLogo:pub.playerLogo,soundtrackPlaylist:pub.soundtrackPlaylist,spotifyPlaylist:pub.spotifyPlaylist,youtubePlaylist:pub.youtubePlaylist,soundtrackCover:pub.soundtrackCover,enabled:premiumEpisodes.length>0,count,free,guestEpisodes:Math.min(3,count),premiumEpisodes,loginEpisodes,episodeInfo}];
     }));
   }
-  siteLive(){
-    const row=this.sql.exec("SELECT value FROM platform_settings WHERE key=?","site_live").toArray()[0];
-    if(!row)return true; // Existing installs remain online.
-    if(row.value!=="0"&&row.value!=="1")throw Error("Invalid platform status");
-    return row.value==="1";
+  siteStatuses(){
+    const value=key=>this.sql.exec("SELECT value FROM platform_settings WHERE key=?",key).toArray()[0]?.value;
+    const parse=v=>{if(v!=="0"&&v!=="1")throw Error("Invalid platform status");return v==="1";};
+    const legacy=value("site_live")??"1"; // Preserve existing settings until each switch is first used.
+    return {primary:parse(value("site_live_primary")??legacy),backup:parse(value("site_live_backup")??legacy)};
   }
-  setSiteLive(live){
-    if(typeof live!=="boolean")throw Error("Invalid site status.");
-    this.sql.exec("INSERT INTO platform_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value","site_live",live?"1":"0");
+  siteLive(){const sites=this.siteStatuses();return sites.primary||sites.backup;}
+  setSiteLive(live,site="both"){
+    if(typeof live!=="boolean"||!["primary","backup","both"].includes(site))throw Error("Invalid site status.");
+    const set=key=>this.sql.exec("INSERT INTO platform_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",key,live?"1":"0");
+    if(site==="both"){set("site_live");set("site_live_primary");set("site_live_backup");}else set("site_live_"+site);
     return live;
   }
   festiveTheme(){
@@ -387,8 +389,8 @@ export class PluffyCMS extends DurableObject{
     if(p==="/public-albums"&&req.method==="GET")return Response.json(this.publicAlbums(),{headers:{"X-Pluffy-Albums-Visible":this.albumsVisible()?"1":"0"}});
     if(p==="/festive-theme"&&req.method==="GET")return Response.json({theme:this.festiveTheme()});
     if(p==="/festive-theme"&&req.method==="POST"){try{return Response.json({theme:this.setFestiveTheme((await req.json()).theme)});}catch(e){return Response.json({error:e.message},{status:400});}}
-    if(p==="/site-status"&&req.method==="GET")return Response.json({live:this.siteLive()});
-    if(p==="/site-status"&&req.method==="POST"){try{return Response.json({live:this.setSiteLive((await req.json()).live)});}catch(e){return Response.json({error:e.message},{status:400});}}
+    if(p==="/site-status"&&req.method==="GET"){const sites=this.siteStatuses();return Response.json({live:sites.primary||sites.backup,...sites});}
+    if(p==="/site-status"&&req.method==="POST"){try{const b=await req.json(),live=this.setSiteLive(b.live,b.site||"both");return Response.json({live,...this.siteStatuses()});}catch(e){return Response.json({error:e.message},{status:400});}}
     if(p==="/album/visibility"&&req.method==="GET")return Response.json({visible:this.albumsVisible()});
     if(p==="/album/visibility"&&req.method==="POST"){try{return Response.json({visible:this.setAlbumsVisible((await req.json()).visible)});}catch(e){return Response.json({error:e.message},{status:400});}}
     if(p==="/album/comments"&&req.method==="POST"){try{return this.albumComments(await req.json());}catch{return Response.json({error:"Comments unavailable."},{status:503});}}
@@ -590,26 +592,50 @@ export async function publicFestiveTheme(req,env){
   try{return new Response(req.method==="HEAD"?null:JSON.stringify({theme:await festiveTheme(env)}),{headers});}
   catch{return new Response(req.method==="HEAD"?null:JSON.stringify({theme:"off",unavailable:true}),{status:503,headers});}
 }
-export async function siteLive(env){
+export async function siteStatuses(env){
   const r=await stub(env).fetch("https://cms.internal/site-status");
   if(!r.ok)throw Error("Site status unavailable.");
   const body=await r.json();
-  if(typeof body.live!=="boolean")throw Error("Site status unavailable.");
-  return body.live;
+  if(typeof body.primary==="boolean"&&typeof body.backup==="boolean")return {primary:body.primary,backup:body.backup};
+  if(typeof body.live==="boolean")return {primary:body.live,backup:body.live}; // compatibility during a rolling deployment
+  throw Error("Site status unavailable.");
 }
+export async function siteLive(env,site="any"){
+  const states=await siteStatuses(env);return site==="primary"?states.primary:site==="backup"?states.backup:states.primary||states.backup;
+}
+// Trust the exact known browser origin ahead of any URL hint. For media elements
+// which omit Origin/Referer, the explicit site tag or aggregate status preserves
+// playback on the active frontend. Account/purchase authorization is unchanged.
+function requestSite(req,fallback="primary"){
+  const origin=req.headers.get("Origin");
+  const byOrigin=o=>o==="https://pluffyminis.tonysiganlapok.com"||o==="https://pluffyminis.pages.dev"?"primary":o==="https://tonysigan-rgb.github.io"?"backup":"";
+  if(byOrigin(origin))return byOrigin(origin);
+  try{const ref=req.headers.get("Referer");if(ref&&byOrigin(new URL(ref).origin))return byOrigin(new URL(ref).origin);}catch{}
+  const site=new URL(req.url).searchParams.get("site");
+  return site==="primary"||site==="backup"?site:fallback;
+}
+export async function siteLiveForRequest(req,env){return siteLive(env,requestSite(req,"any"));}
 export async function saveSiteLive(form,env){
-  const value=form.get("live");
-  if(value!=="0"&&value!=="1")throw Error("Invalid site status.");
-  const r=await stub(env).fetch("https://cms.internal/site-status",{method:"POST",body:JSON.stringify({live:value==="1"})});
+  const value=form.get("live"),site=form.get("site")||"both";
+  if((value!=="0"&&value!=="1")||!["primary","backup","both"].includes(site))throw Error("Invalid site status.");
+  const r=await stub(env).fetch("https://cms.internal/site-status",{method:"POST",body:JSON.stringify({live:value==="1",site})});
   const body=await r.json();
   if(!r.ok||typeof body.live!=="boolean"||body.live!==(value==="1"))throw Error("Site status was not confirmed. Refresh and verify.");
+  if(site==="primary"&&body.primary!==body.live||site==="backup"&&body.backup!==body.live||site==="both"&&(body.primary!==body.live||body.backup!==body.live))throw Error("Site status was not confirmed. Refresh and verify.");
   return body.live;
 }
 export const maintenanceResponse=()=>Response.json({error:"Pluffyminis is temporarily under maintenance.",maintenance:true},{status:503,headers:{"Cache-Control":"no-store","Retry-After":"30"}});
 export async function publicSiteStatus(req,env){
   if(!["GET","HEAD"].includes(req.method))return new Response(null,{status:405,headers:{"Allow":"GET, HEAD","Cache-Control":"no-store"}});
-  try{const live=await siteLive(env);return new Response(req.method==="HEAD"?null:JSON.stringify({live}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store, max-age=0","X-Content-Type-Options":"nosniff"}});}
-  catch{return new Response(req.method==="HEAD"?null:JSON.stringify({live:false,unavailable:true}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Retry-After":"30"}});}
+  try{
+    const site=requestSite(req,"primary"),states=await siteStatuses(env),live=states[site],data={live};
+    // Details are requested by the maintenance screen; legacy clients keep their {live} response.
+    if(new URL(req.url).searchParams.get("details")==="1"){
+      data.primary=states.primary;data.backup=states.backup;
+      data.alternateUrl=site==="primary"&&states.backup?"https://tonysigan-rgb.github.io/tony-sigan-portfolio/app.html#/":site==="backup"&&states.primary?"https://pluffyminis.tonysiganlapok.com/":"";
+    }
+    return new Response(req.method==="HEAD"?null:JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"no-store, max-age=0","X-Content-Type-Options":"nosniff"}});
+  }catch{return new Response(req.method==="HEAD"?null:JSON.stringify({live:false,unavailable:true}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Retry-After":"30"}});}
 }
 export async function albumVisibility(env){const r=await stub(env).fetch("https://cms.internal/album/visibility");if(!r.ok)throw Error("Album visibility unavailable.");const b=await r.json();if(typeof b.visible!=="boolean")throw Error("Album visibility unavailable.");return b.visible;}
 export async function saveAlbumVisibility(form,env){const value=form.get("visible");if(value!=="0"&&value!=="1")throw Error("Invalid album visibility.");const r=await stub(env).fetch("https://cms.internal/album/visibility",{method:"POST",body:JSON.stringify({visible:value==="1"})}),b=await r.json();if(!r.ok||typeof b.visible!=="boolean")throw Error(b.error||"Album visibility could not be saved.");return b.visible;}
