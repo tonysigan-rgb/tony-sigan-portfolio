@@ -42,6 +42,9 @@ function musicURL(value,platform,kind){
     const u=new URL(value),h=u.hostname;
     if(u.protocol!=="https:"||u.username||u.password||u.port)return "";
     const id="[A-Za-z0-9_-]+",yt=/^[A-Za-z0-9_-]{11}$/;
+    // Accept only explicitly pasted, official track embed URLs; never infer embeds from ordinary links.
+    if(kind==="track"&&platform==="spotify"&&h==="open.spotify.com"&&/^\/embed\/track\/[A-Za-z0-9]{22}\/?$/.test(u.pathname))return u.origin+u.pathname.replace(/\/$/,"");
+    if(kind==="track"&&platform==="youtube"&&["www.youtube.com","youtube.com","www.youtube-nocookie.com","youtube-nocookie.com"].includes(h)&&/^\/embed\/[A-Za-z0-9_-]{11}\/?$/.test(u.pathname))return u.origin+u.pathname.replace(/\/$/,"");
     if(platform==="spotify"&&h==="open.spotify.com"&&new RegExp("^/(?:intl-[a-z-]+/)?"+(kind==="playlist"?"playlist":"track")+"/"+id+"/?$").test(u.pathname))return u.href;
     if(platform==="youtube"&&["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com"].includes(h)){
       if(kind==="playlist"&&["/playlist","/watch"].includes(u.pathname)&&new RegExp("^"+id+"$").test(u.searchParams.get("list")||""))return u.href;
@@ -152,7 +155,7 @@ function validate(form,previous){
   return {n,name,plot,release,tracks,status,access};
 }
 function songRow(t={}){
-  return '<fieldset class="song-row"><legend>Song</legend><label>Title<input name="song_title" maxlength="200" value="'+esc(t.title||"")+'" placeholder="Song title"></label><label>Singer / artist<input name="song_singer" maxlength="1000" value="'+esc(singer(t))+'" placeholder="Singer or artist name"></label><label>Song link<input name="song_link" type="url" maxlength="2000" value="'+esc(t.link||"")+'" placeholder="Epidemic Sound, Spotify or YouTube URL"></label><label>Spotify song link (optional)<input name="song_spotify" type="url" maxlength="2000" value="'+esc(t.spotifyLink||"")+'" placeholder="https://open.spotify.com/track/…"></label><label>YouTube song link (optional)<input name="song_youtube" type="url" maxlength="2000" value="'+esc(t.youtubeLink||"")+'" placeholder="https://youtu.be/…"></label><button type="button" class="remove-song">Remove song</button></fieldset>';
+  return '<fieldset class="song-row"><legend>Song</legend><label>Title<input name="song_title" maxlength="200" value="'+esc(t.title||"")+'" placeholder="Song title"></label><label>Singer / artist<input name="song_singer" maxlength="1000" value="'+esc(singer(t))+'" placeholder="Singer or artist name"></label><label>Song link<input name="song_link" type="url" maxlength="2000" value="'+esc(t.link||"")+'" placeholder="Epidemic Sound, Spotify or YouTube URL"></label><label>Spotify song or embed URL (optional)<input name="song_spotify" type="url" maxlength="2000" value="'+esc(t.spotifyLink||"")+'" placeholder="https://open.spotify.com/track/… or /embed/track/…"></label><label>YouTube song or embed URL (optional)<input name="song_youtube" type="url" maxlength="2000" value="'+esc(t.youtubeLink||"")+'" placeholder="https://youtu.be/… or youtube.com/embed/…"></label><button type="button" class="remove-song">Remove song</button></fieldset>';
 }
 export const cmsFormScript = '(()=>{const list=document.getElementById("songs"),add=document.getElementById("add-song"),template=document.getElementById("song-template");if(!list||!add||!template)return;const sync=()=>{add.disabled=list.children.length>=25;};add.addEventListener("click",()=>{if(list.children.length>=25)return;list.append(template.content.cloneNode(true));list.lastElementChild.querySelector("input").focus();sync();});list.addEventListener("click",e=>{const b=e.target.closest(".remove-song");if(b){b.closest(".song-row").remove();sync();add.focus();}});sync();})();';
 export class PluffyCMS extends DurableObject{
