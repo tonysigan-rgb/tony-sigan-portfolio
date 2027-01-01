@@ -30,7 +30,7 @@ test("private layout keeps Studio login, CMS routes, and complete controls",asyn
  assert.match(html,/name="csrf" value="[a-f0-9]{64}"/);
  assert.match(html,/href="\/#overview"/);
  assert.match(html,/href="https:\/\/pluffyminis\.tonysiganlapok\.com\/"/);
- assert.doesNotMatch(html,/href="https:\/\/tonysigan-rgb\.github\.io\//);
+ assert.deepEqual([...html.matchAll(/href="(https:\/\/tonysigan-rgb\.github\.io\/[^"]+)"/g)].map(m=>m[1]),["https://tonysigan-rgb.github.io/tony-sigan-portfolio/app.html#/"]); // The explicit backup switch is the only legacy website destination.
  const realFetch=globalThis.fetch;globalThis.fetch=async()=>Response.json({tree:[],truncated:false});
  try{
   const detail=await (await get("/?series=ps&edit=8")).text();
