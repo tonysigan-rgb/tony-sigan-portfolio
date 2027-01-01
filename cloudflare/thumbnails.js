@@ -111,7 +111,7 @@ export async function publicThumbnail(req,env){
 
 export function thumbnailPanel(key,n,state){
  const mode=state==="custom"?"Custom image":state==="automatic"||state==="legacy"?"Automatic thumbnail":"Pending automatic thumbnail";
- const src=state==="legacy"?"https://tonysigan-rgb.github.io/tony-sigan-portfolio/assets/thumbs/ps-ep"+String(n).padStart(2,"0")+".jpg":"/studio/thumbnail?series="+encodeURIComponent(key)+"&amp;ep="+n;
+ const src=state==="legacy"?"https://pluffyminis.tonysiganlapok.com/assets/thumbs/ps-ep"+String(n).padStart(2,"0")+".jpg":"/studio/thumbnail?series="+encodeURIComponent(key)+"&amp;ep="+n;
  return '<section id="thumbnail-editor" class="thumbnail-editor"><div class="section-head"><h3>Episode '+n+' thumbnail</h3><span class="status '+(state==="pending"?"missing":"ok")+'">'+mode+'</span></div><div class="thumbnail-edit-layout"><img id="thumbnail-preview" alt="Thumbnail preview" '+(state==="pending"?"hidden":'src="'+src+'"')+'><div><p class="muted">Automatically selected unless you save your own image. Your custom thumbnail stays selected even if the video is replaced. Public thumbnails appear when the episode is released.</p><label for="thumbnail-file">Choose your own thumbnail</label><input id="thumbnail-file" type="file" accept="image/jpeg,image/png,image/webp"><div class="actions"><button type="button" id="thumbnail-save" disabled>Save custom thumbnail</button>'+(state==="custom"?'<button type="button" id="thumbnail-auto">Use automatic thumbnail</button>':'')+'</div><p id="thumbnail-note" role="status" class="muted"></p></div></div><span id="thumbnail-config" data-series="'+key+'" data-episode="'+n+'" hidden></span><script src="/studio-thumbnail.js" defer></script></section>';
 }
 export const thumbnailScript=`(()=>{
