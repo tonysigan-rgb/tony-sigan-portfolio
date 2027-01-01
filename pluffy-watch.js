@@ -336,7 +336,7 @@ async function start(){if(!valid){status("Unknown episode.");return;}$("episode"
  const details=cfg.episodeInfo?.[ep],episodeLabel=String(details?.name||"").replace(/^Episode\s*0*\d+\s*(?:[-–—:·]\s*)?/i,"").trim();
  $("desktopWatchEpisode").textContent=$("episode").textContent="EPISODE "+String(ep).padStart(2,"0")+(episodeLabel?" · "+episodeLabel:"");
  $("plot").textContent=details?.plot||"";
- page=Math.floor((ep-1)/40);buildEpisodes();music();updateLanguage();
+ page=Math.floor((ep-1)/40);buildEpisodes();if($("episodeOstList"))$("episodeOstList").dataset.cover=cfg.soundtrackCover||cfg.poster||"drama-icon.png";music();updateLanguage();
  const item=currentItem(ep),paid=Array.isArray(cfg.premiumEpisodes)?cfg.premiumEpisodes.includes(ep):ep>cfg.free;
  if(!item?.released){player.classList.add("upcoming");status("Coming soon");$("retry").hidden=true;$("login").hidden=true;return;}
  showLoadingArtwork();
