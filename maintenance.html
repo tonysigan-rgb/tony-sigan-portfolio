@@ -19,6 +19,8 @@
     h1{font-size:clamp(27px,6vw,37px);line-height:1.12;letter-spacing:-.035em;margin:0 0 15px}
     p{color:var(--muted);margin:0 0 24px}
     button{display:inline-flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;border:1px solid #c3ab7a;background:#d8c294;color:#17130e;padding:12px 24px;font-size:15px;font-weight:700;cursor:pointer}
+    .alternate-link{display:block;margin:14px auto 0;padding:12px 18px;border:1px solid var(--gold);border-radius:12px;color:var(--gold);font-weight:700;text-decoration:none}
+    .alternate-link[hidden]{display:none}
     button:hover{background:#eddbb5}
     button:focus-visible,a:focus-visible{outline:2px solid #f3d18f;outline-offset:4px}
     #connection{min-height:1.5em;color:#9f96a5;font-size:13px;margin:16px 0 0}
@@ -35,15 +37,15 @@
       </div>
       <h1 id="maintenance-title">We're making a few updates.</h1>
       <p>Pluffyminis is temporarily offline for maintenance. We’ll be back shortly. Your account and purchases are safe.</p>
-      <button type="button" id="retry">Check again</button>
+      <button type="button" id="retry">Check again</button><a id="alternate" class="alternate-link" href="#" hidden>Open the other website</a>
       <div id="connection" role="status" aria-live="polite">Checking automatically for updates…</div>
     </section>
     <nav class="legal" aria-label="Policies"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
   </main>
   <script>
   (() => {
-    const API="https://pluffy-studio.tonysigan.workers.dev/api/site-status",KEY="pluffy-maintenance-return";
-    const button=document.getElementById("retry"),status=document.getElementById("connection");
+    const API="https://pluffy-studio.tonysigan.workers.dev/api/site-status?details=1&site="+(location.hostname==="tonysigan-rgb.github.io"?"backup":"primary"),KEY="pluffy-maintenance-return";
+    const button=document.getElementById("retry"),status=document.getElementById("connection"),alternate=document.getElementById("alternate");
     let busy=false;
     function reopen(){
       if(!/\/maintenance(?:\.html)?\/?$/.test(location.pathname)){location.reload();return;}
@@ -59,9 +61,13 @@
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
       try{
         const response=await fetch(API,{cache:"no-store",signal:controller.signal,credentials:"omit"});
-        if(response.ok&&(await response.json()).live===true){status.textContent="We’re back online.";reopen();return;}
-        status.textContent="Still under maintenance. Please try again soon.";
-      }catch{status.textContent="Unable to connect. Please try again shortly.";}
+        const state=response.ok?await response.json():null;
+        if(state?.live===true){status.textContent="We’re back online.";reopen();return;}
+        const allowed=["https://pluffyminis.tonysiganlapok.com/","https://tonysigan-rgb.github.io/tony-sigan-portfolio/app.html#/"];
+        alternate.hidden=!allowed.includes(state?.alternateUrl);
+        if(!alternate.hidden){alternate.href=state.alternateUrl;alternate.textContent=state.alternateUrl.includes("github.io")?"Continue on GitHub backup":"Continue on primary website";}
+        status.textContent=alternate.hidden?"Still under maintenance. Please try again soon.":"The other PLUFFYMINIS website is available.";
+      }catch{alternate.hidden=true;status.textContent="Unable to connect. Please try again shortly.";}
       finally{clearTimeout(timer);busy=false;button.disabled=false;}
     }
     // A deliberate preview never changes the live status or redirects automatically.
