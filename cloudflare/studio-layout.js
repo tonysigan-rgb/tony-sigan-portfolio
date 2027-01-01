@@ -5,7 +5,7 @@ const navItem=(href,view,label,mark)=>'<a class="studio-nav-link" data-studio-li
 export function studioNavigation(mode){
   const home=mode==="home",prefix=home?"#":"/#";
   return '<aside class="studio-sidebar"><nav aria-label="Creator navigation" class="studio-nav"><div class="studio-nav-group">'+
-    navItem(prefix+"overview","overview","Overview","◈")+navItem(prefix+"series","series","Content","▤")+
+    navItem(prefix+"overview","overview","Overview","◈")+navItem(mode==="series"?"#cms":prefix+"series",mode==="series"?"cms":"series","Video Episode Manager",'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>')+navItem(mode==="series"?"#soundtrack":prefix+"soundtrack","soundtrack","Soundtrack Manager",'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>')+
     navItem(prefix+"audience","audience","Analytics","▥")+navItem(prefix+"reactions","reactions","Community","♡")+
     navItem("/?albums=1","albums","Albums","▧")+navItem(prefix+"monetisation","monetisation","Monetisation","$")+
     navItem(prefix+"site-status","site-status","Site status","⏻")+navItem(prefix+"festive-theme","festive-theme","Festive theme","✦")+navItem(prefix+"tools","tools","Tools & resources","⚙")+'</div></nav><div class="studio-sidebar-footer"><a href="https://pluffyminis.tonysiganlapok.com/" target="_blank" rel="noopener">View streaming platform <span aria-hidden="true">↗</span></a><small>Private creator workspace</small></div></aside>';
@@ -59,7 +59,7 @@ export const studioLayoutScript = `(()=>{
     if(shown)views.forEach(v=>{v.hidden=v!==shown});
     links.forEach(a=>{
       const key=a.dataset.studioLink;
-      const active=(mode==="series"||mode==="create")?key==="series"||key===shown?.dataset.studioView:key===shown?.dataset.studioView;
+      const view=shown?.dataset.studioView;const active=key===view||((mode==="series"||mode==="create")&&view!=="soundtrack"&&(key==="series"||key==="cms")&&!["overview","audience"].includes(view));
       if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
     const refresh=document.querySelector(".studio-top-refresh");if(refresh&&shown){const url=new URL(refresh.href,location.origin);url.hash=shown.dataset.studioView;refresh.href=url.toString();}
