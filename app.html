@@ -110,6 +110,25 @@
       .soundtrack-copy p { color:var(--muted); margin:0; font-size:.73rem; line-height:1.4; }
       html[data-pluffy-theme="day"] .soundtrack-card { background:var(--day-card); color:var(--day-ink); border-color:var(--day-line); }
       html[data-pluffy-theme="day"] .soundtrack-copy p { color:var(--day-muted); }
+      .ost-page{max-width:760px;padding-top:1rem}
+      .ost-hero{text-align:center;margin:0 auto 1.8rem;padding:1rem;border-radius:1rem;background:var(--card)}
+      .ost-hero .soundtrack-cover{max-width:200px;margin:0 auto 1rem}
+      .ost-hero h1{font-size:clamp(1.5rem,5vw,2.2rem);margin:.45rem 0;line-height:1.1;overflow-wrap:anywhere}
+      .ost-muted{color:var(--muted);font-size:.82rem;margin:.2rem 0}
+      .ost-heading{font-size:1.25rem;margin:0 0 .65rem}
+      .ost-list{list-style:none;margin:0 0 1.3rem;padding:0;display:grid;gap:.45rem}
+      .ost-row{display:grid;grid-template-columns:1.7rem minmax(0,1fr);gap:.6rem;align-items:start;padding:.8rem;border-radius:.65rem;background:var(--card);border:1px solid var(--line)}
+      .ost-number,.ost-episodes{color:var(--muted);font:.68rem var(--mono);margin:.3rem 0}
+      .ost-track h3{font-size:1rem;line-height:1.3;margin:0;overflow-wrap:anywhere}
+      .ost-track-title{text-decoration:underline;text-underline-offset:.18em;text-decoration-color:var(--muted)}
+      .ost-platforms{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-top:.65rem}
+      .ost-hero .ost-platforms{justify-content:center}
+      .ost-platform{display:inline-flex;align-items:center;gap:.35rem;padding:.44rem .6rem;border:1px solid var(--line);border-radius:2rem;font-size:.75rem;font-weight:600;line-height:1;min-height:40px;max-width:100%}
+      .ost-platform svg{width:1.15rem;height:1.15rem;flex:none}
+      .ost-platform:hover,.ost-platform:focus-visible{border-color:currentColor}
+      html[data-pluffy-theme="day"] :is(.ost-hero,.ost-row){background:var(--day-card);color:var(--day-ink);border-color:var(--day-line)}
+      html[data-pluffy-theme="day"] :is(.ost-muted,.ost-number,.ost-episodes){color:var(--day-muted)}
+      html[data-pluffy-theme="day"] .ost-platform{border-color:var(--day-line)}
       .watch-empty { border:1px dashed var(--line); border-radius:.8rem; padding:.85rem; color:var(--muted); font-size:.85rem; }
       .watch-note { color:var(--muted); font-size:.75rem; }
       .hero .save-series { margin-top:.7rem; }
@@ -214,8 +233,38 @@
       const seriesCard=(s,showUniverse=true)=>`<div class="watch-item"><a class="card" href="#/series/${s.key}"><img src="${s.poster}" alt="${esc(s.title)} poster" loading="lazy" /><span class="tag${releaseBadge(s).live?" released-badge":" dark"}">${releaseBadge(s).label}</span><h3${s.key==="i-dont-want-to-live-yet"?" data-fit-title":""}>${esc(s.title)}</h3><div class="small ph-genre" data-fit-title>${esc(s.category??s.tags.slice(0,s.upcoming?3:2).join(" · "))}</div>${showUniverse&&s.universe?`<p class="universe-label">${esc(s.universe)}</p>`:""}</a>${saveButton(s)}</div>`;
       const FOOTER = `<p class="footer">© 2026 PLUFFY MINIS · TONY SIGAN ANAK LAPOK<br><a href="privacy.html" style="display:inline-block;padding:.6rem;color:inherit;text-decoration:underline">Privacy &amp; analytics settings</a></p>`;
 
-      const soundtrackCard=s=>{const cover=availability.seriesSoundtrackCover(s.key)||s.poster||"";return availability.seriesSoundtrackPlaylists(s.key).map(({provider,url})=>`<a class="soundtrack-card" data-soundtrack-series="${esc(s.key)}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(s.title)} playlist on ${esc(provider)}"><div class="soundtrack-cover"><span class="soundtrack-disc" aria-hidden="true"></span>${cover?`<img src="${esc(cover)}" alt="" loading="lazy" onerror="this.hidden=true">`:""}<span class="soundtrack-open" aria-hidden="true">↗</span></div><div class="soundtrack-copy"><h3>${esc(s.title)}</h3><p>${esc(provider)} playlist</p></div></a>`).join("");};
+      const creditNames=v=>Array.isArray(v)?v.map(x=>Array.isArray(x)?x[0]:x).filter(x=>typeof x==="string").join(", "):typeof v==="string"?v:"";
+      const seriesTracks=key=>{
+        const info=availability.catalog?.[key]?.episodeInfo||{},legacy=key==="ps"?availability.soundtrack||{}:{},uniq=new Map();
+        const ns=[...new Set([...Object.keys(legacy),...Object.keys(info)])].filter(n=>/^\d+$/.test(n)).sort((a,b)=>+a-+b);
+        for(const n of ns){
+          const rows=Array.isArray(info[n]?.tracks)?info[n].tracks:legacy[n];
+          if(!Array.isArray(rows))continue;
+          for(const t of rows){
+            if(typeof t?.title!=="string"||!t.title.trim())continue;
+            const title=t.title.trim(),artist=creditNames(t.by)||creditNames(t.artist),feat=creditNames(t.feat);
+            const id=[title,artist,feat].join("|").toLowerCase().trim();
+            if(!uniq.has(id))uniq.set(id,{title,artist,feat,episodes:[],links:[]});
+            const r=uniq.get(id);if(!r.episodes.includes(+n))r.episodes.push(+n);
+            for(const link of availability.musicLinks(t))if(!r.links.some(x=>x.provider===link.provider))r.links.push(link);
+          }
+        }
+        return [...uniq.values()];
+      };
+      const platformIcon=p=>p==="Spotify"?`<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1DB954"/><path d="M5 9c5-1.5 10-1 14 1.4M6.7 12.5c3.7-1 8.3-.7 11.4 1.1M8 16c3-.7 6-.5 8.8.9" fill="none" stroke="#111" stroke-width="1.7" stroke-linecap="round"/></svg>`:p==="YouTube"?`<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="4" fill="#f03"/><path d="m10 8.5 6 3.5-6 3.5z" fill="white"/></svg>`:`<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="currentColor" opacity=".12"/><path d="M6 7h12M6 12h9M6 17h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+      const platformLink=({provider,url},title)=>`<a class="ost-platform" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(title)} on ${esc(provider)}">${platformIcon(provider)}<span>${esc(provider)}</span><span aria-hidden="true">↗</span></a>`;
+      const soundtrackCard=s=>{
+        const cover=availability.seriesSoundtrackCover(s.key)||s.poster||"",tracks=seriesTracks(s.key),playlists=availability.seriesSoundtrackPlaylists(s.key);
+        if(!tracks.length&&!playlists.length)return "";
+        return `<a class="soundtrack-card" data-soundtrack-series="${esc(s.key)}" href="#/soundtrack/${encodeURIComponent(s.key)}" aria-label="View ${esc(s.title)} soundtrack"><div class="soundtrack-cover"><span class="soundtrack-disc" aria-hidden="true"></span>${cover?`<img src="${esc(cover)}" alt="" loading="lazy" onerror="this.hidden=true">`:""}</div><div class="soundtrack-copy"><h3>${esc(s.title)}</h3><p>${tracks.length?tracks.length+" "+(tracks.length===1?"track":"tracks"):"Soundtrack"} · View songs ›</p></div></a>`;
+      };
       const soundtrackSection=series=>{const cards=series.map(soundtrackCard).join("");return cards?`<section class="series-soundtrack" id="soundtrack" aria-labelledby="series-soundtrack-title"><h2 id="series-soundtrack-title">Soundtrack</h2><div class="soundtrack-grid">${cards}</div></section>`:"";};
+      function soundtrackPage(s){
+        const cover=availability.seriesSoundtrackCover(s.key)||s.poster||"",tracks=seriesTracks(s.key),playlists=availability.seriesSoundtrackPlaylists(s.key);
+        return `<div class="page ost-page"><div class="ost-hero"><div class="soundtrack-cover"><span class="soundtrack-disc" aria-hidden="true"></span>${cover?`<img src="${esc(cover)}" alt="" onerror="this.hidden=true">`:""}</div><p class="kicker">OFFICIAL SOUNDTRACK</p><h1>${esc(s.title)}</h1><p class="ost-muted">${tracks.length?tracks.length+" "+(tracks.length===1?"track":"tracks"):"Soundtrack playlist"}</p>${playlists.length?`<div class="ost-platforms" aria-label="Full soundtrack playlists">${playlists.map(p=>platformLink(p,s.title+" playlist")).join("")}</div>`:""}</div>
+        <h2 class="ost-heading">Song list</h2>${tracks.length?`<ol class="ost-list">${tracks.map((t,i)=>`<li class="ost-row"><span class="ost-number">${pad(i+1)}</span><div class="ost-track"><h3>${t.links.length?`<a class="ost-track-title" href="${esc(t.links[0].url)}" target="_blank" rel="noopener noreferrer">${esc(t.title)} <span aria-hidden="true">↗</span></a>`:esc(t.title)}</h3><p class="ost-muted">${esc([t.artist,t.feat?"feat. "+t.feat:""].filter(Boolean).join(" · "))}</p><p class="ost-episodes">${t.episodes.map(n=>"EP"+pad(n)).join(" · ")}</p>${t.links.length?`<div class="ost-platforms">${t.links.map(p=>platformLink(p,t.title)).join("")}</div>`:`<small class="ost-muted">Song link coming soon</small>`}</div></li>`).join("")}</ol>`:`<p class="watch-empty">Individual song credits haven’t been added yet. Open the full playlist above.</p>`}
+        <a class="pluffy-explore-link" href="#/series/${encodeURIComponent(s.key)}">View series ›</a>${FOOTER}</div>`;
+      }
 
       function library() {
         return `<div class="page ph-home">
@@ -286,13 +335,14 @@
       });
 
       function route(resetScroll=true) {
-        const m = location.hash.match(/^#\/series\/([\w-]+)/);
-        const s = m && SERIES.find((x) => x.key === m[1]);
-        document.getElementById("app").innerHTML = s ? seriesPage(s) : library();
+        const m = location.hash.match(/^#\/(series|soundtrack)\/([\w-]+)\/?$/);
+        const s = m && SERIES.find((x) => x.key === m[2]);
+        const ost=!!s&&m[1]==="soundtrack";
+        document.getElementById("app").innerHTML = s ? (ost?soundtrackPage(s):seriesPage(s)) : library();
         document.getElementById("pluffy-app-back-row").hidden = !s;
         window.pluffyLibraryMount(document.getElementById("libraryMenu"),SERIES,true);
         if(!s){window.PLUFFY_HOME.bind(document.querySelector(".ph-home"),SERIES,true);window.PLUFFY_ALBUM_CAROUSEL?.mount(document.getElementById("home-album-carousel"));}
-        else window.PLUFFY_ALBUM_CAROUSEL?.applyLinks(document.getElementById("app"));
+        else if(!ost)window.PLUFFY_ALBUM_CAROUSEL?.applyLinks(document.getElementById("app"));
         window.pluffyFitTitles();
         window.PLUFFY_FEATURES.badges();
         if(resetScroll)window.scrollTo(0, 0);
