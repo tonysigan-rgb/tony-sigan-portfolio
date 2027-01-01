@@ -334,7 +334,14 @@ window.PLUFFY.soundtrack = {
   P.teasers = {ps:"3OxIWTSi5Rs","i-dont-want-to-live-yet":""};
   P.seriesProfiles={};
   const catalogueKey=k=>typeof k==="string"&&(k==="ps"||k==="i-dont-want-to-live-yet"||/^s-[a-f0-9]{32}$/.test(k));
-  const safeImage=v=>typeof v==="string"&&(/^(https:\/\/pluffy-studio\.tonysigan\.workers\.dev\/api\/media\/m-[a-f0-9]{32}|https:\/\/tonysigan-rgb\.github\.io\/tony-sigan-portfolio\/assets\/projects\/[A-Za-z0-9_.%-]+|drama-icon\.png)$/.test(v))?v:"";
+  // Published bundled artwork is relative to the frontend currently in use. The
+  // custom domain is primary, but the GitHub Pages backup remains self-contained.
+  const safeImage=v=>{
+    if(typeof v!=="string")return "";
+    if(/^https:\/\/pluffy-studio\.tonysigan\.workers\.dev\/api\/media\/m-[a-f0-9]{32}$/.test(v)||v==="drama-icon.png")return v;
+    const path=v.replace(/^https:\/\/(?:pluffyminis\.tonysiganlapok\.com\/|tonysigan-rgb\.github\.io\/tony-sigan-portfolio\/)/,"");
+    return /^assets\/projects\/[A-Za-z0-9_.%-]+$/.test(path)?path:"";
+  };
   P.applyCatalogue=(series)=>{
     for(const item of series)if((item.key==="ps"||item.key==="i-dont-want-to-live-yet")&&typeof item.universe!=="string")item.universe="P.S. Universe";
     for(const [key,profile] of Object.entries(P.seriesProfiles)){
