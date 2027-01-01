@@ -29,6 +29,8 @@ test("private layout keeps Studio login, CMS routes, and complete controls",asyn
  assert.match(html,/action="\/logout"/);
  assert.match(html,/name="csrf" value="[a-f0-9]{64}"/);
  assert.match(html,/href="\/#overview"/);
+ assert.match(html,/href="https:\/\/pluffyminis\.tonysiganlapok\.com\/"/);
+ assert.doesNotMatch(html,/href="https:\/\/tonysigan-rgb\.github\.io\//);
  const realFetch=globalThis.fetch;globalThis.fetch=async()=>Response.json({tree:[],truncated:false});
  try{
   const detail=await (await get("/?series=ps&edit=8")).text();
@@ -37,6 +39,8 @@ test("private layout keeps Studio login, CMS routes, and complete controls",asyn
   assert.match(detail,/name="episode" value="8"/);
   assert.match(detail,/name="episode_access"/);
   assert.match(detail,/name="release"/);
+  assert.doesNotMatch(detail,/href="https:\/\/tonysigan-rgb\.github\.io\//);
+  assert.match(detail,/href="https:\/\/pluffyminis\.tonysiganlapok\.com\//);
  }finally{globalThis.fetch=realFetch;}
  const albums=await (await get("/?albums=1")).text();
  assert.match(albums,/data-studio-mode="albums"/);
